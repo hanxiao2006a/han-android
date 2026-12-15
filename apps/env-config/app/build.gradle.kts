@@ -14,8 +14,8 @@ android {
         applicationId = "com.han.envconfig"
         minSdk = 26
         targetSdk = 34
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 3
+        versionName = "1.1.1"
         // 只打包手机常用的两个 ABI，控制 APK 体积（Xray/WireGuard 原生库较大）
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")
