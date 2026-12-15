@@ -1,0 +1,91 @@
+name: Android Build
+
+# 安卓大仓库 han-android 的自动打包流水线。
+# 约定：每个应用放在 apps/<应用名>/ 下，目录里有 gradlew 即视为一个可构建应用。
+# 推送 apps/ 下的代码或手动触发时，自动逐个构建并上传 APK/AAB 产物。
+# apps/ 还没有应用时，本流水线会直接成功并给出提示，不会误报失败。
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/**"
+      - ".github/workflows/android-build.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "apps/**"
+  workflow_dispatch:
+
+concurrency:
+  group: android-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: 构建安卓应用
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 查找可构建的应用
+        id: discover
+        run: |
+          APPS=$(find apps -mindepth 2 -maxdepth 2 -name gradlew -printf '%h\n' 2>/dev/null | sort || true)
+          if [ -z "$APPS" ]; then
+            echo "apps/ 下还没有带 gradlew 的应用，跳过构建。"
+            echo "has_apps=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "发现应用："
+            echo "$APPS"
+            echo "has_apps=true" >> "$GITHUB_OUTPUT"
+            {
+              echo "app_dirs<<EOF"
+              echo "$APPS"
+              echo "EOF"
+            } >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: 安装 JDK 17
+        if: steps.discover.outputs.has_apps == 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: 逐个构建应用（Debug APK + Release AAB，未签名）
+        if: steps.discover.outputs.has_apps == 'true'
+        env:
+          APP_DIRS: ${{ steps.discover.outputs.app_dirs }}
+        run: |
+          mkdir -p artifacts
+          while IFS= read -r app; do
+            [ -n "$app" ] || continue
+            name=$(basename "$app")
+            echo "===== 构建 $name ($app) ====="
+            cd "$GITHUB_WORKSPACE/$app"
+            chmod +x gradlew
+            ./gradlew assembleDebug bundleRelease --stacktrace
+            find . \( -path '*/outputs/apk/*' -name '*.apk' \) -o \( -path '*/outputs/bundle/*' -name '*.aab' \) | while IFS= read -r f; do
+              cp "$f" "$GITHUB_WORKSPACE/artifacts/${name}-$(basename "$f")"
+            done
+          done <<< "$APP_DIRS"
+          ls -la "$GITHUB_WORKSPACE/artifacts" || true
+
+      - name: 上传构建产物
+        if: steps.discover.outputs.has_apps == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-builds
+          path: artifacts/
+          retention-days: 30
+          if-no-files-found: warn
+
+# 签名说明（以后上架 Google Play 时再配，现在不用）：
+# 1. 生成 keystore 后，把 keystore 的 base64、别名和密码存进仓库 Secrets：
+#    ANDROID_KEYSTORE_BASE64 / ANDROID_KEY_ALIAS / ANDROID_KEYSTORE_PASSWORD / ANDROID_KEY_PASSWORD
+# 2. 在应用的 build.gradle 里读取这些环境变量配置 signingConfigs.release，
+#    并在本流水线构建前加一步把 keystore 解码到临时文件。
+# keystore 原件和密码绝不直接提交进仓库（.gitignore 已拦截 *.jks / *.keystore）。
