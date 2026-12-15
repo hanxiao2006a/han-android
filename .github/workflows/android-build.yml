@@ -61,18 +61,26 @@ jobs:
           APP_DIRS: ${{ steps.discover.outputs.app_dirs }}
         run: |
           mkdir -p artifacts
-          while IFS= read -r app; do
+          # 用数组循环而不是 while-read，避免 gradlew 消费循环的标准输入导致后续应用被跳过
+          mapfile -t APP_LIST <<< "$APP_DIRS"
+          for app in "${APP_LIST[@]}"; do
             [ -n "$app" ] || continue
             name=$(basename "$app")
             echo "===== 构建 $name ($app) ====="
             cd "$GITHUB_WORKSPACE/$app"
             chmod +x gradlew
-            ./gradlew assembleDebug bundleRelease --stacktrace
-            find . \( -path '*/outputs/apk/*' -name '*.apk' \) -o \( -path '*/outputs/bundle/*' -name '*.aab' \) | while IFS= read -r f; do
+            ./gradlew assembleDebug bundleRelease --stacktrace < /dev/null
+            found=0
+            while IFS= read -r f; do
               cp "$f" "$GITHUB_WORKSPACE/artifacts/${name}-$(basename "$f")"
-            done
-          done <<< "$APP_DIRS"
-          ls -la "$GITHUB_WORKSPACE/artifacts" || true
+              found=1
+            done < <(find . \( -path '*/outputs/apk/*' -name '*.apk' \) -o \( -path '*/outputs/bundle/*' -name '*.aab' \))
+            if [ "$found" -ne 1 ]; then
+              echo "::error::应用 $name 构建完成但没有找到 APK/AAB 产物"
+              exit 1
+            fi
+          done
+          ls -la "$GITHUB_WORKSPACE/artifacts"
 
       - name: 上传构建产物
         if: steps.discover.outputs.has_apps == 'true'
