@@ -246,7 +246,7 @@ class AppState(val data: AppData, val store: Store) {
 
     fun isKnown(w: Word) = known.contains(w.w.lowercase())
     fun knownCount(words: List<Word>) = words.count { isKnown(it) }
-    fun setKnown(s: Set<String>) { known = s; store.saveKnown(s) }
+    fun updateKnown(s: Set<String>) { known = s; store.saveKnown(s) }
     fun isFav(w: Word) = favs.containsKey(w.w.lowercase())
     fun toggleFav(w: Word, src: String) {
         val m = favs.toMutableMap(); val k = w.w.lowercase()
@@ -539,7 +539,7 @@ fun StudyScreen(
                 OutlinedTextField(value = spellInput, onValueChange = { spellInput = it }, label = { Text("输入英文单词") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 Button(onClick = {
                     if (spellInput.trim().equals(word.w, ignoreCase = true)) {
-                        rightCount++; state.setKnown(state.known + word.w.lowercase())
+                        rightCount++; state.updateKnown(state.known + word.w.lowercase())
                         feedback = "✅ 拼对了！${word.w} ${word.p}"; speakText(word.w)
                     } else feedback = "❌ 正确拼写：${word.w} ${word.p}"
                 }, modifier = Modifier.padding(top = 10.dp)) { Text("检查拼写") }
@@ -579,7 +579,7 @@ fun StudyScreen(
                     options.forEach { opt ->
                         OutlinedButton(onClick = {
                             if (opt == word.m) {
-                                rightCount++; state.setKnown(state.known + word.w.lowercase())
+                                rightCount++; state.updateKnown(state.known + word.w.lowercase())
                                 feedback = "✅ 答对了！${word.e}"
                             } else { feedback = "❌ 正确释义：${word.m} · ${word.e}"; state.addWrong(word) }
                         }, modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)) { Text(opt) }
@@ -592,13 +592,13 @@ fun StudyScreen(
     Spacer(Modifier.height(12.dp))
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Button(onClick = { prev() }, modifier = Modifier.weight(1f)) { Text("⬅ 上一个") }
-        Button(onClick = { state.setKnown(state.known + word.w.lowercase()); next() }, modifier = Modifier.weight(1f)) { Text("认识 ✓") }
-        Button(onClick = { state.setKnown(state.known - word.w.lowercase()); next() }, modifier = Modifier.weight(1f)) { Text("不认识 →") }
+        Button(onClick = { state.updateKnown(state.known + word.w.lowercase()); next() }, modifier = Modifier.weight(1f)) { Text("认识 ✓") }
+        Button(onClick = { state.updateKnown(state.known - word.w.lowercase()); next() }, modifier = Modifier.weight(1f)) { Text("不认识 →") }
     }
     Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedButton(onClick = { shuffleSeed++; wordIdx = 0 }, modifier = Modifier.weight(1f)) { Text("🔀 随机打乱") }
         OutlinedButton(onClick = { next() }, modifier = Modifier.weight(1f)) { Text("下一个 ➡") }
-        OutlinedButton(onClick = { state.setKnown(state.known - words.map { it.w.lowercase() }.toSet()); wordIdx = 0 }, modifier = Modifier.weight(1f)) { Text("↺ 本组重置") }
+        OutlinedButton(onClick = { state.updateKnown(state.known - words.map { it.w.lowercase() }.toSet()); wordIdx = 0 }, modifier = Modifier.weight(1f)) { Text("↺ 本组重置") }
     }
 }
 
