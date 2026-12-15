@@ -275,7 +275,7 @@ Note: Android allows only one active VPN at a time; connecting a tunnel here dis
 
     <string name="tab_free_servers">Free servers</string>
     <string name="free_title">VPN Gate free servers</string>
-    <string name="free_notice">Servers come from VPN Gate (vpngate.net, a University of Tsukuba academic project): public volunteer relays using the OpenVPN protocol. Operators can see connection metadata — do not sign in to important accounts or enter passwords over public servers. US servers are usually few (0–3) and the list changes daily. This app's built-in VPN is WireGuard (for your own configs), a different protocol from these OpenVPN servers.</string>
+    <string name="free_notice">Servers come from VPN Gate (vpngate.net, a University of Tsukuba academic project): public volunteer relays using the OpenVPN protocol. Operators can see connection metadata — do not sign in to important accounts or enter passwords over public servers. US servers are usually few (0–3) and the list changes daily. This app\'s built-in VPN is WireGuard (for your own configs), a different protocol from these OpenVPN servers.</string>
     <string name="free_source_builtin">Showing the built-in snapshot (fetched 2026-12-15). Tap refresh for the latest list.</string>
     <string name="free_source_cache">Showing the last fetched list (%1$s). Tap refresh for the latest list.</string>
     <string name="free_source_online">Showing the online list (fetched %1$s).</string>
