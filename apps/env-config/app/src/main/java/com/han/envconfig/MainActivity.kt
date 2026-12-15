@@ -2081,7 +2081,7 @@ fun openVpnSettings(context: Context) {
 fun openAppLocaleSettings(context: Context, packageName: String) {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         try {
-            val intent = Intent(Settings.ACTION_APP_LOCALES_SETTINGS).apply {
+            val intent = Intent("android.settings.APP_LOCALES_SETTINGS").apply {
                 data = Uri.fromParts("package", packageName, null)
             }
             context.startActivity(intent)

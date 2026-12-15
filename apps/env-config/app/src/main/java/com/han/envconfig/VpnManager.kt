@@ -198,8 +198,8 @@ object VpnManager {
         if (iface.listenPort.isPresent) builder.setListenPort(iface.listenPort.get())
         if (iface.mtu.isPresent) builder.setMtu(iface.mtu.get())
         when (entry.splitMode) {
-            SplitMode.INCLUDE -> for (app in entry.splitApps) builder.addIncludedApplication(app)
-            SplitMode.EXCLUDE -> for (app in entry.splitApps) builder.addExcludedApplication(app)
+            SplitMode.INCLUDE -> builder.includeApplications(entry.splitApps)
+            SplitMode.EXCLUDE -> builder.excludeApplications(entry.splitApps)
         }
         val newInterface = builder.build()
         val configBuilder = Config.Builder()
