@@ -137,6 +137,15 @@ fun AppRoot() {
     var vpnEndpoint by remember { mutableStateOf("") }
     var pendingConnect by remember { mutableStateOf<TunnelEntry?>(null) }
 
+    var airportState by remember { mutableStateOf(AirportState.state) }
+    var airportNodeKey by remember { mutableStateOf(AirportState.currentNodeKey) }
+    var airportNodeName by remember { mutableStateOf(AirportState.currentNodeName) }
+    var airportCountry by remember { mutableStateOf(AirportState.currentCountry) }
+    var airportLatency by remember { mutableStateOf(AirportState.currentLatencyMs) }
+    var airportProgress by remember { mutableStateOf(AirportState.progress) }
+    var pendingAirportNode by remember { mutableStateOf<AirportNode?>(null) }
+    var pendingOneClick by remember { mutableStateOf(false) }
+
     fun refreshSnapshot() {
         snapshot = EnvInfo.collect(context)
     }
@@ -317,12 +326,113 @@ fun AppRoot() {
     }
 
     fun connectTunnel(entry: TunnelEntry) {
+        // 与机场互斥：机场连着时先断开机场
+        if (AirportState.state == AirportState.UP) {
+            AirportManager.disconnect(context) {
+                Handler(Looper.getMainLooper()).post {
+                    message = context.getString(R.string.wg_switched_from_airport)
+                    connectTunnel(entry)
+                }
+            }
+            return
+        }
         val prepareIntent = VpnService.prepare(context)
         if (prepareIntent != null) {
             pendingConnect = entry
             vpnConsentLauncher.launch(prepareIntent)
         } else {
             doConnect(entry)
+        }
+    }
+
+    fun doConnectAirport(node: AirportNode) {
+        val wgWasUp = VpnState.state == VpnState.UP
+        AirportManager.connect(context, node) { ok, error ->
+            Handler(Looper.getMainLooper()).post {
+                message = if (ok) {
+                    val base = context.getString(R.string.airport_connected_msg, node.name)
+                    if (wgWasUp) {
+                        context.getString(R.string.airport_switched_from_wg) + " " + base
+                    } else {
+                        base
+                    }
+                } else {
+                    context.getString(
+                        R.string.airport_connect_failed,
+                        error ?: context.getString(R.string.env_unknown)
+                    )
+                }
+                refreshIpDelayed()
+            }
+        }
+    }
+
+    fun doOneClick() {
+        AirportManager.oneClick(
+            context,
+            progressText = { text ->
+                Handler(Looper.getMainLooper()).post { airportProgress = text }
+            }
+        ) { ok, error ->
+            Handler(Looper.getMainLooper()).post {
+                message = if (ok) {
+                    context.getString(
+                        R.string.onekey_success, AirportState.currentNodeName
+                    )
+                } else {
+                    context.getString(
+                        R.string.onekey_failed_hint,
+                        error ?: context.getString(R.string.env_unknown)
+                    )
+                }
+                refreshIpDelayed()
+            }
+        }
+    }
+
+    val airportConsentLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val node = pendingAirportNode
+        val oneClick = pendingOneClick
+        pendingAirportNode = null
+        pendingOneClick = false
+        if (result.resultCode == Activity.RESULT_OK) {
+            when {
+                node != null -> doConnectAirport(node)
+                oneClick -> doOneClick()
+            }
+        } else {
+            message = context.getString(R.string.vpn_consent_needed)
+        }
+    }
+
+    fun connectAirportNode(node: AirportNode) {
+        val prepareIntent = AirportManager.consentIntent(context)
+        if (prepareIntent != null) {
+            pendingAirportNode = node
+            airportConsentLauncher.launch(prepareIntent)
+        } else {
+            doConnectAirport(node)
+        }
+    }
+
+    fun startOneClick() {
+        val prepareIntent = AirportManager.consentIntent(context)
+        if (prepareIntent != null) {
+            pendingOneClick = true
+            airportConsentLauncher.launch(prepareIntent)
+        } else {
+            doOneClick()
+        }
+    }
+
+    fun disconnectAirport() {
+        AirportManager.disconnect(context) {
+            Handler(Looper.getMainLooper()).post {
+                message = context.getString(R.string.onekey_disconnected)
+                refreshIpDelayed()
+            }
         }
     }
 
@@ -358,6 +468,12 @@ fun AppRoot() {
             }
             vpnState = VpnState.state
             vpnActiveInternal = VpnState.activeInternalName
+            airportState = AirportState.state
+            airportNodeKey = AirportState.currentNodeKey
+            airportNodeName = AirportState.currentNodeName
+            airportCountry = AirportState.currentCountry
+            airportLatency = AirportState.currentLatencyMs
+            airportProgress = AirportState.progress
             tick++
             if (vpnState == VpnState.UP && tick % 2 == 0) {
                 vpnStats = VpnManager.statistics(context)
@@ -378,6 +494,7 @@ fun AppRoot() {
         stringResource(R.string.tab_overview),
         stringResource(R.string.tab_config),
         stringResource(R.string.tab_vpn),
+        stringResource(R.string.tab_airport),
         stringResource(R.string.tab_free_servers),
         stringResource(R.string.tab_apps),
         stringResource(R.string.tab_profiles),
@@ -460,6 +577,14 @@ fun AppRoot() {
                     mockRunning = mockRunning,
                     mockLabel = mockLabel,
                     english = english,
+                    airportState = airportState,
+                    airportNodeName = airportNodeName,
+                    airportCountry = airportCountry,
+                    airportLatency = airportLatency,
+                    airportProgress = airportProgress,
+                    onOneKey = { startOneClick() },
+                    onOneKeyDisconnect = { disconnectAirport() },
+                    onOpenAirport = { tab = 3 },
                     onRefresh = {
                         refreshSnapshot()
                         refreshIp()
@@ -495,7 +620,7 @@ fun AppRoot() {
                         }
                     },
                     onFollowApply = { FollowController.detectAndApply(context, force = true) },
-                    onOpenAppLang = { tab = 4 },
+                    onOpenAppLang = { tab = 5 },
                     selectedTz = selectedTz,
                     onSelectTz = { selectedTz = it },
                     selectedCity = selectedCity,
@@ -559,15 +684,30 @@ fun AppRoot() {
                     onOpenSystemVpn = { openVpnSettings(context) }
                 )
 
-                3 -> FreeServersScreen(
+                3 -> AirportScreen(
+                    english = english,
+                    airportState = airportState,
+                    currentNodeKey = airportNodeKey,
+                    currentNodeName = airportNodeName,
+                    currentLatencyMs = airportLatency,
+                    ipInfo = ipInfo,
+                    ipState = ipState,
+                    onConnectNode = { connectAirportNode(it) },
+                    onDisconnect = { disconnectAirport() },
+                    onOneClick = { startOneClick() },
+                    onMessage = { message = it },
+                    onRefreshIp = { refreshIp() }
+                )
+
+                4 -> FreeServersScreen(
                     english = english,
                     onApplyCountryEnv = { code -> applyCountryEnv(code) },
                     onMessage = { message = it }
                 )
 
-                4 -> AppsScreen()
+                5 -> AppsScreen()
 
-                5 -> ProfilesScreen(
+                6 -> ProfilesScreen(
                     profiles = profiles,
                     english = english,
                     selectedTz = selectedTz,
@@ -696,6 +836,14 @@ fun OverviewScreen(
     mockRunning: Boolean,
     mockLabel: String,
     english: Boolean,
+    airportState: String,
+    airportNodeName: String,
+    airportCountry: String,
+    airportLatency: Long,
+    airportProgress: String,
+    onOneKey: () -> Unit,
+    onOneKeyDisconnect: () -> Unit,
+    onOpenAirport: () -> Unit,
     onRefresh: () -> Unit,
     onRequestPermissions: () -> Unit,
     onFixTimeZone: () -> Unit,
@@ -722,6 +870,76 @@ fun OverviewScreen(
                 modifier = Modifier.weight(1f)
             )
             OutlinedButton(onClick = onRefresh) { Text(stringResource(R.string.btn_refresh)) }
+        }
+
+        // 一键VPN 大按钮区
+        SectionCard(stringResource(R.string.onekey_title)) {
+            when (airportState) {
+                AirportState.UP -> {
+                    val countryName = Countries.byCode(airportCountry)
+                        ?.displayName(english) ?: airportCountry
+                    Text(
+                        stringResource(
+                            R.string.onekey_connected,
+                            countryName.ifEmpty { "—" },
+                            airportNodeName,
+                            if (airportLatency >= 0) airportLatency.toString() else "—"
+                        ),
+                        fontSize = 14.sp,
+                        color = Color(0xFF4CAF50)
+                    )
+                    Text(
+                        when (ipState) {
+                            "loading" -> stringResource(R.string.ip_loading)
+                            "ok" -> stringResource(
+                                R.string.ip_value,
+                                ipInfo?.ip ?: "", ipInfo?.country ?: "", ipInfo?.city ?: ""
+                            )
+                            else -> stringResource(R.string.ip_failed)
+                        },
+                        fontSize = 12.sp,
+                        color = Color(0xFF9FB0C3)
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = onOneKeyDisconnect,
+                            modifier = Modifier.weight(1f)
+                        ) { Text(stringResource(R.string.btn_onekey_disconnect)) }
+                        OutlinedButton(onClick = onOpenAirport) {
+                            Text(stringResource(R.string.tab_airport))
+                        }
+                    }
+                }
+                AirportState.CONNECTING -> {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.width(22.dp).height(22.dp)
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text(
+                            airportProgress.ifEmpty {
+                                stringResource(R.string.airport_connecting)
+                            },
+                            fontSize = 14.sp
+                        )
+                    }
+                }
+                else -> {
+                    Text(
+                        stringResource(R.string.onekey_desc),
+                        fontSize = 12.sp,
+                        color = Color(0xFF9FB0C3)
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Button(
+                        onClick = onOneKey,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(stringResource(R.string.btn_onekey_vpn), fontSize = 17.sp)
+                    }
+                }
+            }
         }
 
         if (snapshot == null) {

@@ -201,6 +201,12 @@ fun FreeServersScreen(
         .sortedByDescending { it.speedBps }
 
     Column(modifier = Modifier.fillMaxSize()) {
+        // 顶部区（说明+筛选）与服务器列表各占一半高度，列表始终可见
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+        ) {
         SectionCard(stringResource(R.string.free_title)) {
             Text(stringResource(R.string.free_notice), fontSize = 12.sp, color = Color(0xFF9FB0C3))
             Spacer(modifier = Modifier.height(6.dp))
@@ -274,10 +280,12 @@ fun FreeServersScreen(
             color = Color(0xFF9FB0C3),
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
         )
+        }
 
         if (filtered.isEmpty()) {
             Box(
                 modifier = Modifier
+                    .weight(1f)
                     .fillMaxWidth()
                     .padding(32.dp),
                 contentAlignment = Alignment.Center
@@ -285,7 +293,7 @@ fun FreeServersScreen(
                 Text(stringResource(R.string.free_empty), fontSize = 13.sp)
             }
         } else {
-            LazyColumn(modifier = Modifier.fillMaxSize()) {
+            LazyColumn(modifier = Modifier.weight(1f)) {
                 items(filtered) { server ->
                     val isSelected = selected != null &&
                         selected!!.hostName == server.hostName && selected!!.ip == server.ip
