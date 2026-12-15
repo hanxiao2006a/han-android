@@ -1,3 +1,5 @@
+import java.net.URI
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -58,8 +60,8 @@ val downloadLibv2ray by tasks.registering {
     onlyIf { !libv2rayAar.exists() }
     doLast {
         libv2rayAar.parentFile.mkdirs()
-        val url = java.net.URI("https://github.com/2dust/AndroidLibXrayLite/releases/download/v26.12.11/libv2ray.aar").toURL()
-        url.openStream().use { input -> libv2rayAar.outputStream().use { input.copyTo(it) } }
+        val stream = URI("https://github.com/2dust/AndroidLibXrayLite/releases/download/v26.12.11/libv2ray.aar").toURL().openStream()
+        stream.use { input -> libv2rayAar.outputStream().use { output -> input.copyTo(output) } }
         println("libv2ray.aar downloaded: " + libv2rayAar.length() + " bytes")
     }
 }
