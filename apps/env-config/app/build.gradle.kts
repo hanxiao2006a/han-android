@@ -14,18 +14,34 @@ android {
         applicationId = "com.han.envconfig"
         minSdk = 26
         targetSdk = 34
-        versionCode = 3
-        versionName = "1.1.1"
+        versionCode = 4
+        versionName = "1.1.2"
         // 只打包手机常用的两个 ABI，控制 APK 体积（Xray/WireGuard 原生库较大）
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")
         }
     }
 
+    // 固定签名密钥：云端每次构建生成的调试签名不同，会导致新版无法覆盖安装旧版；
+    // 用仓库内这把个人签名密钥后，所有版本签名一致，可直接覆盖更新
+    signingConfigs {
+        create("han") {
+            storeFile = file("keystore/han-signing.p12")
+            storePassword = "jindouyun2026"
+            keyAlias = "jindouyun"
+            keyPassword = "jindouyun2026"
+            storeType = "PKCS12"
+        }
+    }
+
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("han")
+        }
         release {
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.getByName("han")
         }
     }
     compileOptions {
