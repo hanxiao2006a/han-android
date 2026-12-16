@@ -12,12 +12,25 @@ android {
         applicationId = "com.han.englishwords"
         minSdk = 24
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "2.0"
     }
 
+    signingConfigs {
+        create("han") {
+            storeFile = file("keystore/han-signing.p12")
+            storePassword = "jindouyun2026"
+            keyAlias = "jindouyun"
+            keyPassword = "jindouyun2026"
+            storeType = "PKCS12"
+        }
+    }
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("han")
+        }
         release {
+            signingConfig = signingConfigs.getByName("han")
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
