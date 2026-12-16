@@ -36,11 +36,11 @@ data class GameSource(val id: String, val name: String, val words: List<Word>)
 data class GameDef(val id: String, val name: String, val desc: String)
 
 val GAME_LIST = listOf(
-    GameDef("mole", "🐹 打地鼠", "看中文释义，打中举着正确英文单词的地鼠。打错扣血，速度越来越快，60 秒挑战。"),
-    GameDef("fighter", "✈️ 雷霆战机", "拖动战机移动，自动开火。击落写着目标单词的敌机，打错或放跑目标扣血。"),
-    GameDef("police", "🚓 警察抓小偷", "答对单词题，警察向你选的方向走一步；答错，小偷逃跑一步并扣血。步数内抓住小偷获胜。"),
+    GameDef("mole", "🐹 打地鼠", "看释义，打中举着正确单词/成语/汉字的地鼠。打错扣血，速度越来越快，60 秒挑战。"),
+    GameDef("fighter", "✈️ 雷霆战机", "拖动战机移动，自动开火。击落写着目标词的敌机，打错或放跑目标扣血。"),
+    GameDef("police", "🚓 警察抓小偷", "答对题目，警察向你选的方向走一步；答错，小偷逃跑一步并扣血。步数内抓住小偷获胜。"),
     GameDef("frog", "🐸 青蛙过河", "看释义，点对的石头让青蛙跳过去；跳错或撞上汽车扣血。到达对岸过关。"),
-    GameDef("maze", "🧩 单词迷宫", "在迷宫里收集字母拼出目标单词，门需要答题才能开。用时越短分越高。")
+    GameDef("maze", "🧩 迷宫拼词", "在迷宫里按顺序收集拼出目标（单词拼字母、成语拼汉字、汉字拼拼音），门需要答题才能开。用时越短分越高。")
 )
 val DIFF_NAMES = listOf("简单", "普通", "困难")
 
@@ -57,7 +57,22 @@ fun gameSources(state: AppState, si: Int, gi: Int, bi: Int): List<GameSource> {
     srcs.add(GameSource("unit", "当前单元：${g.name}${b.name} ${b.units[0].name}", b.units[0].words))
     srcs.add(GameSource("book", "当前册：${g.name}${b.name}", b.allWords))
     state.data.exam.forEachIndexed { i, e -> srcs.add(GameSource("exam$i", "考试词库 · ${e.name}", e.words)) }
-    val fl = state.favs.values.map { it.toWord() }
+    state.data.zh.idiomLevels.forEachIndexed { i, lv ->
+        val ws = state.data.zh.idiomLevelWords(lv).filter { it.m.isNotEmpty() }
+        if (ws.size >= 4) srcs.add(GameSource("idiom$i", "🏮 成语 · ${lv.name}", ws))
+    }
+    state.data.zh.charLevels.forEachIndexed { i, lv ->
+        val ws = state.data.zh.charLevelWords(lv).filter { it.m.isNotEmpty() }
+        if (ws.size >= 4) srcs.add(GameSource("char$i", "🀄 汉字 · ${lv.name}", ws))
+    }
+    listOf("tang" to "📜 唐诗名句", "song" to "📜 宋词名句", "ddj" to "📜 道德经名句").forEach { (coll, name) ->
+        val pairs = poemLinePairs(state.poemsOf(coll))
+        if (pairs.size >= 4) srcs.add(GameSource("poemline-$coll", name, pairs))
+    }
+    val favPoems = state.favs.values.filter { it.kind == "poem" }.mapNotNull { state.poemById(it.poemId) }.filter { !it.long }
+    val favPairs = poemLinePairs(favPoems)
+    if (favPairs.size >= 4) srcs.add(GameSource("poemline-fav", "⭐ 收藏诗词名句", favPairs))
+    val fl = state.favs.values.filter { it.kind != "poem" }.map { it.toWord() }
     if (fl.size >= 4) srcs.add(GameSource("fav", "⭐ 我的收藏", fl))
     state.dicts.forEachIndexed { i, d -> if (d.words.size >= 4) srcs.add(GameSource("dict$i", "我的词库 · ${d.name}", d.words)) }
     val wl = state.wrong.values.toList()
@@ -104,7 +119,7 @@ fun GamesMenuScreen(state: AppState, back: () -> Unit, onPlay: (String, GameSour
     if (srcIdx >= srcs.size) srcIdx = 0
 
     OutlinedButton(onClick = back, modifier = Modifier.fillMaxWidth()) { Text("⬅ 返回首页") }
-    Text("🎮 单词游戏", fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 8.dp))
+    Text("🎮 学习游戏", fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 8.dp))
     Text("先选当前教材位置（决定「当前单元/当前册」来源）", fontSize = 12.sp, modifier = Modifier.fillMaxWidth())
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         state.data.textbook.forEachIndexed { i, s -> FilterChip(selected = i == si, onClick = { si = i; gi = 0; bi = 0; srcIdx = 0 }, label = { Text(s.name) }) }
@@ -115,7 +130,7 @@ fun GamesMenuScreen(state: AppState, back: () -> Unit, onPlay: (String, GameSour
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         state.data.textbook[si].grades[gi].books.forEachIndexed { i, b -> FilterChip(selected = i == bi, onClick = { bi = i; srcIdx = 0 }, label = { Text(b.name) }) }
     }
-    Text("单词来源", fontSize = 12.sp, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+    Text("内容来源（英语 / 成语 / 汉字）", fontSize = 12.sp, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         srcs.forEachIndexed { i, s -> FilterChip(selected = i == srcIdx, onClick = { srcIdx = i }, label = { Text(s.name) }) }
     }
@@ -166,7 +181,7 @@ fun GameSetupDialog(state: AppState, g: GameDef, onClose: () -> Unit, onStart: (
         dismissButton = { TextButton(onClick = onClose) { Text("取消") } })
 }
 
-class GameRuntime(val state: AppState, val id: String, val words: List<Word>, val speakText: (String) -> Unit) {
+class GameRuntime(val state: AppState, val id: String, val words: List<Word>, val speakWord: (Word) -> Unit) {
     var score by mutableIntStateOf(0)
     var hp by mutableIntStateOf(gameHpChoice(state, id))
     val maxHp: Int = hp
@@ -187,7 +202,11 @@ class GameRuntime(val state: AppState, val id: String, val words: List<Word>, va
             tone?.startTone(if (ok) ToneGenerator.TONE_PROP_BEEP else ToneGenerator.TONE_PROP_NACK, 150)
         } catch (e: Exception) { }
     }
-    fun gameSpeak(w: Word?) { if (sound && w != null) speakText(w.w) }
+    fun gameSpeak(w: Word?) { if (sound && w != null) speakWord(w) }
+    fun noun(w: Word?): String = if (w != null) kindNoun(w) else "单词"
+    fun promptFor(w: Word): String = if (w.kind == "poemline") "「${w.m}」的下句是？" else w.m
+    fun optText(w: Word): String = if (w.kind == "poemline") w.w else w.m
+    fun ansText(w: Word): String = if (w.kind == "poemline") "${w.m}${w.w}（出自《${w.sb}》）" else "${w.w}${phon(w)} = ${w.m}"
     fun hurt(n: Int): Boolean { hp = maxOf(0, hp - n); return hp <= 0 }
     fun useHint() { hints++; score = maxOf(0, score - 1) }
     fun finish(msg: String) {
@@ -198,17 +217,17 @@ class GameRuntime(val state: AppState, val id: String, val words: List<Word>, va
 }
 
 @Composable
-fun GamePlayScreen(state: AppState, speakText: (String) -> Unit, back: () -> Unit, goWrong: () -> Unit, goHome: () -> Unit) {
+fun GamePlayScreen(state: AppState, speakWord: (Word) -> Unit, back: () -> Unit, goWrong: () -> Unit, goHome: () -> Unit) {
     val src = GameNav.source
     if (src == null) { Text("没有选中的游戏。"); OutlinedButton(onClick = back) { Text("返回") }; return }
     val words = remember(GameNav.nonce) { src.words.filter { it.w.isNotEmpty() && it.m.isNotEmpty() } }
     var restart by remember { mutableIntStateOf(0) }
-    val rt = remember(GameNav.nonce, restart) { GameRuntime(state, GameNav.gameId, words, speakText) }
+    val rt = remember(GameNav.nonce, restart) { GameRuntime(state, GameNav.gameId, words, speakWord) }
     val def = GAME_LIST.first { it.id == GameNav.gameId }
 
     OutlinedButton(onClick = back, modifier = Modifier.fillMaxWidth()) { Text("⬅ 退出游戏") }
     Text("${def.name} · ${DIFF_NAMES[rt.diff]} · ${src.name}", fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 8.dp))
-    if (words.size < 4) { Text("这个来源的单词太少，换一个来源再玩。"); return }
+    if (words.size < 4) { Text("这个来源的内容太少，换一个来源再玩。"); return }
 
     if (rt.over) {
         Card(Modifier.fillMaxWidth()) {
@@ -279,7 +298,7 @@ fun MoleGame(rt: GameRuntime) {
         }
     }
     val r = round ?: return
-    PromptBar("打中这个意思的单词：${r.target.m}") { rt.gameSpeak(r.target) }
+    PromptBar(if (r.target.kind == "poemline") "打中下句的地鼠：${rt.promptFor(r.target)}" else "打中这个意思的${rt.noun(r.target)}：${r.target.m}") { rt.gameSpeak(r.target) }
     Text("⏱ $timeLeft 秒", fontSize = 14.sp)
     Column {
         for (row in 0..2) {
@@ -307,7 +326,7 @@ fun MoleGame(rt: GameRuntime) {
                         contentAlignment = Alignment.Center
                     ) {
                         if (w != null) Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.background(Color(0xFFA9743F), RoundedCornerShape(24.dp)).padding(horizontal = 6.dp, vertical = 8.dp)) {
-                            Text(w.w, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                            Text(w.w, color = Color.White, fontWeight = FontWeight.Bold, fontSize = if (w.w.length > 8) 12.sp else 15.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                             if (rt.phonetic && w.p.isNotEmpty()) Text(w.p, color = Color.White, fontSize = 10.sp)
                         }
                     }
@@ -333,7 +352,7 @@ fun FighterGame(rt: GameRuntime) {
     var feedback by remember { mutableStateOf("") }
     var hintUntil by remember { mutableLongStateOf(0L) }
     val r = round ?: return
-    PromptBar("击落这个单词的敌机：${r.target.m}") { rt.gameSpeak(r.target) }
+    PromptBar(if (r.target.kind == "poemline") "击落写着下句的敌机：${rt.promptFor(r.target)}" else "击落这个${rt.noun(r.target)}的敌机：${r.target.m}") { rt.gameSpeak(r.target) }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedButton(onClick = { rt.useHint(); rt.gameSpeak(r.target); hintUntil = System.currentTimeMillis() + 1600; feedback = "💡 提示：金圈标出了目标敌机。" }) { Text("💡 提示（无限）") }
     }
@@ -420,7 +439,7 @@ fun FighterGame(rt: GameRuntime) {
             if (System.currentTimeMillis() < hintUntil && e.word == r.target) {
                 drawCircle(Color(0xFFFFD54D), radius = 26f * sx, center = Offset(X(e.x), Y(e.y)), style = Stroke(width = 3f))
             }
-            val t1 = measurer.measure(e.word.w, TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color.White))
+            val t1 = measurer.measure(e.word.w, TextStyle(fontSize = if (e.word.w.length > 10) 11.sp else if (e.word.w.length > 6) 13.sp else 15.sp, fontWeight = FontWeight.Bold, color = Color.White))
             drawText(t1, topLeft = Offset(X(e.x) - t1.size.width / 2, Y(e.y + 18)))
             if (rt.phonetic && e.word.p.isNotEmpty()) {
                 val t2 = measurer.measure(e.word.p, TextStyle(fontSize = 11.sp, color = Color(0xFFCFE0FF)))
@@ -455,7 +474,7 @@ fun PoliceGame(rt: GameRuntime) {
         if (used >= steps) { rt.finish("🦹 小偷逃掉了！步数用完了。"); return }
         phase = "answer"; eliminated.clear(); round = pickRound(rt.words, 4)
     }
-    PromptBar("单词 ${r.target.w}${rt.phon(r.target)} 是什么意思？答对警察才能移动。还剩 ${steps - used} 步") { rt.gameSpeak(r.target) }
+    PromptBar(if (r.target.kind == "poemline") "${rt.promptFor(r.target)}答对警察才能移动。还剩 ${steps - used} 步" else "${rt.noun(r.target)} ${r.target.w}${rt.phon(r.target)} 是什么意思？答对警察才能移动。还剩 ${steps - used} 步") { rt.gameSpeak(r.target) }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedButton(onClick = {
             if (phase == "answer") {
@@ -500,7 +519,7 @@ fun PoliceGame(rt: GameRuntime) {
                 },
                 enabled = !dis,
                 modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)
-            ) { Text(if (dis) "✕ ${w.m}" else w.m) }
+            ) { Text(if (dis) "✕ ${rt.optText(w)}" else rt.optText(w)) }
         }
     } else {
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
@@ -528,7 +547,7 @@ fun FrogGame(rt: GameRuntime) {
     data class Car(var x: Float, val vx: Float)
     val cars = remember { mutableStateListOf<Car>() }
     val r = round ?: return
-    PromptBar("跳到这个意思的石头上：${r.target.m}") { rt.gameSpeak(r.target) }
+    PromptBar(if (r.target.kind == "poemline") "跳到写着下句的石头上：${rt.promptFor(r.target)}" else "跳到这个意思的石头上：${r.target.m}") { rt.gameSpeak(r.target) }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedButton(onClick = { rt.useHint(); rt.gameSpeak(r.target); hintUntil = System.currentTimeMillis() + 1800; feedback = "💡 提示：金圈标出了正确的石头。" }) { Text("💡 提示（无限）") }
     }
@@ -596,7 +615,7 @@ fun FrogGame(rt: GameRuntime) {
             if (System.currentTimeMillis() < hintUntil && w == r.target) {
                 drawOval(Color(0xFFFFD54D), topLeft = Offset(X(cx - 70), Y(stoneY - 26)), size = Size(140f * sx, 52f * sy2), style = Stroke(width = 4f))
             }
-            val t1 = measurer.measure(w.w, TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color(0xFF10204D)))
+            val t1 = measurer.measure(w.w, TextStyle(fontSize = if (w.w.length > 10) 11.sp else if (w.w.length > 6) 13.sp else 15.sp, fontWeight = FontWeight.Bold, color = Color(0xFF10204D)))
             drawText(t1, topLeft = Offset(X(cx) - t1.size.width / 2, Y(stoneY) - t1.size.height + 4f))
             if (rt.phonetic && w.p.isNotEmpty()) {
                 val t2 = measurer.measure(w.p, TextStyle(fontSize = 10.sp, color = Color(0xFF10204D)))
@@ -606,7 +625,7 @@ fun FrogGame(rt: GameRuntime) {
         val ft = measurer.measure("🐸", TextStyle(fontSize = 34.sp))
         drawText(ft, topLeft = Offset(size.width / 2 - ft.size.width / 2, Y(H - laneH * frogLane - laneH / 2) - ft.size.height / 2))
     }
-    Text("点下一排里写着正确单词的石头，青蛙就跳过去。小心汽车！", fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+    Text("点下一排里写着正确${rt.noun(r.target)}的石头，青蛙就跳过去。小心汽车！", fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
     if (feedback.isNotEmpty()) Text(feedback, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
 }
 
@@ -617,10 +636,17 @@ fun MazeGame(rt: GameRuntime) {
     val cells = remember { genMaze(size, size) }
     val path = remember { mazePath(cells, 0, 0, size - 1, size - 1) }
     val target = remember {
-        val cands = rt.words.filter { Regex("^[A-Za-z]{3,8}$").matches(it.w) }
+        val cands = rt.words.filter {
+            when (it.kind) {
+                "idiom" -> it.w.length in 3..8 && it.m.isNotEmpty()
+                "char" -> it.m.isNotEmpty() && mazeLettersFor(it).size in 2..8
+                "poemline" -> mazeLettersFor(it).size in 4..12
+                else -> Regex("^[A-Za-z]{3,8}$").matches(it.w)
+            }
+        }
         cands.randomOrNull() ?: rt.words[0]
     }
-    val letters = target.w.uppercase().toList()
+    val letters = mazeLettersFor(target)
     val letterCells = remember {
         val map = mutableMapOf<Pair<Int, Int>, Pair<Char, Int>>()
         val stepN = maxOf(1, path.size / (letters.size + 1))
@@ -651,12 +677,12 @@ fun MazeGame(rt: GameRuntime) {
         val k = nx to ny
         val lc = letterCells[k]
         if (lc != null && k !in gotCells) {
-            if (lc.second == got) { gotCells.add(k); got++; rt.beep(true); feedback = "✅ 收集到字母 ${lc.first}（$got/${letters.size}）" }
-            else feedback = "先收集前面的字母哦（顺序：${blanks()}）"
+            if (lc.second == got) { gotCells.add(k); got++; rt.beep(true); feedback = "✅ 收集到${if (target.kind == "idiom" || target.kind == "poemline") "字" else "字母"} ${lc.first}（$got/${letters.size}）" }
+            else feedback = "先收集前面的哦（顺序：${blanks()}）"
         }
         if (nx == size - 1 && ny == size - 1) {
-            if (got >= letters.size) { rt.score = gameScore(300, sec, penalties); rt.finish("🎉 走出迷宫，单词拼好了：${target.w} = ${target.m}"); return }
-            feedback = "🚪 字母还没收集完，拼出 ${letters.size} 个字母才能出去！"
+            if (got >= letters.size) { rt.score = gameScore(300, sec, penalties); rt.finish("🎉 走出迷宫，${rt.noun(target)}拼好了：${rt.ansText(target)}"); return }
+            feedback = "🚪 还没收集完，拼出 ${letters.size} 个才能出去！"
         }
         rt.score = gameScore(300, sec, penalties)
     }
@@ -673,7 +699,14 @@ fun MazeGame(rt: GameRuntime) {
         doMove(nx, ny)
     }
 
-    PromptBar("收集字母拼出单词（释义：${target.m}${rt.phon(target)}）：${blanks()} · ⏱ $sec 秒") { rt.gameSpeak(target) }
+    PromptBar(
+        when (target.kind) {
+            "idiom" -> "按顺序收集汉字拼出成语（释义：${target.m}${rt.phon(target)}）：${blanks()} · ⏱ $sec 秒"
+            "char" -> "收集拼音字母拼出「${target.w}」的读音（释义：${target.m}）：${blanks()} · ⏱ $sec 秒"
+            "poemline" -> "收集汉字补全诗句：「${target.m}」→ ${blanks()} · ⏱ $sec 秒"
+            else -> "收集字母拼出单词（释义：${target.m}${rt.phon(target)}）：${blanks()} · ⏱ $sec 秒"
+        }
+    ) { rt.gameSpeak(target) }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedButton(onClick = {
             rt.useHint()
@@ -722,7 +755,7 @@ fun MazeGame(rt: GameRuntime) {
             title = { Text("🔒 这道门需要答题") },
             text = {
                 Column {
-                    Text("单词 ${r.target.w}${rt.phon(r.target)} 是什么意思？", fontSize = 15.sp)
+                    Text(if (r.target.kind == "poemline") rt.promptFor(r.target) else "${rt.noun(r.target)} ${r.target.w}${rt.phon(r.target)} 是什么意思？", fontSize = 15.sp)
                     r.options.forEach { w ->
                         OutlinedButton(onClick = {
                             if (w == r.target) { rt.beep(true); opened.add(k); gateQ = null; doMove(k.first, k.second) }
@@ -731,7 +764,7 @@ fun MazeGame(rt: GameRuntime) {
                                 gateMsg = "❌ 答错了，罚时 +10 秒，扣 1 血。再试一次。"
                                 if (rt.hurt(1)) { gateQ = null; rt.finish("💥 血量用完了，没走出迷宫。") }
                             }
-                        }, modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)) { Text(w.m) }
+                        }, modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)) { Text(rt.optText(w)) }
                     }
                     if (gateMsg.isNotEmpty()) Text(gateMsg, fontSize = 13.sp)
                 }
