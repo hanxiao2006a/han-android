@@ -16,8 +16,8 @@ android {
         applicationId = "com.han.englishwords"
         minSdk = 30
         targetSdk = 34
-        versionCode = 41
-        versionName = "2.39"
+        versionCode = 42
+        versionName = "2.40"
     }
 
     signingConfigs {
@@ -48,8 +48,8 @@ dependencies {
     val composeBom = platform("androidx.compose:compose-bom:2024.09.02")
     implementation(composeBom)
     implementation("androidx.activity:activity-compose:1.9.2")
-    implementation("androidx.wear.compose:compose-material3:1.3.1")
-    implementation("androidx.wear.compose:compose-foundation:1.3.1")
+    implementation("androidx.wear.compose:compose-material3:1.5.6")
+    implementation("androidx.wear.compose:compose-foundation:1.5.6")
     // Wear Data Layer：与手机同步词表/进度（骨架已接依赖，同步逻辑见 WearDataSync.kt）
     implementation("com.google.android.gms:play-services-wearable:18.1.0")
 }
