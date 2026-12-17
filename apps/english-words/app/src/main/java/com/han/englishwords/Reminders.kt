@@ -24,6 +24,7 @@ import android.os.VibratorManager
 import android.provider.Settings
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -41,6 +42,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -932,20 +934,23 @@ class AlarmActivity : ComponentActivity() {
         /* v2.37 字体缩放全覆盖：闹钟页是独立 Activity，不在主界面 LocalDensity
            缩放层内——单独读 fontScalePct 并套同一缩放，闹钟文字跟设置一起变大变小 */
         val alarmFontPct = clampFontScalePct(getSharedPreferences("ew_store", Context.MODE_PRIVATE).getInt("fontScalePct", FONT_SCALE_DEFAULT_PCT))
+        /* v2.41 targetSdk 35 全面屏：闹钟页同样开启 edge-to-edge + 安全区内边距 */
+        enableEdgeToEdge()
         setContent {
             val baseDensity = LocalDensity.current
             val scaledDensity = remember(baseDensity, alarmFontPct) { Density(baseDensity.density, baseDensity.fontScale * fontScaleFactor(alarmFontPct)) }
             MaterialTheme {
                 CompositionLocalProvider(LocalDensity provides scaledDensity) {
+                Box(Modifier.fillMaxSize().safeDrawingPadding()) {
                 AlarmScreen(
                     ev = ev,
                     occ = occ,
                     onGo = {
                         stopAlarm()
-                        remMarkHandled(this, ev, occ)
-                        if (ev.repeat == "none") ReminderStore(this).moveToHistory(ev)
-                        ReminderScheduler.scheduleAll(this)
-                        val act = Intent(this, MainActivity::class.java).apply {
+                        remMarkHandled(this@AlarmActivity, ev, occ)
+                        if (ev.repeat == "none") ReminderStore(this@AlarmActivity).moveToHistory(ev)
+                        ReminderScheduler.scheduleAll(this@AlarmActivity)
+                        val act = Intent(this@AlarmActivity, MainActivity::class.java).apply {
                             putExtra("rem_action", ev.action)
                             putExtra("open_reminders", ev.action.isEmpty())
                             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -955,7 +960,7 @@ class AlarmActivity : ComponentActivity() {
                     },
                     onSnooze = { minutes ->
                         stopAlarm()
-                        val s = ReminderStore(this)
+                        val s = ReminderStore(this@AlarmActivity)
                         val list = s.loadEvents()
                         val i = list.indexOfFirst { it.id == ev.id }
                         if (i >= 0) {
@@ -965,17 +970,18 @@ class AlarmActivity : ComponentActivity() {
                             )
                             s.saveEvents(list)
                         }
-                        ReminderScheduler.scheduleAll(this)
+                        ReminderScheduler.scheduleAll(this@AlarmActivity)
                         finish()
                     },
                     onDone = {
                         stopAlarm()
-                        remMarkHandled(this, ev, occ)
-                        if (ev.repeat == "none") ReminderStore(this).moveToHistory(ev)
-                        ReminderScheduler.scheduleAll(this)
+                        remMarkHandled(this@AlarmActivity, ev, occ)
+                        if (ev.repeat == "none") ReminderStore(this@AlarmActivity).moveToHistory(ev)
+                        ReminderScheduler.scheduleAll(this@AlarmActivity)
                         finish()
                     }
                 )
+                }
                 }
             }
         }

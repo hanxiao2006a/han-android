@@ -24,6 +24,7 @@ import android.os.Looper
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import androidx.activity.ComponentActivity
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -66,6 +67,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
@@ -83,8 +85,8 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import kotlinx.coroutines.delay
@@ -1191,7 +1193,7 @@ fun BiText(
         return
     }
     val spec = LocalLayoutSpec.current
-    val baseSp = if (fontSize != androidx.compose.ui.unit.TextUnit.Unspecified) fontSize.value else spec.fsRowSp
+    val baseSp = if (fontSize != androidx.compose.ui.unit.TextUnit.Unspecified) fontSize.value else spec.fsRowSp.toFloat()
     val enSp = (baseSp * if (spec.narrow) 0.56f else 0.62f).coerceAtLeast(8f)
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         /* v2.26 对称双语网格: English line first (on top), Chinese below */
@@ -1817,8 +1819,11 @@ object HomeNav {
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        /* v2.41 targetSdk 35：Android 15 起强制全面屏（edge-to-edge），
+           显式开启并给根布局加 safeDrawingPadding，顶栏/底栏不被系统栏遮挡 */
+        enableEdgeToEdge()
         val data = loadData()
-        setContent { App(data) }
+        setContent { Box(Modifier.fillMaxSize().safeDrawingPadding()) { App(data) } }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -2081,8 +2086,8 @@ class AppState(val data: AppData, val store: Store) {
     var gameStats by mutableStateOf(store.loadGameStats())
     var gudianColls by mutableStateOf(store.loadGudianColls())
     var ipaProg by mutableStateOf(store.loadIpaProgress())
-    var readerIpa by mutableStateOf(store.loadReaderIpa())
-    var yzExport by mutableStateOf(store.loadYzExport())
+    @set:JvmName("setReaderIpaState") var readerIpa by mutableStateOf(store.loadReaderIpa())
+    @set:JvmName("setYzExportState") var yzExport by mutableStateOf(store.loadYzExport())
     val commonChars: Set<String> by lazy { commonCharSet(data.zh) }
 
     fun yzOf(p: Poem): YzEntry? = data.gudian.yzOf(p)
@@ -2090,11 +2095,11 @@ class AppState(val data: AppData, val store: Store) {
     fun setYzExport(v: Boolean) { yzExport = v; store.saveYzExport(v) }
     fun setReaderIpa(v: Boolean) { readerIpa = v; store.saveReaderIpa(v) }
     fun saveIpaProg(p: IpaProgress) { ipaProg = p; store.saveIpaProgress(p) }
-    var tripleTap by mutableStateOf(store.loadTripleTap())
+    @set:JvmName("setTripleTapState") var tripleTap by mutableStateOf(store.loadTripleTap())
     fun setTripleTap(v: Boolean) { tripleTap = v; store.saveTripleTap(v) }
-    var folderAnim by mutableStateOf(store.loadFolderAnim())
+    @set:JvmName("setFolderAnimState") var folderAnim by mutableStateOf(store.loadFolderAnim())
     fun setFolderAnim(v: Boolean) { folderAnim = v; store.saveFolderAnim(v) }
-    var homeStyle by mutableStateOf(store.loadHomeStyle())
+    @set:JvmName("setHomeStyleState") var homeStyle by mutableStateOf(store.loadHomeStyle())
     fun setHomeStyle(v: String) { homeStyle = v; store.saveHomeStyle(v) }
     val idiomByWord: Map<String, Word> by lazy { data.zh.idioms.associateBy { it.w } }
     val charByChar: Map<String, Word> by lazy { data.zh.chars.associateBy { it.w } }
