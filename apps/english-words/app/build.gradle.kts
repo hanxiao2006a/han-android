@@ -12,8 +12,8 @@ android {
         applicationId = "com.han.englishwords"
         minSdk = 24
         targetSdk = 34
-        versionCode = 2
-        versionName = "2.0"
+        versionCode = 40
+        versionName = "2.38"
     }
 
     signingConfigs {
@@ -50,4 +50,9 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.foundation:foundation")
+    // AnimatedVisibility etc. for the textbook folder tree (v2.20)
+    implementation("androidx.compose.animation:animation")
+    // ML Kit on-device OCR for 拍照翻译 (bundled Chinese + Latin models, offline)
+    implementation("com.google.mlkit:text-recognition:16.0.0")
+    implementation("com.google.mlkit:text-recognition-chinese:16.0.0")
 }
