@@ -2918,6 +2918,10 @@ const val DEV_DOC_APP = "晓寒词典"
 const val DEV_DOC_RULE = "每增加新功能，本文件同步更新（开发进度实时追加，最新版本在最上面）。"
 
 val DEV_DOC_PROGRESS: List<DevProgress> = listOf(
+    DevProgress("v2.41", "2026-12-17", "云构建编译修复（第三轮）", listOf(
+        "修复 v2.40 云端构建 #67 的手表模块元数据检查失败（功能不变）：手机模块已编译通过，但 Wear Compose 1.5.6 要求 compileSdk 35+ 与 Android Gradle Plugin 8.6.0+，工程原为 AGP 8.5.2 / compileSdk 34，:wear:checkDebugAarMetadata 被拦。现将 AGP 升至 8.7.3、Gradle Wrapper 升至 8.9，手机与手表两模块 compileSdk/targetSdk 同步升 35（minSdk 不变：手机 24、手表 30）；Kotlin 同步升 2.0.21（与 AGP 8.7 同期验证版本）、Compose BOM 2024.09.02 保持不变，本地对两模块做 Kotlin 真编译（对 android-35）零错误，namespace 与 buildFeatures 配置无需改动。",
+        "targetSdk 35 适配：Android 15 起目标版本 35 的应用强制全面屏（edge-to-edge），主界面与闹钟响铃页已显式开启 enableEdgeToEdge 并给根布局加 safeDrawingPadding，顶栏与底部导航不被状态栏/导航栏遮挡；MG 全屏的系统栏隐藏逻辑不受影响。本地以 Gradle 对 :app 与 :wear 两模块跑通 AAR 元数据检查与 Kotlin 编译（零错误）。版本号升 v2.41（versionCode 43），热更新清单模板同步 2.41/43。"
+    )),
     DevProgress("v2.40", "2026-12-17", "云构建编译修复（第二轮）", listOf(
         "修复 v2.39 云端构建的第二轮 Kotlin 编译错误（功能不变）：音标游戏误用不存在的 IpaItem.type 字段改回 kind；帮助中心三处章节提前闭合导致条目落在章节外（英文场景短语、外国人常用词/拼音/中文场景短语、拼音大闯关/组词大作战/听音辨字/成语接龙共 8 条），已移回对应章节（仍 15 章 102 条）；ZhText 新增 letterSpacing 参数并转发给 Text，修复音标测验大字字距传参报错；animateContentSize 改用正确的 androidx.compose.animation 导入；AdaptiveCardRows 补 @Composable；渐变锥形绘制补 withTransform 导入；双语按钮字号计算 Float/Double 混算改统一 Float；使用时长统计 when 补 Screen.ME 分支。",
         "深层静态审计（本地真编译全工程）：用 Kotlin 2.0.20 + Compose 编译器在本地对手机与手表全部 .kt 做真实编译，逐个暴露并修复后续错误——状态属性与同名 setter 函数的 JVM 签名冲突（游戏 speed/autoRead/readTimes/hintAlways 与设置 readerIpa/yzExport/tripleTap/folderAnim/homeStyle 共 9 处，属性 setter 改 @set:JvmName 避让，调用不变）；手表依赖 androidx.wear.compose:compose-material3:1.3.1 在官方仓库不存在（首个稳定版 1.5.0），wear 模块 compose-material3 与 compose-foundation 升 1.5.6 并通过手表代码编译。手机与手表两模块本地编译均零错误。版本号升 v2.40（versionCode 42），热更新清单模板同步 2.40/42。"

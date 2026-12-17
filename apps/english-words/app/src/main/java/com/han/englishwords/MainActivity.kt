@@ -24,6 +24,7 @@ import android.os.Looper
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import androidx.activity.ComponentActivity
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -1818,8 +1819,11 @@ object HomeNav {
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        /* v2.41 targetSdk 35：Android 15 起强制全面屏（edge-to-edge），
+           显式开启并给根布局加 safeDrawingPadding，顶栏/底栏不被系统栏遮挡 */
+        enableEdgeToEdge()
         val data = loadData()
-        setContent { App(data) }
+        setContent { Box(Modifier.fillMaxSize().safeDrawingPadding()) { App(data) } }
     }
 
     override fun onNewIntent(intent: Intent) {
