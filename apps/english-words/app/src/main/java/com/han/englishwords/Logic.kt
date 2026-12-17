@@ -2918,6 +2918,10 @@ const val DEV_DOC_APP = "晓寒词典"
 const val DEV_DOC_RULE = "每增加新功能，本文件同步更新（开发进度实时追加，最新版本在最上面）。"
 
 val DEV_DOC_PROGRESS: List<DevProgress> = listOf(
+    DevProgress("v2.39", "2026-12-17", "云构建编译修复", listOf(
+        "修复 v2.38 云端构建的 Kotlin 编译错误（功能不变）：Mg.kt 文件头注释里路径写法触发 Kotlin 嵌套注释导致注释未闭合（连带 MgScreen 无法解析），已改写；Games.kt 删除重复 JSONObject 导入、修复一行 Row 重复 modifier 参数、删除重复 @Composable 注解、给 GamePlayScreen 补 @Composable；设置右侧数值按钮组件参数顺序调整（onClick 改为最后参数，尾随 lambda 正确绑定），修复备忘录透明度与取消忽略按钮的编译错误；补齐 ShotMemo 的 TextAlign 导入与 DevShare/MainActivity 的 isSecondaryPressed 导入。",
+        "全工程同类隐患扫描：注释嵌套/未闭合、重复导入、重复注解、缺失 @Composable、重复命名参数逐项排查，除上述已修复项外无其他同类问题。版本号升 v2.39（versionCode 41），热更新清单模板同步 2.39/41。"
+    )),
     DevProgress("v2.38", "2026-12-17", "Wear OS 手表伴侣模块（骨架）", listOf(
         "手表版骨架（Han 2026-12-17）：新增 Wear OS 手表模块 wear/（与手机同 applicationId，配对安装）——表盘主页（今日单词 + 朗读）、单词卡（看释义、认识/不认识）、听音辨字 mini（听发音四选一）、快速复习（只复习不认识队列）、设置（系统字体大小 80%–150%、点击动画 5 款 + 无动画，与手机端同名同序）；Wear Compose Material3 圆屏/方屏自适应，朗读走手表设备 TTS，学习记录存手表本地。",
         "手表数据与同步（如实标注）：手表内置样本子集 assets/watch_words.json（取自手机 words.json 教材同步前 60 词）；与手机同步走 Wear Data Layer（路径 /xiaohan/words 推送词表、/xiaohan/progress 回传记录），手表侧监听落盘已接好（WearDataSyncService），手机侧推送逻辑待接入——接入前手表用样本子集，接入后自动覆盖，无需改手表侧。手机 App 本轮功能不变，仅版本号与文档同步。",

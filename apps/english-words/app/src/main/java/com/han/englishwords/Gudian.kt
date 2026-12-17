@@ -852,7 +852,7 @@ fun ReciteScreen(state: AppState, speakZh: (String) -> Unit, back: () -> Unit, o
 
 /* v2.36 设置行右侧数值按钮：固定宽 64dp、右对齐成列、文字居中（两字/100% 不溢出） */
 @Composable
-fun SettingsValueButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun SettingsValueButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     AppOutlinedButton(
         onClick = onClick,
         modifier = modifier.width(SETTINGS_VALUE_WIDTH_DP.dp).heightIn(min = 40.dp),
@@ -864,7 +864,7 @@ fun SettingsValueButton(text: String, onClick: () -> Unit, modifier: Modifier = 
 fun SettingsValueRow(label: String, valueText: String, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(top = 8.dp).height(IntrinsicSize.Max), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(label, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-        SettingsValueButton(valueText, onClick)
+        SettingsValueButton(valueText, onClick = onClick)
     }
 }
 

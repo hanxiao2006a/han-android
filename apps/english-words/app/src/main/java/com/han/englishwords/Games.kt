@@ -35,7 +35,6 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
-import org.json.JSONObject
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.style.TextAlign
 import kotlinx.coroutines.delay
@@ -384,7 +383,7 @@ fun GameSetupDialog(state: AppState, g: GameDef, onClose: () -> Unit, onStart: (
                     Text("50 · 正常", fontSize = 11.sp)
                     Text("100 · 特别快", fontSize = 11.sp)
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
                     listOf(1, 10, 30).forEach { v ->
                         AppFilterChip(selected = spd == v, onClick = { spd = v; saveGameSetting(state, g.id, "speed", v) }, label = { Text("速度 $v") }, modifier = Modifier.weight(1f))
                     }
@@ -683,7 +682,6 @@ class GameRuntime(val state: AppState, val id: String, val words: List<Word>, va
 }
 
 @Composable
-@Composable
 fun ShareCodeDialog(title: String, text: String, onClose: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
@@ -711,6 +709,7 @@ fun ShareCodeDialog(title: String, text: String, onClose: () -> Unit) {
         dismissButton = { AppButton(onClick = onClose) { BiText("关闭") } })
 }
 
+@Composable
 fun GamePlayScreen(state: AppState, speakWord: (Word) -> Unit, stopSpeak: () -> Unit = {}, back: () -> Unit, goWrong: () -> Unit, goHome: () -> Unit, goRecords: () -> Unit = {}) {
     val spec = LocalLayoutSpec.current
     val src = GameNav.source

@@ -28,7 +28,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import kotlinx.coroutines.delay
 
 /* ================= MG动画讲解 (v2.30 / web v38) =================
-   3 段竖屏教学视频随 App 打包（assets/mg/*.mp4 + SRT 字幕）：
+   3 段竖屏教学视频随 App 打包（assets/mg 目录下 mp4 + SRT 字幕）：
    中文配音/英文配音切换，字幕中/英/双/关（软字幕按播放位置叠加），
    上一段/下一段、播放/暂停、从头播放、进度拖动；一段播完自动接
    下一段；记住上次段落/配音/字幕选择。入口：设置 + 帮助中心。
