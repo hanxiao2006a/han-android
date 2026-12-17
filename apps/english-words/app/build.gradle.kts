@@ -6,14 +6,14 @@ plugins {
 
 android {
     namespace = "com.han.englishwords"
-    compileSdk = 34
+    compileSdk = 35
 
     defaultConfig {
         applicationId = "com.han.englishwords"
         minSdk = 24
-        targetSdk = 34
-        versionCode = 40
-        versionName = "2.38"
+        targetSdk = 35
+        versionCode = 43
+        versionName = "2.41"
     }
 
     signingConfigs {
