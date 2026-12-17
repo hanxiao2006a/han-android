@@ -35,11 +35,11 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
-import org.json.JSONObject
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.style.TextAlign
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import org.json.JSONObject
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -383,7 +383,7 @@ fun GameSetupDialog(state: AppState, g: GameDef, onClose: () -> Unit, onStart: (
                     Text("50 · 正常", fontSize = 11.sp)
                     Text("100 · 特别快", fontSize = 11.sp)
                 }
-                Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
                     listOf(1, 10, 30).forEach { v ->
                         AppFilterChip(selected = spd == v, onClick = { spd = v; saveGameSetting(state, g.id, "speed", v) }, label = { Text("速度 $v") }, modifier = Modifier.weight(1f))
                     }
@@ -468,11 +468,11 @@ class GameRuntime(val state: AppState, val id: String, val words: List<Word>, va
     val diff: Int = pkSettings?.optInt("diff", gameDiff(state, id)) ?: gameDiff(state, id)
     val params: DiffParams = diffParams(id, diff)
     val phonetic: Boolean = showPhonetic(state)
-    var speed by mutableIntStateOf(pkSettings?.optInt("speed", gameSpeed(state, id)) ?: gameSpeed(state, id))
+    @set:JvmName("setSpeedState") var speed by mutableIntStateOf(pkSettings?.optInt("speed", gameSpeed(state, id)) ?: gameSpeed(state, id))
     val timeLimit: Int = pkSettings?.optInt("timeLimit", gameTimeChoice(state, id)) ?: gameTimeChoice(state, id)
-    var autoRead by mutableStateOf(gameAutoRead(state, id))
-    var readTimes by mutableIntStateOf(gameReadTimes(state, id))
-    var hintAlways by mutableStateOf(if (pkMatch != null) false else gameHintAlways(state, id))
+    @set:JvmName("setAutoReadState") var autoRead by mutableStateOf(gameAutoRead(state, id))
+    @set:JvmName("setReadTimesState") var readTimes by mutableIntStateOf(gameReadTimes(state, id))
+    @set:JvmName("setHintAlwaysState") var hintAlways by mutableStateOf(if (pkMatch != null) false else gameHintAlways(state, id))
     /* v2.30 新游戏模式（PK 局由邀请锁定，普通局读本机设置） */
     val listenMode: String = pkSettings?.optString("mode", "")?.ifEmpty { null }
         ?: gameSettingStr(state, id, "mode", "zh")
@@ -681,7 +681,6 @@ class GameRuntime(val state: AppState, val id: String, val words: List<Word>, va
     }
 }
 
-@Composable
 @Composable
 fun ShareCodeDialog(title: String, text: String, onClose: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -2400,7 +2399,7 @@ fun ActionGame(rt: GameRuntime) {
 @Composable
 fun IpaGame(rt: GameRuntime) {
     fun seededOptions(d: IpaItem): List<IpaItem> {
-        val sameType = IPA_DATA.filter { it.type == d.type && it.sym != d.sym }
+        val sameType = IPA_DATA.filter { it.kind == d.kind && it.sym != d.sym }
         val others = rt.rng.shuffled(sameType).take(maxOf(0, rt.params.moleOpts - 1))
         return rt.rng.shuffled(others + d)
     }
