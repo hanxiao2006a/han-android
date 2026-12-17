@@ -2918,6 +2918,10 @@ const val DEV_DOC_APP = "晓寒词典"
 const val DEV_DOC_RULE = "每增加新功能，本文件同步更新（开发进度实时追加，最新版本在最上面）。"
 
 val DEV_DOC_PROGRESS: List<DevProgress> = listOf(
+    DevProgress("v2.40", "2026-12-17", "云构建编译修复（第二轮）", listOf(
+        "修复 v2.39 云端构建的第二轮 Kotlin 编译错误（功能不变）：音标游戏误用不存在的 IpaItem.type 字段改回 kind；帮助中心三处章节提前闭合导致条目落在章节外（英文场景短语、外国人常用词/拼音/中文场景短语、拼音大闯关/组词大作战/听音辨字/成语接龙共 8 条），已移回对应章节（仍 15 章 102 条）；ZhText 新增 letterSpacing 参数并转发给 Text，修复音标测验大字字距传参报错；animateContentSize 改用正确的 androidx.compose.animation 导入；AdaptiveCardRows 补 @Composable；渐变锥形绘制补 withTransform 导入；双语按钮字号计算 Float/Double 混算改统一 Float；使用时长统计 when 补 Screen.ME 分支。",
+        "深层静态审计（本地真编译全工程）：用 Kotlin 2.0.20 + Compose 编译器在本地对手机与手表全部 .kt 做真实编译，逐个暴露并修复后续错误——状态属性与同名 setter 函数的 JVM 签名冲突（游戏 speed/autoRead/readTimes/hintAlways 与设置 readerIpa/yzExport/tripleTap/folderAnim/homeStyle 共 9 处，属性 setter 改 @set:JvmName 避让，调用不变）；手表依赖 androidx.wear.compose:compose-material3:1.3.1 在官方仓库不存在（首个稳定版 1.5.0），wear 模块 compose-material3 与 compose-foundation 升 1.5.6 并通过手表代码编译。手机与手表两模块本地编译均零错误。版本号升 v2.40（versionCode 42），热更新清单模板同步 2.40/42。"
+    )),
     DevProgress("v2.39", "2026-12-17", "云构建编译修复", listOf(
         "修复 v2.38 云端构建的 Kotlin 编译错误（功能不变）：Mg.kt 文件头注释里路径写法触发 Kotlin 嵌套注释导致注释未闭合（连带 MgScreen 无法解析），已改写；Games.kt 删除重复 JSONObject 导入、修复一行 Row 重复 modifier 参数、删除重复 @Composable 注解、给 GamePlayScreen 补 @Composable；设置右侧数值按钮组件参数顺序调整（onClick 改为最后参数，尾随 lambda 正确绑定），修复备忘录透明度与取消忽略按钮的编译错误；补齐 ShotMemo 的 TextAlign 导入与 DevShare/MainActivity 的 isSecondaryPressed 导入。",
         "全工程同类隐患扫描：注释嵌套/未闭合、重复导入、重复注解、缺失 @Composable、重复命名参数逐项排查，除上述已修复项外无其他同类问题。版本号升 v2.39（versionCode 41），热更新清单模板同步 2.39/41。"

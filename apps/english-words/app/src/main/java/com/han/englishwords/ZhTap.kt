@@ -72,7 +72,8 @@ fun ZhText(
     textAlign: TextAlign? = null,
     lineHeight: TextUnit = TextUnit.Unspecified,
     maxLines: Int = Int.MAX_VALUE,
-    overflow: TextOverflow = TextOverflow.Clip
+    overflow: TextOverflow = TextOverflow.Clip,
+    letterSpacing: TextUnit = TextUnit.Unspecified
 ) {
     val id = remember { ZhTextRegistry.newId() }
     DisposableEffect(id) { onDispose { ZhTextRegistry.remove(id) } }
@@ -86,6 +87,7 @@ fun ZhText(
         lineHeight = lineHeight,
         maxLines = maxLines,
         overflow = overflow,
+        letterSpacing = letterSpacing,
         onTextLayout = { ZhTextRegistry.updateText(id, text, it) }
     )
 }

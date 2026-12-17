@@ -468,11 +468,11 @@ class GameRuntime(val state: AppState, val id: String, val words: List<Word>, va
     val diff: Int = pkSettings?.optInt("diff", gameDiff(state, id)) ?: gameDiff(state, id)
     val params: DiffParams = diffParams(id, diff)
     val phonetic: Boolean = showPhonetic(state)
-    var speed by mutableIntStateOf(pkSettings?.optInt("speed", gameSpeed(state, id)) ?: gameSpeed(state, id))
+    @set:JvmName("setSpeedState") var speed by mutableIntStateOf(pkSettings?.optInt("speed", gameSpeed(state, id)) ?: gameSpeed(state, id))
     val timeLimit: Int = pkSettings?.optInt("timeLimit", gameTimeChoice(state, id)) ?: gameTimeChoice(state, id)
-    var autoRead by mutableStateOf(gameAutoRead(state, id))
-    var readTimes by mutableIntStateOf(gameReadTimes(state, id))
-    var hintAlways by mutableStateOf(if (pkMatch != null) false else gameHintAlways(state, id))
+    @set:JvmName("setAutoReadState") var autoRead by mutableStateOf(gameAutoRead(state, id))
+    @set:JvmName("setReadTimesState") var readTimes by mutableIntStateOf(gameReadTimes(state, id))
+    @set:JvmName("setHintAlwaysState") var hintAlways by mutableStateOf(if (pkMatch != null) false else gameHintAlways(state, id))
     /* v2.30 新游戏模式（PK 局由邀请锁定，普通局读本机设置） */
     val listenMode: String = pkSettings?.optString("mode", "")?.ifEmpty { null }
         ?: gameSettingStr(state, id, "mode", "zh")
@@ -2399,7 +2399,7 @@ fun ActionGame(rt: GameRuntime) {
 @Composable
 fun IpaGame(rt: GameRuntime) {
     fun seededOptions(d: IpaItem): List<IpaItem> {
-        val sameType = IPA_DATA.filter { it.type == d.type && it.sym != d.sym }
+        val sameType = IPA_DATA.filter { it.kind == d.kind && it.sym != d.sym }
         val others = rt.rng.shuffled(sameType).take(maxOf(0, rt.params.moleOpts - 1))
         return rt.rng.shuffled(others + d)
     }

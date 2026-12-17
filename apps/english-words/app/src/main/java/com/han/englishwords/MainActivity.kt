@@ -48,7 +48,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.layout.animateContentSize
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -66,6 +66,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
@@ -448,6 +449,7 @@ fun TitleColorPickerDialog(topModes: TopModes, setTopModes: (TopModes) -> Unit, 
     )
 }
 
+@Composable
 fun <T> AdaptiveCardRows(items: List<T>, content: @Composable (T) -> Unit) {
     val spec = LocalLayoutSpec.current
     items.chunked(spec.listColumns).forEach { row ->
@@ -1190,7 +1192,7 @@ fun BiText(
         return
     }
     val spec = LocalLayoutSpec.current
-    val baseSp = if (fontSize != androidx.compose.ui.unit.TextUnit.Unspecified) fontSize.value else spec.fsRowSp
+    val baseSp = if (fontSize != androidx.compose.ui.unit.TextUnit.Unspecified) fontSize.value else spec.fsRowSp.toFloat()
     val enSp = (baseSp * if (spec.narrow) 0.56f else 0.62f).coerceAtLeast(8f)
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         /* v2.26 对称双语网格: English line first (on top), Chinese below */
@@ -2080,8 +2082,8 @@ class AppState(val data: AppData, val store: Store) {
     var gameStats by mutableStateOf(store.loadGameStats())
     var gudianColls by mutableStateOf(store.loadGudianColls())
     var ipaProg by mutableStateOf(store.loadIpaProgress())
-    var readerIpa by mutableStateOf(store.loadReaderIpa())
-    var yzExport by mutableStateOf(store.loadYzExport())
+    @set:JvmName("setReaderIpaState") var readerIpa by mutableStateOf(store.loadReaderIpa())
+    @set:JvmName("setYzExportState") var yzExport by mutableStateOf(store.loadYzExport())
     val commonChars: Set<String> by lazy { commonCharSet(data.zh) }
 
     fun yzOf(p: Poem): YzEntry? = data.gudian.yzOf(p)
@@ -2089,11 +2091,11 @@ class AppState(val data: AppData, val store: Store) {
     fun setYzExport(v: Boolean) { yzExport = v; store.saveYzExport(v) }
     fun setReaderIpa(v: Boolean) { readerIpa = v; store.saveReaderIpa(v) }
     fun saveIpaProg(p: IpaProgress) { ipaProg = p; store.saveIpaProgress(p) }
-    var tripleTap by mutableStateOf(store.loadTripleTap())
+    @set:JvmName("setTripleTapState") var tripleTap by mutableStateOf(store.loadTripleTap())
     fun setTripleTap(v: Boolean) { tripleTap = v; store.saveTripleTap(v) }
-    var folderAnim by mutableStateOf(store.loadFolderAnim())
+    @set:JvmName("setFolderAnimState") var folderAnim by mutableStateOf(store.loadFolderAnim())
     fun setFolderAnim(v: Boolean) { folderAnim = v; store.saveFolderAnim(v) }
-    var homeStyle by mutableStateOf(store.loadHomeStyle())
+    @set:JvmName("setHomeStyleState") var homeStyle by mutableStateOf(store.loadHomeStyle())
     fun setHomeStyle(v: String) { homeStyle = v; store.saveHomeStyle(v) }
     val idiomByWord: Map<String, Word> by lazy { data.zh.idioms.associateBy { it.w } }
     val charByChar: Map<String, Word> by lazy { data.zh.chars.associateBy { it.w } }
@@ -2467,6 +2469,7 @@ fun App(data: AppData) {
                 Screen.HELP -> "help"
                 Screen.WAIGUO -> "zh-waiguo"
                 Screen.MG -> "help"
+                Screen.ME -> "home"
             }
         }
         usage.setSection(sec)
