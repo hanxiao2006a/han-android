@@ -1,0 +1,188 @@
+1
+00:00:00,300 --> 00:00:02,035
+Part two: Chinese and the classics.
+
+2
+00:00:02,035 --> 00:00:03,869
+The Chinese section has two modules —
+
+3
+00:00:03,869 --> 00:00:05,902
+the Dictionary for idioms and characters,
+
+4
+00:00:05,902 --> 00:00:08,033
+and Classical Literature for poetry and the
+
+5
+00:00:08,033 --> 00:00:08,628
+great texts.
+
+6
+00:00:09,098 --> 00:00:11,757
+49, 639 idioms, tiered by primary, middle,
+
+7
+00:00:11,757 --> 00:00:13,404
+and high-school frequency,
+
+8
+00:00:13,404 --> 00:00:15,050
+plus a high-frequency set.
+
+9
+00:00:15,170 --> 00:00:17,789
+Study with cards, quizzes, or dictation,
+
+10
+00:00:17,789 --> 00:00:20,474
+and search by pinyin initials to find any
+
+11
+00:00:20,474 --> 00:00:21,194
+idiom fast.
+
+12
+00:00:21,664 --> 00:00:23,368
+The character library contains 21,
+
+13
+00:00:23,368 --> 00:00:25,222
+058 characters graded by the standard
+
+14
+00:00:25,222 --> 00:00:26,375
+common-character lists,
+
+15
+00:00:26,375 --> 00:00:27,928
+with polyphones clearly marked.
+
+16
+00:00:28,048 --> 00:00:30,580
+Recognize characters, pick the right pinyin,
+
+17
+00:00:30,580 --> 00:00:32,248
+and build words step by step.
+
+18
+00:00:32,718 --> 00:00:35,409
+1, 220 classical pieces: 317 Tang poems,
+
+19
+00:00:35,409 --> 00:00:36,486
+291 Song lyrics,
+
+20
+00:00:36,486 --> 00:00:38,639
+81 chapters of the Tao Te Ching,
+
+21
+00:00:38,639 --> 00:00:40,926
+20 of the Analects, 14 of Mencius.
+
+22
+00:00:41,046 --> 00:00:42,788
+Plus the Spring and Autumn Annals,
+
+23
+00:00:42,788 --> 00:00:44,479
+18 volumes of Mountains and Seas,
+
+24
+00:00:44,479 --> 00:00:45,606
+and 467 Strange Tales.
+
+25
+00:00:46,076 --> 00:00:48,099
+Every piece has three tabs — original text,
+
+26
+00:00:48,099 --> 00:00:49,228
+translation, and notes —
+
+27
+00:00:49,228 --> 00:00:50,780
+so hard lines come pre-explained.
+
+28
+00:00:50,900 --> 00:00:53,003
+Full read-aloud loops single pieces or
+
+29
+00:00:53,003 --> 00:00:53,557
+playlists;
+
+30
+00:00:53,557 --> 00:00:55,494
+recitation dictation locks them in,
+
+31
+00:00:55,494 --> 00:00:57,044
+and favorites export easily.
+
+32
+00:00:57,514 --> 00:00:59,860
+Stuck on a sign? Photo Translate recognizes
+
+33
+00:00:59,860 --> 00:01:01,279
+and translates in one tap,
+
+34
+00:01:01,279 --> 00:01:03,298
+with tap-to-lookup and save-to-notes.
+
+35
+00:01:03,768 --> 00:01:05,938
+Need one region only? Frame it or circle it
+
+36
+00:01:05,938 --> 00:01:07,049
+with the pencil tool —
+
+37
+00:01:07,049 --> 00:01:08,816
+only the selection gets translated,
+
+38
+00:01:08,816 --> 00:01:10,128
+and the crop can be saved.
+
+39
+00:01:10,598 --> 00:01:11,551
+The easter egg:
+
+40
+00:01:11,551 --> 00:01:13,902
+right-click or triple-tap Chinese for
+
+41
+00:01:13,902 --> 00:01:14,918
+English and IPA,
+
+42
+00:01:14,918 --> 00:01:17,078
+or English for Chinese and pinyin.
+
+43
+00:01:17,198 --> 00:01:18,882
+The switch lives in Settings —
+
+44
+00:01:18,882 --> 00:01:20,342
+try the Easter Egg toggle.
+
+45
+00:01:20,812 --> 00:01:23,233
+That is Chinese and the classics.
+
+46
+00:01:23,233 --> 00:01:25,947
+In the final part: games, PK battles,
+
+47
+00:01:25,947 --> 00:01:27,268
+and advanced play.
+

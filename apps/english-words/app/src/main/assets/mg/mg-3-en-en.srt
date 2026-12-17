@@ -1,0 +1,232 @@
+1
+00:00:00,300 --> 00:00:02,661
+Part three: games, PK, and advanced play.
+
+2
+00:00:02,661 --> 00:00:05,137
+Eight games: Whack-a-Mole, Thunder Fighter,
+
+3
+00:00:05,137 --> 00:00:07,614
+Cops and Thieves, Frog Crossing, Word Maze,
+
+4
+00:00:07,614 --> 00:00:09,629
+Link-Up, Word Quest, and Phonetics.
+
+5
+00:00:09,749 --> 00:00:11,146
+Every game drills words —
+
+6
+00:00:11,146 --> 00:00:12,710
+only the play style changes.
+
+7
+00:00:13,180 --> 00:00:14,015
+Shared rules:
+
+8
+00:00:14,015 --> 00:00:16,840
+target words read aloud automatically, 3, 5,
+
+9
+00:00:16,840 --> 00:00:19,664
+or 10 repeats; speed 1 to 100, 1 is slowest.
+
+10
+00:00:19,784 --> 00:00:21,141
+Pausing freezes the clock,
+
+11
+00:00:21,141 --> 00:00:22,080
+hints can stay on,
+
+12
+00:00:22,080 --> 00:00:24,062
+and limits run one to three minutes or
+
+13
+00:00:24,062 --> 00:00:24,584
+unlimited.
+
+14
+00:00:25,054 --> 00:00:26,560
+Thunder Fighter has new rules:
+
+15
+00:00:26,560 --> 00:00:28,016
+hit a word and it disappears,
+
+16
+00:00:28,016 --> 00:00:29,622
+instantly replaced by a new one.
+
+17
+00:00:29,742 --> 00:00:31,821
+The remaining words refresh first at 60
+
+18
+00:00:31,821 --> 00:00:33,527
+seconds, then every 120 seconds,
+
+19
+00:00:33,527 --> 00:00:35,394
+with the countdown right on screen.
+
+20
+00:00:35,864 --> 00:00:38,137
+The Records board tracks score, accuracy,
+
+21
+00:00:38,137 --> 00:00:39,967
+time, and usage time per section.
+
+22
+00:00:40,087 --> 00:00:42,042
+Send a friend your record code and compare
+
+23
+00:00:42,042 --> 00:00:43,764
+across phones to see who is stronger.
+
+24
+00:00:44,234 --> 00:00:46,459
+For a head-to-head match, send a PK invite:
+
+25
+00:00:46,459 --> 00:00:48,062
+same questions, same settings —
+
+26
+00:00:48,062 --> 00:00:49,925
+you play first, your friend answers.
+
+27
+00:00:50,045 --> 00:00:52,106
+Score, accuracy, then time decide it —
+
+28
+00:00:52,106 --> 00:00:54,167
+with a question-by-question breakdown.
+
+29
+00:00:54,637 --> 00:00:55,273
+Beyond study,
+
+30
+00:00:55,273 --> 00:00:57,377
+a floating memo is always at hand for quick
+
+31
+00:00:57,377 --> 00:00:58,992
+notes, tucked at the screen edge.
+
+32
+00:00:59,112 --> 00:01:00,943
+The planner holds up to 50 events with
+
+33
+00:01:00,943 --> 00:01:02,051
+lunar dates and alarms,
+
+34
+00:01:02,051 --> 00:01:03,641
+exporting to your phone calendar.
+
+35
+00:01:04,111 --> 00:01:05,545
+The app supports hot updates:
+
+36
+00:01:05,545 --> 00:01:07,572
+content refreshes download as small packs
+
+37
+00:01:07,572 --> 00:01:09,105
+and apply without reinstalling.
+
+38
+00:01:09,225 --> 00:01:11,397
+Before updating, export a full data backup —
+
+39
+00:01:11,397 --> 00:01:12,977
+progress, favorites, and notes —
+
+40
+00:01:12,977 --> 00:01:15,050
+so nothing is lost when you switch phones.
+
+41
+00:01:15,520 --> 00:01:16,939
+Make it yours: crystal themes,
+
+42
+00:01:16,939 --> 00:01:17,743
+button gradients,
+
+43
+00:01:17,743 --> 00:01:19,256
+custom button sounds and images,
+
+44
+00:01:19,256 --> 00:01:20,485
+and your own backgrounds —
+
+45
+00:01:20,485 --> 00:01:22,565
+style the study screen exactly how you like.
+
+46
+00:01:22,685 --> 00:01:24,997
+Ready to share? One tap sends to 13
+
+47
+00:01:24,997 --> 00:01:27,044
+platforms — WeChat, QQ, Douyin,
+
+48
+00:01:27,044 --> 00:01:28,496
+Xiaohongshu and more —
+
+49
+00:01:28,496 --> 00:01:30,544
+or saves to major cloud drives.
+
+50
+00:01:31,014 --> 00:01:31,830
+Invent new play:
+
+51
+00:01:31,830 --> 00:01:33,514
+import lists to build quiz banks,
+
+52
+00:01:33,514 --> 00:01:35,300
+match from favorites and mistakes —
+
+53
+00:01:35,300 --> 00:01:37,188
+slow drills, sprints, family battles,
+
+54
+00:01:37,188 --> 00:01:38,310
+a fresh routine daily.
+
+55
+00:01:38,780 --> 00:01:40,071
+That is the full tour.
+
+56
+00:01:40,071 --> 00:01:42,593
+Open the app and start today's ten minutes.
+
+57
+00:01:42,713 --> 00:01:47,105
+Questions? Contact the author, Xiaohan,
+
+58
+00:01:47,105 --> 00:01:48,907
+on QQ 710013903.
+

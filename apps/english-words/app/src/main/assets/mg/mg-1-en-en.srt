@@ -1,0 +1,208 @@
+1
+00:00:00,300 --> 00:00:02,881
+Xiaohan Dictionary — the complete playbook.
+
+2
+00:00:02,881 --> 00:00:04,922
+One app covering English, Chinese,
+
+3
+00:00:04,922 --> 00:00:06,423
+and classical literature,
+
+4
+00:00:06,423 --> 00:00:07,683
+fully usable offline.
+
+5
+00:00:07,803 --> 00:00:09,483
+This guide has three parts.
+
+6
+00:00:09,483 --> 00:00:11,973
+Part one is getting started and English.
+
+7
+00:00:12,443 --> 00:00:14,162
+Open the app and pick a section:
+
+8
+00:00:14,162 --> 00:00:15,559
+English for English study,
+
+9
+00:00:15,559 --> 00:00:17,224
+Chinese for idioms, characters,
+
+10
+00:00:17,224 --> 00:00:18,137
+and the classics.
+
+11
+00:00:18,257 --> 00:00:19,561
+For how anything works,
+
+12
+00:00:19,561 --> 00:00:21,430
+open the Help Center: searchable,
+
+13
+00:00:21,430 --> 00:00:23,753
+with one-tap shortcuts across 16 chapters
+
+14
+00:00:23,753 --> 00:00:24,603
+and 87 entries.
+
+15
+00:00:25,073 --> 00:00:27,871
+The textbook track: 32 books, 212 units, 6,
+
+16
+00:00:27,871 --> 00:00:28,521
+941 words.
+
+17
+00:00:28,521 --> 00:00:31,319
+Picking a book works like opening folders —
+
+18
+00:00:31,319 --> 00:00:33,987
+open the textbook folder, choose a grade,
+
+19
+00:00:33,987 --> 00:00:36,524
+then volume one or two, layer by layer.
+
+20
+00:00:36,644 --> 00:00:38,764
+Every unit adds lessons and exercises,
+
+21
+00:00:38,764 --> 00:00:40,773
+so you can test yourself right away.
+
+22
+00:00:41,243 --> 00:00:44,337
+The second track is the exam word bank: 27,
+
+23
+00:00:44,337 --> 00:00:46,783
+337 words covering entrance exams,
+
+24
+00:00:46,783 --> 00:00:49,373
+CET-4 and CET-6, postgraduate exams,
+
+25
+00:00:49,373 --> 00:00:50,884
+and business English.
+
+26
+00:00:51,004 --> 00:00:53,159
+Pick your target exam and drill it.
+
+27
+00:00:53,629 --> 00:00:55,079
+There are three study modes:
+
+28
+00:00:55,079 --> 00:00:57,356
+flashcards to memorize, quizzes to practice,
+
+29
+00:00:57,356 --> 00:00:59,426
+and spelling dictation to lock words in.
+
+30
+00:00:59,546 --> 00:01:01,422
+Every word has US and UK audio,
+
+31
+00:01:01,422 --> 00:01:02,391
+example reading,
+
+32
+00:01:02,391 --> 00:01:04,570
+and shadowing for speaking practice.
+
+33
+00:01:05,040 --> 00:01:06,908
+All 48 IPA symbols, three drills:
+
+34
+00:01:06,908 --> 00:01:09,399
+hear a sound, pick the symbol; see a symbol,
+
+35
+00:01:09,399 --> 00:01:11,833
+pick the word; see a word, pick its symbol.
+
+36
+00:01:11,953 --> 00:01:13,717
+There is also a phonetics game,
+
+37
+00:01:13,717 --> 00:01:16,107
+and imported ebooks can show automatic IPA
+
+38
+00:01:16,107 --> 00:01:16,733
+annotation.
+
+39
+00:01:17,203 --> 00:01:19,093
+Star words you want to keep and add notes
+
+40
+00:01:19,093 --> 00:01:20,984
+as you go; anything you miss lands in the
+
+41
+00:01:20,984 --> 00:01:22,552
+wrong-question book automatically.
+
+42
+00:01:22,672 --> 00:01:24,706
+Favorites and mistakes each become their
+
+43
+00:01:24,706 --> 00:01:25,468
+own review set,
+
+44
+00:01:25,468 --> 00:01:27,045
+so you attack weak spots first.
+
+45
+00:01:27,515 --> 00:01:29,933
+Want to read in English? Import an ebook
+
+46
+00:01:29,933 --> 00:01:31,928
+and tap any word for its meaning.
+
+47
+00:01:32,048 --> 00:01:34,392
+Import a word list to build My Word Bank —
+
+48
+00:01:34,392 --> 00:01:36,401
+ready for study, quizzes, and games.
+
+49
+00:01:36,871 --> 00:01:38,842
+That wraps up English. Next,
+
+50
+00:01:38,842 --> 00:01:41,728
+part two covers Chinese and the classics:
+
+51
+00:01:41,728 --> 00:01:43,558
+idioms, characters, and 1,
+
+52
+00:01:43,558 --> 00:01:44,966
+220 classical texts.
+
