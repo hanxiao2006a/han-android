@@ -246,6 +246,15 @@ private fun DrawScope.drawBgScene(preset: String, w: Float, h: Float) {
 
 private data class Ripple(val id: Long, val pos: Offset, val start: Long)
 
+/* v2.43 水滴落点总线：落点由根部 tapFeedback 观察器上报（WaterdropBus.drop），
+   水滴层只画 Canvas、不再挂全屏 pointerInput——全屏不再有触摸覆盖层，
+   内容区按钮/滚动的触摸命中不受任何覆盖层影响，水滴效果不变。 */
+object WaterdropBus {
+    var tick by mutableLongStateOf(0L)
+    var pos by mutableStateOf(Offset.Zero)
+    fun drop(p: Offset) { pos = p; tick++ }
+}
+
 @Composable
 fun WaterdropOverlay(enabled: Boolean) {
     if (!enabled) return
@@ -257,7 +266,6 @@ fun WaterdropOverlay(enabled: Boolean) {
     if (reduced) return
     val ripples = remember { mutableStateListOf<Ripple>() }
     var now by remember { mutableLongStateOf(0L) }
-    var seq by remember { mutableLongStateOf(0L) }
     LaunchedEffect(Unit) {
         while (true) {
             withFrameMillis { t ->
@@ -266,32 +274,23 @@ fun WaterdropOverlay(enabled: Boolean) {
             }
         }
     }
-    Box(
-        Modifier.fillMaxSize().pointerInput(Unit) {
-            awaitPointerEventScope {
-                while (true) {
-                    /* v2.42: Final pass 只观察落点画水滴，不参与子级手势仲裁 */
-                    val event = awaitPointerEvent(PointerEventPass.Final)
-                    event.changes.forEach { ch ->
-                        if (ch.pressed && !ch.previousPressed) {
-                            seq++
-                            ripples.add(Ripple(seq, ch.position, now))
-                        }
-                    }
-                }
-            }
+    LaunchedEffect(WaterdropBus.tick) {
+        if (WaterdropBus.tick > 0L) {
+            val id = WaterdropBus.tick
+            val p = WaterdropBus.pos
+            withFrameMillis { t -> ripples.add(Ripple(id, p, t)) }
         }
-    ) {
-        Canvas(Modifier.fillMaxSize()) {
-            val maxR = max(size.width, size.height) * 0.32f
-            for (r in ripples) {
-                val p = ((now - r.start) / 650f).coerceIn(0f, 1f)
-                if (p >= 1f) continue
-                val radius = maxR * p
-                drawCircle(Color.White.copy(alpha = (1 - p) * 0.5f), radius = radius, center = r.pos, style = Stroke(width = 3f))
-                drawCircle(Color.White.copy(alpha = (1 - p) * 0.35f), radius = radius * 0.62f, center = r.pos, style = Stroke(width = 2.5f))
-                drawCircle(Color.White.copy(alpha = (1 - p) * 0.4f), radius = radius * 0.28f, center = r.pos)
-            }
+    }
+    /* 纯 Canvas 绘制：无 pointerInput，不参与触摸命中 */
+    Canvas(Modifier.fillMaxSize()) {
+        val maxR = max(size.width, size.height) * 0.32f
+        for (r in ripples) {
+            val p = ((now - r.start) / 650f).coerceIn(0f, 1f)
+            if (p >= 1f) continue
+            val radius = maxR * p
+            drawCircle(Color.White.copy(alpha = (1 - p) * 0.5f), radius = radius, center = r.pos, style = Stroke(width = 3f))
+            drawCircle(Color.White.copy(alpha = (1 - p) * 0.35f), radius = radius * 0.62f, center = r.pos, style = Stroke(width = 2.5f))
+            drawCircle(Color.White.copy(alpha = (1 - p) * 0.4f), radius = radius * 0.28f, center = r.pos)
         }
     }
 }

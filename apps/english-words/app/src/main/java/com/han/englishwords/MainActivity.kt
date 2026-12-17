@@ -87,6 +87,10 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.isSecondaryPressed
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import kotlinx.coroutines.delay
@@ -556,12 +560,14 @@ class FeedbackPlayer(private val context: Context, private val store: Store) {
    have handled the event) so this root observer can never take part in
    child gesture arbitration — buttons and scrolls behave exactly as if
    the observer were absent. */
-fun Modifier.tapFeedback(onTap: () -> Unit): Modifier = pointerInput(onTap) {
+fun Modifier.tapFeedback(onDown: (Offset) -> Unit = {}, onTap: () -> Unit): Modifier = pointerInput(onTap) {
     awaitPointerEventScope {
         while (true) {
             val down = awaitPointerEvent(PointerEventPass.Final)
             val change = down.changes.firstOrNull() ?: continue
             if (!change.pressed) continue
+            /* v2.43: 落点上报水滴总线（水滴层本身不再挂全屏 pointerInput） */
+            onDown(change.position)
             val startPos = change.position
             val startTime = change.uptimeMillis
             var tapped = false
@@ -583,43 +589,51 @@ fun Modifier.tapFeedback(onTap: () -> Unit): Modifier = pointerInput(onTap) {
     }
 }
 
-/* v2.42 zjhdym22 直接滑动页面：Final pass 观察横向拖动（不消费事件、不参与
-   子级手势仲裁，纵向滚动与按钮点按完全不受影响）；抬手时横向位移超阈值
-   且横向占优（tabSwipeTarget 判定）、且拖动未被子级横向滚动消费时切页。
-   多指触摸取消本次判定。 */
-fun Modifier.tabSwipeObserver(
-    thresholdPx: Float,
-    enabled: () -> Boolean,
-    curTab: () -> String,
-    tabs: () -> List<String>,
-    onSwitch: (String) -> Unit
-): Modifier = pointerInput(thresholdPx) {
-    awaitPointerEventScope {
-        while (true) {
-            val downEv = awaitPointerEvent(PointerEventPass.Final)
-            val down = downEv.changes.firstOrNull { it.pressed } ?: continue
-            val pid = down.id
-            val start = down.position
-            var endPos = start
-            var consumed = down.isConsumed
-            var multi = false
-            var done = false
-            while (!done) {
-                val ev = awaitPointerEvent(PointerEventPass.Final)
-                if (ev.changes.count { it.pressed } > 1) multi = true
-                val c = ev.changes.firstOrNull { it.id == pid }
-                if (c == null) {
-                    done = true
-                } else {
-                    if (c.isConsumed) consumed = true
-                    endPos = c.position
-                    if (!c.pressed) done = true
-                }
-            }
-            if (multi || consumed || !enabled()) continue
-            val target = tabSwipeTarget(curTab(), endPos.x - start.x, endPos.y - start.y, thresholdPx, tabs())
+/* v2.43 zjhdym22 直接滑动页面（嵌套滚动版，替代 v2.42 的 tabSwipeObserver）：
+   v2.42 观察器在拖动被子级消费时放弃判定，而整页纵向滚动容器与按钮都会消费
+   触摸，真机上切页永不触发。现改 NestedScrollConnection：子级先消费各自方向
+   （纵向 Column 吃 dy、横向标签行吃 dx、按钮不吃拖动），根部只累计剩余横向
+   位移与全程纵向位移（TabSwipeTracker 纯逻辑），抬手（fling 开始）时判定切页；
+   本连接从不消费任何滚动量，纵向滚动/横向标签行/按钮点按完全不受影响。 */
+class TabSwipeConnection(
+    private val thresholdPx: Float,
+    private val enabled: () -> Boolean,
+    private val curTab: () -> String,
+    private val tabs: () -> List<String>,
+    private val onSwitch: (String) -> Unit
+) : NestedScrollConnection {
+    private val tracker = TabSwipeTracker()
+    private var lastDragMs: Long = 0L
+    override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+        if (source == NestedScrollSource.UserInput) {
+            val now = System.currentTimeMillis()
+            /* 上一次拖动若被系统取消（无 fling 回调），隔久的新拖动先清旧累计 */
+            if (now - lastDragMs > 800L) tracker.reset()
+            lastDragMs = now
+            tracker.onPreScroll(available.x, available.y)
+        }
+        return Offset.Zero
+    }
+    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+        if (source == NestedScrollSource.UserInput) tracker.onPostScroll(available.x)
+        return Offset.Zero
+    }
+    override suspend fun onPreFling(available: Velocity): Velocity {
+        if (enabled()) {
+            val target = tracker.decide(curTab(), thresholdPx, tabs())
             if (target != null) onSwitch(target)
         }
+        tracker.reset()
+        return Velocity.Zero
+    }
+    override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+        /* 兜底：若某机型只回调 postFling，这里补判一次（preFling 已判过则累计为 0） */
+        if (enabled()) {
+            val target = tracker.decide(curTab(), thresholdPx, tabs())
+            if (target != null) onSwitch(target)
+        }
+        tracker.reset()
+        return Velocity.Zero
     }
 }
 
@@ -2534,8 +2548,32 @@ fun App(data: AppData) {
         val scaledDensity = remember(baseDensity, fontScalePct) { Density(baseDensity.density, baseDensity.fontScale * fontScaleFactor(fontScalePct)) }
         MaterialTheme(colorScheme = scheme, shapes = shapes, typography = typography) {
         CompositionLocalProvider(LocalDensity provides scaledDensity, LocalClickAnim provides clickAnim, LocalLayoutSpec provides spec, LocalBtnImages provides btnImagesState, LocalGrad provides grad) {
+        /* v2.43 左右滑动切页：嵌套滚动连接（判定口径见 TabSwipeTracker） */
+        val swipeThresholdPx = with(LocalDensity.current) { 80.dp.toPx() }
+        val tabSwipeConn = remember {
+            TabSwipeConnection(
+                thresholdPx = swipeThresholdPx,
+                enabled = {
+                    navVisibleFor(screen.name) && tapPopup == null && detailWord == null &&
+                        noteWord == null && shadowTarget == null && pkError.isEmpty() && missedMsg.isEmpty() &&
+                        !MemoBus.expanded && ShareBus.request == null && !DevBus.open
+                },
+                curTab = { navTabForScreen(screen.name) },
+                tabs = { navTabsFor(state.homeStyle).map { it.first } },
+                onSwitch = { tid ->
+                    when (tid) {
+                        "home" -> screen = Screen.HOME
+                        "learn" -> { HomeNav.go("en", 0, "dict"); screen = Screen.HOME }
+                        "games" -> screen = Screen.GAMES
+                        "records" -> screen = Screen.RECORDS
+                        else -> screen = Screen.ME
+                    }
+                }
+            )
+        }
         Box(
             Modifier.fillMaxSize()
+                .nestedScroll(tabSwipeConn)
                 .onGloballyPositioned { rootOrigin = it.boundsInWindow().topLeft }
                 .pointerInput(state.tripleTap) {
                     if (!state.tripleTap) return@pointerInput
@@ -2569,26 +2607,7 @@ fun App(data: AppData) {
                         }
                     }
                 }
-                .tapFeedback { feedbackPlayer.click(feedbackState.value) }
-                .tabSwipeObserver(
-                    thresholdPx = with(LocalDensity.current) { 80.dp.toPx() },
-                    enabled = {
-                        navVisibleFor(screen.name) && tapPopup == null && detailWord == null &&
-                            noteWord == null && shadowTarget == null && pkError.isEmpty() && missedMsg.isEmpty() &&
-                            !MemoBus.expanded && ShareBus.request == null && !DevBus.open
-                    },
-                    curTab = { navTabForScreen(screen.name) },
-                    tabs = { navTabsFor(state.homeStyle).map { it.first } },
-                    onSwitch = { tid ->
-                        when (tid) {
-                            "home" -> screen = Screen.HOME
-                            "learn" -> { HomeNav.go("en", 0, "dict"); screen = Screen.HOME }
-                            "games" -> screen = Screen.GAMES
-                            "records" -> screen = Screen.RECORDS
-                            else -> screen = Screen.ME
-                        }
-                    }
-                )
+                .tapFeedback(onDown = { WaterdropBus.drop(it) }) { feedbackPlayer.click(feedbackState.value) }
         ) {
         AppBackground(bg, screen, state.store.bgCustomFile(), vars)
         val effectiveMax = when (screen) {
@@ -2887,25 +2906,24 @@ class RaEngine {
     var gen: Int = 0
 }
 
-/* v2.42 导航列表行（「我的」聚合页与首页苹果风列表共用）：Material 可点击
-   Surface 承载整行（水波纹 + 按钮语义 + 最小 56dp 高），修复真机上整行
-   点按无反应的问题；视觉与此前一致（透明底、左标题右箭头）。 */
+/* v2.43 导航列表行（「我的」聚合页与首页苹果风列表共用）：改用与底部导航
+   相同的 AppOutlinedButton 标准按钮承载整行（v2.42 的 Surface 行在真机上
+   仍无反应，标准按钮是已验证可点的同一条路径）；整行最小 56dp、左标题
+   右箭头、半透明底保持列表观感。 */
 @Composable
 fun NavListRow(label: String, bold: Boolean = false, onClick: () -> Unit) {
-    val spec = LocalLayoutSpec.current
-    Surface(
+    AppOutlinedButton(
         onClick = onClick,
-        color = Color.Transparent,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
-            .semantics { role = Role.Button; contentDescription = label }
+        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+        colors = ButtonDefaults.outlinedButtonColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ),
+        shape = RoundedCornerShape(12.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
     ) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = spec.cardPadHDp.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(label, fontSize = 14.sp, fontWeight = if (bold) FontWeight.ExtraBold else FontWeight.Normal, modifier = Modifier.weight(1f))
-            Text("›", fontSize = 16.sp)
-        }
+        Text(label, fontSize = 14.sp, fontWeight = if (bold) FontWeight.ExtraBold else FontWeight.Normal, textAlign = TextAlign.Start, modifier = Modifier.weight(1f))
+        Text("›", fontSize = 16.sp)
     }
 }
 
@@ -2927,7 +2945,9 @@ fun MeScreen(state: AppState, go: (Screen) -> Unit, onSearch: () -> Unit, onSett
         "share" -> ({ shareApp(context) })
         else -> ({})
     }
-    Text("👤 我的", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+    /* v2.43 标题带版本号：装没装上新版一眼可辨（真机复测确认用） */
+    val versionName = remember { currentVersionName(context) }
+    Text("👤 我的 · v$versionName", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
     Text("搜索、设置都在这里；收藏、笔记、战绩等个人功能也在这里。", fontSize = 12.sp)
     Spacer(Modifier.height(spec.gapDp.dp))
     Card(Modifier.fillMaxWidth()) {

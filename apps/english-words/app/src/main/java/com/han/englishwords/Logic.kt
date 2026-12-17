@@ -2437,6 +2437,26 @@ fun tabSwipeTarget(curTab: String, dxPx: Float, dyPx: Float, thresholdPx: Float,
     if (j < 0 || j >= tabs.size) return null
     return tabs[j]
 }
+/* v2.43 滑动判定改嵌套滚动（v2.42 观察器因「被消费就放弃」在真机上永不触发）：
+   子级先消费各自方向的滚动——纵向 Column 吃 dy、横向标签行吃 dx、按钮不吃拖动；
+   根部只累计子级消费后剩余的横向位移 leftoverDx 与全程纵向位移 totalDy，
+   抬手时用 leftoverDx 过阈值 + 横向占优（>2 倍 totalDy）判定切页：
+   纵向滚动时 totalDy 大不误切，标签行横滚时 leftoverDx≈0 不误切，
+   在按钮/空白处起手横滑时 leftoverDx 完整保留、正常切页。纯逻辑可单测。 */
+class TabSwipeTracker {
+    var leftoverDx: Float = 0f
+        private set
+    var totalDy: Float = 0f
+        private set
+    /* 嵌套滚动 pre 阶段：记录全程纵向位移（占优判定的分母） */
+    fun onPreScroll(dx: Float, dy: Float) { totalDy += dy }
+    /* 嵌套滚动 post 阶段：累计子级消费后剩余的横向位移 */
+    fun onPostScroll(leftoverDxDelta: Float) { leftoverDx += leftoverDxDelta }
+    /* 抬手判定：返回目标 tab 或 null（判定口径与 tabSwipeTarget 一致） */
+    fun decide(curTab: String, thresholdPx: Float, tabs: List<String>): String? =
+        tabSwipeTarget(curTab, leftoverDx, totalDy, thresholdPx, tabs)
+    fun reset() { leftoverDx = 0f; totalDy = 0f }
+}
 /* 「我的」聚合页子目录入口（v2.32）：搜索、设置排最前面（各只出现一次），其余为个人向功能 */
 val ME_ENTRIES: List<Pair<String, String>> = listOf(
     "search" to "🔍 搜索",
@@ -2932,6 +2952,13 @@ const val DEV_DOC_APP = "晓寒词典"
 const val DEV_DOC_RULE = "每增加新功能，本文件同步更新（开发进度实时追加，最新版本在最上面）。"
 
 val DEV_DOC_PROGRESS: List<DevProgress> = listOf(
+    DevProgress("v2.43", "2026-12-17", "BUG 修复清单：全部按钮 + 左右滑动（真机复测未过后重做）", listOf(
+        "BUG 1「我的」页整行点不开（搜索/设置/收藏/笔记/错题复习等 10 行点按无反应）：原因——水滴动画层是覆盖全屏的 pointerInput 层且组合在内容之上（水滴默认开启），挡住了其下内容区的触摸命中，「我的」行位于内容区内故全灭；修复——水滴层改纯 Canvas 绘制（落点由根部点击观察器经 WaterdropBus 上报，水滴效果不变），「我的」10 行与首页苹果风列表行改用与底部导航相同的 AppOutlinedButton 标准按钮（整行最小 56dp、左标题右箭头），「我的」页标题加版本号（👤 我的 · v2.43）可确认已更新。",
+        "BUG 2 所有内容按钮全灭（首页英文/中文板块、游戏、设置等全部点不开，只有底部导航能点）：原因——同 BUG 1 的水滴覆盖层，底部导航组合在水滴层之上故独活、内容区全部在其下被挡；修复——水滴层去触摸拦截（全屏不再有触摸覆盖层）+ 全部按钮统一审计：AppButton/AppOutlinedButton/AppFilterChip/Card 行/芯片/点读均走标准 clickable/按钮路径；其余覆盖层逐个核查（浮动记事折叠态只占气泡本身、展开态空白收起层仅展开时存在、护眼层无触摸命中、分享/开发者文档/更新弹窗关闭时不组合、提示条不拦截、查词浮层仅打开时组合、背景层在内容之下）均不覆盖内容触摸；游戏画布、截图圈选、诗词点字、记事气泡拖动为正当手势面保留，开发者文档隐藏手势观察器改 Final pass。",
+        "BUG 3 左右滑动不切换页面（底部导航五格滑不动）：原因——v2.42 的滑动观察器在拖动被子级消费时放弃判定，而整页是纵向滚动容器、按钮也会消费触摸，真机上几乎每次滑动都被判为已消费、切页永不触发；修复——改用嵌套滚动（NestedScrollConnection）：子级先消费各自方向（纵向滚动吃纵向位移、横向标签行吃横向位移、按钮不吃拖动），根部只累计剩余横向位移与全程纵向位移，抬手时按 80dp 阈值 + 横向占优（>2 倍纵向）判定切页，两端钳住不绕回；在按钮上起手横滑同样能切页。判定逻辑抽为纯类 TabSwipeTracker + tabSwipeTarget 并有单测覆盖（标签行消费、纵向滚动、按钮起手三类用例）。",
+        "如实记录：v2.42 的修复尝试在真机上未生效——当时把根部观察器移到 Final pass、行改 Material Surface，方向不对：真正的拦截者是水滴覆盖层（不在当时嫌疑清单内），滑动判定则输在「被消费就放弃」的口径上。v2.43 按真机症状（底栏活、内容全灭）重新定位后重做，并加版本号标记与模拟真机两轮测试把关。",
+        "帮助同步（bztb13）：「左右滑动切换页面」文案按嵌套滚动新判定更新；「我的页按钮」条改「按钮修复：所有按钮都能点」（安卓仍 15 章 104 条）；版本号升 v2.43（versionCode 46，高于 v2.42 的 45，可覆盖安装、数据保留），热更新清单模板同步 2.43/46（发布后回填 SHA256 与大小，应用内检查更新即可发现）。"
+    )),
     DevProgress("v2.42", "2026-12-17", "「我的」页按钮修复 + 左右滑动切换页面", listOf(
         "「我的」页按钮无响应修复（Han 真机反馈）：搜索/设置等整行入口此前用裸 Row.clickable 承载，且根部三击查词与点击音效两个手势观察器在 Initial pass 观察全屏手势，与子级手势仲裁存在干扰风险，真机上整行点按无反应。现改为 Material 可点击 Surface 行（自带水波纹、按钮语义、整行最小 56dp 高），首页苹果风列表行同改；两个根部观察器与水滴动画观察器全部改到 Final pass 只观察不参与仲裁（查词三击、点击音效、水滴效果不变），任何子级按钮/滚动都不再被根部观察影响。",
         "左右滑动切换页面（zjhdym22 直接滑动页面）：主界面左右滑切换底部导航五格（首页→学习→游戏→战绩→我的），左滑进下一格、右滑回上一格，两端钳住不绕回；判定为横向位移超 80dp 且横向占优（>2 倍纵向），纵向滚动照常；页面内横向滚动区（标签行等）已消费的拖动不触发切页；弹窗/查词浮层/记事展开/分享面板打开时不切页；学习与游戏进行中（底部导航隐藏时）不切页。判定逻辑抽为纯函数 tabSwipeTarget 并有单测覆盖。",

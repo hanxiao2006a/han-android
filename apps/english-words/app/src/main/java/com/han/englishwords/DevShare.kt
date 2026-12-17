@@ -67,7 +67,8 @@ fun Modifier.devDocGesture(onOpen: () -> Unit): Modifier = this.pointerInput(Uni
     var twoDownAt = 0L; var twoDownX = 0f; var twoDownY = 0f; var twoActive = false
     awaitPointerEventScope {
         while (true) {
-            val event = awaitPointerEvent(PointerEventPass.Initial)
+            /* v2.43: Final pass 只观察不消费（与根部观察器统一口径，普通点击不受影响） */
+            val event = awaitPointerEvent(PointerEventPass.Final)
             val now = System.currentTimeMillis()
             /* mouse right-click (secondary button press) */
             if (event.type == PointerEventType.Press && event.buttons.isSecondaryPressed &&
