@@ -6,14 +6,14 @@ plugins {
 
 android {
     namespace = "com.han.englishwords"
-    compileSdk = 35
+    compileSdk = 34
 
     defaultConfig {
         applicationId = "com.han.englishwords"
         minSdk = 24
-        targetSdk = 35
-        versionCode = 43
-        versionName = "2.41"
+        targetSdk = 34
+        versionCode = 40
+        versionName = "2.38"
     }
 
     signingConfigs {
@@ -47,6 +47,8 @@ dependencies {
     val composeBom = platform("androidx.compose:compose-bom:2024.09.02")
     implementation(composeBom)
     implementation("androidx.activity:activity-compose:1.9.2")
+    // NotificationCompat/FileProvider/WindowCompat 等 core 类的显式依赖（与 activity 1.9.2 传递版本一致）
+    implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.foundation:foundation")
