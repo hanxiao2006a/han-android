@@ -2423,6 +2423,20 @@ fun navTabForScreen(screen: String): String = when (screen) {
     "HOME" -> "home"
     else -> "learn"
 }
+/* v2.42 zjhdym22 直接滑动页面：左右滑切换底部导航五格。
+   纯判定（可单测）：横向位移须超过阈值且横向占优（|dx| > 2|dy|），
+   左滑（dx<0）进下一格、右滑（dx>0）回上一格，两端钳住不绕回；
+   不满足条件返回 null（纵向滚动与普通点按不受影响）。 */
+fun tabSwipeTarget(curTab: String, dxPx: Float, dyPx: Float, thresholdPx: Float, tabs: List<String>): String? {
+    val adx = kotlin.math.abs(dxPx)
+    val ady = kotlin.math.abs(dyPx)
+    if (adx <= thresholdPx || adx <= 2f * ady) return null
+    val i = tabs.indexOf(curTab)
+    if (i < 0) return null
+    val j = if (dxPx < 0f) i + 1 else i - 1
+    if (j < 0 || j >= tabs.size) return null
+    return tabs[j]
+}
 /* 「我的」聚合页子目录入口（v2.32）：搜索、设置排最前面（各只出现一次），其余为个人向功能 */
 val ME_ENTRIES: List<Pair<String, String>> = listOf(
     "search" to "🔍 搜索",
@@ -2918,6 +2932,11 @@ const val DEV_DOC_APP = "晓寒词典"
 const val DEV_DOC_RULE = "每增加新功能，本文件同步更新（开发进度实时追加，最新版本在最上面）。"
 
 val DEV_DOC_PROGRESS: List<DevProgress> = listOf(
+    DevProgress("v2.42", "2026-12-17", "「我的」页按钮修复 + 左右滑动切换页面", listOf(
+        "「我的」页按钮无响应修复（Han 真机反馈）：搜索/设置等整行入口此前用裸 Row.clickable 承载，且根部三击查词与点击音效两个手势观察器在 Initial pass 观察全屏手势，与子级手势仲裁存在干扰风险，真机上整行点按无反应。现改为 Material 可点击 Surface 行（自带水波纹、按钮语义、整行最小 56dp 高），首页苹果风列表行同改；两个根部观察器与水滴动画观察器全部改到 Final pass 只观察不参与仲裁（查词三击、点击音效、水滴效果不变），任何子级按钮/滚动都不再被根部观察影响。",
+        "左右滑动切换页面（zjhdym22 直接滑动页面）：主界面左右滑切换底部导航五格（首页→学习→游戏→战绩→我的），左滑进下一格、右滑回上一格，两端钳住不绕回；判定为横向位移超 80dp 且横向占优（>2 倍纵向），纵向滚动照常；页面内横向滚动区（标签行等）已消费的拖动不触发切页；弹窗/查词浮层/记事展开/分享面板打开时不切页；学习与游戏进行中（底部导航隐藏时）不切页。判定逻辑抽为纯函数 tabSwipeTarget 并有单测覆盖。",
+        "帮助同步（bztb13）：新增「左右滑动切换页面」与「我的页按钮」两条（安卓 15 章 104 条）；版本号升 v2.42（versionCode 45，高于 v48 版 44 与 v2.41 的 43，两版都可覆盖安装、数据保留），热更新清单模板同步 2.42/45（发布后回填 SHA256 与大小，应用内检查更新即可发现）。"
+    )),
     DevProgress("v2.41", "2026-12-17", "云构建编译修复（第三轮）", listOf(
         "修复 v2.40 云端构建 #67 的手表模块元数据检查失败（功能不变）：手机模块已编译通过，但 Wear Compose 1.5.6 要求 compileSdk 35+ 与 Android Gradle Plugin 8.6.0+，工程原为 AGP 8.5.2 / compileSdk 34，:wear:checkDebugAarMetadata 被拦。现将 AGP 升至 8.7.3、Gradle Wrapper 升至 8.9，手机与手表两模块 compileSdk/targetSdk 同步升 35（minSdk 不变：手机 24、手表 30）；Kotlin 同步升 2.0.21（与 AGP 8.7 同期验证版本）、Compose BOM 2024.09.02 保持不变，本地对两模块做 Kotlin 真编译（对 android-35）零错误，namespace 与 buildFeatures 配置无需改动。",
         "targetSdk 35 适配：Android 15 起目标版本 35 的应用强制全面屏（edge-to-edge），主界面与闹钟响铃页已显式开启 enableEdgeToEdge 并给根布局加 safeDrawingPadding，顶栏与底部导航不被状态栏/导航栏遮挡；MG 全屏的系统栏隐藏逻辑不受影响。本地以 Gradle 对 :app 与 :wear 两模块跑通 AAR 元数据检查与 Kotlin 编译（零错误）。版本号升 v2.41（versionCode 43），热更新清单模板同步 2.41/43。"

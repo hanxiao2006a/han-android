@@ -552,11 +552,14 @@ class FeedbackPlayer(private val context: Context, private val store: Store) {
 
 /* Observes taps (press + release within touch slop and 600ms) without
    consuming events, so every button in the app gets click feedback while
-   scroll drags stay silent. */
+   scroll drags stay silent. v2.42: observe in Final pass (after children
+   have handled the event) so this root observer can never take part in
+   child gesture arbitration — buttons and scrolls behave exactly as if
+   the observer were absent. */
 fun Modifier.tapFeedback(onTap: () -> Unit): Modifier = pointerInput(onTap) {
     awaitPointerEventScope {
         while (true) {
-            val down = awaitPointerEvent(PointerEventPass.Initial)
+            val down = awaitPointerEvent(PointerEventPass.Final)
             val change = down.changes.firstOrNull() ?: continue
             if (!change.pressed) continue
             val startPos = change.position
@@ -564,7 +567,7 @@ fun Modifier.tapFeedback(onTap: () -> Unit): Modifier = pointerInput(onTap) {
             var tapped = false
             var tracking = true
             while (tracking) {
-                val ev = awaitPointerEvent(PointerEventPass.Initial)
+                val ev = awaitPointerEvent(PointerEventPass.Final)
                 val c = ev.changes.firstOrNull { it.id == change.id }
                 if (c == null) {
                     tracking = false
@@ -576,6 +579,46 @@ fun Modifier.tapFeedback(onTap: () -> Unit): Modifier = pointerInput(onTap) {
                 }
             }
             if (tapped) onTap()
+        }
+    }
+}
+
+/* v2.42 zjhdym22 直接滑动页面：Final pass 观察横向拖动（不消费事件、不参与
+   子级手势仲裁，纵向滚动与按钮点按完全不受影响）；抬手时横向位移超阈值
+   且横向占优（tabSwipeTarget 判定）、且拖动未被子级横向滚动消费时切页。
+   多指触摸取消本次判定。 */
+fun Modifier.tabSwipeObserver(
+    thresholdPx: Float,
+    enabled: () -> Boolean,
+    curTab: () -> String,
+    tabs: () -> List<String>,
+    onSwitch: (String) -> Unit
+): Modifier = pointerInput(thresholdPx) {
+    awaitPointerEventScope {
+        while (true) {
+            val downEv = awaitPointerEvent(PointerEventPass.Final)
+            val down = downEv.changes.firstOrNull { it.pressed } ?: continue
+            val pid = down.id
+            val start = down.position
+            var endPos = start
+            var consumed = down.isConsumed
+            var multi = false
+            var done = false
+            while (!done) {
+                val ev = awaitPointerEvent(PointerEventPass.Final)
+                if (ev.changes.count { it.pressed } > 1) multi = true
+                val c = ev.changes.firstOrNull { it.id == pid }
+                if (c == null) {
+                    done = true
+                } else {
+                    if (c.isConsumed) consumed = true
+                    endPos = c.position
+                    if (!c.pressed) done = true
+                }
+            }
+            if (multi || consumed || !enabled()) continue
+            val target = tabSwipeTarget(curTab(), endPos.x - start.x, endPos.y - start.y, thresholdPx, tabs())
+            if (target != null) onSwitch(target)
         }
     }
 }
@@ -2502,7 +2545,8 @@ fun App(data: AppData) {
                         var downPos = androidx.compose.ui.geometry.Offset.Zero
                         var downSeen = false
                         while (true) {
-                            val e = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                            /* v2.42: Final pass 只观察不参与子级手势仲裁（三击查词判定不变） */
+                            val e = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Final)
                             val ch = e.changes.firstOrNull() ?: continue
                             if (e.buttons.isSecondaryPressed && ch.pressed && !downSeen) {
                                 downSeen = true
@@ -2526,6 +2570,25 @@ fun App(data: AppData) {
                     }
                 }
                 .tapFeedback { feedbackPlayer.click(feedbackState.value) }
+                .tabSwipeObserver(
+                    thresholdPx = with(LocalDensity.current) { 80.dp.toPx() },
+                    enabled = {
+                        navVisibleFor(screen.name) && tapPopup == null && detailWord == null &&
+                            noteWord == null && shadowTarget == null && pkError.isEmpty() && missedMsg.isEmpty() &&
+                            !MemoBus.expanded && ShareBus.request == null && !DevBus.open
+                    },
+                    curTab = { navTabForScreen(screen.name) },
+                    tabs = { navTabsFor(state.homeStyle).map { it.first } },
+                    onSwitch = { tid ->
+                        when (tid) {
+                            "home" -> screen = Screen.HOME
+                            "learn" -> { HomeNav.go("en", 0, "dict"); screen = Screen.HOME }
+                            "games" -> screen = Screen.GAMES
+                            "records" -> screen = Screen.RECORDS
+                            else -> screen = Screen.ME
+                        }
+                    }
+                )
         ) {
         AppBackground(bg, screen, state.store.bgCustomFile(), vars)
         val effectiveMax = when (screen) {
@@ -2824,6 +2887,28 @@ class RaEngine {
     var gen: Int = 0
 }
 
+/* v2.42 导航列表行（「我的」聚合页与首页苹果风列表共用）：Material 可点击
+   Surface 承载整行（水波纹 + 按钮语义 + 最小 56dp 高），修复真机上整行
+   点按无反应的问题；视觉与此前一致（透明底、左标题右箭头）。 */
+@Composable
+fun NavListRow(label: String, bold: Boolean = false, onClick: () -> Unit) {
+    val spec = LocalLayoutSpec.current
+    Surface(
+        onClick = onClick,
+        color = Color.Transparent,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
+            .semantics { role = Role.Button; contentDescription = label }
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = spec.cardPadHDp.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(label, fontSize = 14.sp, fontWeight = if (bold) FontWeight.ExtraBold else FontWeight.Normal, modifier = Modifier.weight(1f))
+            Text("›", fontSize = 16.sp)
+        }
+    }
+}
+
 /* v2.32「我的」聚合页：搜索、设置排最前面（各只出现一次），其余个人向功能子目录 */
 @Composable
 fun MeScreen(state: AppState, go: (Screen) -> Unit, onSearch: () -> Unit, onSettings: () -> Unit, back: () -> Unit) {
@@ -2848,13 +2933,7 @@ fun MeScreen(state: AppState, go: (Screen) -> Unit, onSearch: () -> Unit, onSett
     Card(Modifier.fillMaxWidth()) {
         Column {
             ME_ENTRIES.forEachIndexed { idx, (id, label) ->
-                Row(
-                    Modifier.fillMaxWidth().clickable { act(id)() }.padding(horizontal = spec.cardPadHDp.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(label, fontSize = 14.sp, fontWeight = if (id == "search" || id == "settings") FontWeight.ExtraBold else FontWeight.Normal, modifier = Modifier.weight(1f))
-                    Text("›", fontSize = 16.sp)
-                }
+                NavListRow(label, bold = id == "search" || id == "settings") { act(id)() }
                 if (idx < ME_ENTRIES.size - 1) HorizontalDivider()
             }
         }
@@ -3001,22 +3080,10 @@ fun HomeScreen(
         Card(Modifier.fillMaxWidth()) {
             Column {
                 /* v2.32：导航列表首页第一行；搜索、设置在底部「我的」子目录最前面 */
-                Row(
-                    Modifier.fillMaxWidth().clickable { go(Screen.HOME) }.padding(horizontal = spec.cardPadHDp.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("🏠 首页", fontSize = 14.sp, modifier = Modifier.weight(1f))
-                    Text("›", fontSize = 16.sp)
-                }
+                NavListRow("🏠 首页") { go(Screen.HOME) }
                 HorizontalDivider()
                 homeActions.forEachIndexed { idx, (label, act) ->
-                    Row(
-                        Modifier.fillMaxWidth().clickable { act() }.padding(horizontal = spec.cardPadHDp.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(label, fontSize = 14.sp, modifier = Modifier.weight(1f))
-                        Text("›", fontSize = 16.sp)
-                    }
+                    NavListRow(label) { act() }
                     if (idx < homeActions.size - 1) HorizontalDivider()
                 }
             }

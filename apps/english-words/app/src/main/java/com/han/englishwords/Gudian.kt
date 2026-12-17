@@ -270,7 +270,8 @@ fun WaterdropOverlay(enabled: Boolean) {
         Modifier.fillMaxSize().pointerInput(Unit) {
             awaitPointerEventScope {
                 while (true) {
-                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    /* v2.42: Final pass 只观察落点画水滴，不参与子级手势仲裁 */
+                    val event = awaitPointerEvent(PointerEventPass.Final)
                     event.changes.forEach { ch ->
                         if (ch.pressed && !ch.previousPressed) {
                             seq++
