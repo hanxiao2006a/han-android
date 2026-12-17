@@ -1,0 +1,400 @@
+package com.han.englishwords
+
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.content.FileProvider
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.chinese.ChineseTextRecognizerOptions
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
+
+/* ================= 音标练习 (mirror web ipaView) ================= */
+
+@Composable
+fun IpaScreen(state: AppState, speakText: (String) -> Unit, back: () -> Unit, onShadow: (String) -> Unit) {
+    val spec = LocalLayoutSpec.current
+    var quizMode by remember { mutableIntStateOf(0) }
+    var quizD by remember { mutableStateOf<IpaItem?>(null) }
+    var quizOpts by remember { mutableStateOf<List<IpaItem>>(emptyList()) }
+    var quizFb by remember { mutableStateOf("") }
+    var quizTick by remember { mutableIntStateOf(0) }
+    var cardItem by remember { mutableStateOf<IpaItem?>(null) }
+
+    fun newQuiz(mode: Int) {
+        quizMode = mode
+        val d = IPA_DATA.random()
+        quizD = d
+        quizOpts = ipaQuizOptions(d, 4)
+        quizFb = ""
+        quizTick++
+        if (mode == 1) speakText(d.ex)
+    }
+
+    LaunchedEffect(quizTick) {
+        if (quizTick > 0 && quizFb.isNotEmpty()) {
+            delay(1600)
+            newQuiz(quizMode)
+        }
+    }
+
+    AppOutlinedButton(onClick = back, modifier = Modifier.fillMaxWidth()) { BiText("⬅ 返回首页") }
+    Text("🔤 音标练习（48 个国际音标）", fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 8.dp))
+    Text(ipaProgressText(state.ipaProg), fontSize = 13.sp, modifier = Modifier.fillMaxWidth())
+
+    Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        AppButton(onClick = { newQuiz(1) }, modifier = Modifier.weight(1f)) { BiText("🎧 听音选音标") }
+        AppButton(onClick = { newQuiz(2) }, modifier = Modifier.weight(1f)) { BiText("👀 看音标选单词") }
+        AppButton(onClick = { newQuiz(3) }, modifier = Modifier.weight(1f)) { BiText("🔡 看单词选音标") }
+    }
+
+    val d = quizD
+    if (d != null) {
+        Card(Modifier.fillMaxWidth().padding(top = 10.dp)) {
+            Column(Modifier.padding(horizontal = spec.cardPadHDp.dp, vertical = spec.cardPadVDp.dp)) {
+                Box(
+                    Modifier.fillMaxWidth()
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(MaterialTheme.colorScheme.primary)
+                        .border(1.5.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(999.dp))
+                        .padding(horizontal = 18.dp, vertical = (spec.btnYDp + 4).dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    ZhText(
+                        ipaQuizQuestion(quizMode, d),
+                        fontSize = (spec.fsBigSp + 5).sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = (spec.lsBigSp).sp,
+                        textAlign = TextAlign.Center,
+                        color = MaterialTheme.colorScheme.onPrimary
+                    )
+                }
+                if (quizMode == 1) {
+                    AppOutlinedButton(onClick = { speakText(d.ex) }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("🔊 再听一遍") }
+                }
+                /* v2.25 卡片按钮对称: 音标测验四选项 2×2, 奇数行等分整行不留尾巴 */
+                quizOpts.symCardRows(2).forEach { row ->
+                    Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        row.forEach { o ->
+                            AppOutlinedButton(
+                                onClick = {
+                                    if (quizFb.isEmpty()) {
+                                        val (np, ok) = ipaApplyAnswer(state.ipaProg, d, o.sym)
+                                        state.saveIpaProg(np)
+                                        quizFb = ipaFeedback(d, ok)
+                                    }
+                                },
+                                modifier = Modifier.weight(1f)
+                            ) { Text(ipaOptionLabel(quizMode, o)) }
+                        }
+                    }
+                }
+                if (quizFb.isNotEmpty()) Text(quizFb, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
+            }
+        }
+    }
+
+    GroupLabel("元音（20）")
+    IpaGrid(IPA_DATA.filter { it.kind == "v" }, state.ipaProg.done) { item ->
+        state.saveIpaProg(ipaMarkDone(state.ipaProg, item.sym))
+        cardItem = item
+        speakText(item.ex)
+    }
+    GroupLabel("辅音（28）")
+    IpaGrid(IPA_DATA.filter { it.kind == "c" }, state.ipaProg.done) { item ->
+        state.saveIpaProg(ipaMarkDone(state.ipaProg, item.sym))
+        cardItem = item
+        speakText(item.ex)
+    }
+    Text("点音标卡听示例词发音、看发音要领，可跟读录音对比。学过的卡片会打勾，进度保存在本机。", fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+
+    cardItem?.let { item ->
+        AlertDialog(
+            onDismissRequest = { cardItem = null },
+            title = { Text("/${item.sym}/", fontSize = 34.sp, fontWeight = FontWeight.Bold) },
+            text = {
+                Column {
+                    Text("示例词：${item.ex}", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Text("发音要领：${item.tip}", fontSize = 15.sp, modifier = Modifier.padding(top = 8.dp))
+                }
+            },
+            confirmButton = {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    AppButton(onClick = { speakText(item.ex) }) { BiText("🔊 听发音") }
+                    AppButton(onClick = { cardItem = null; onShadow(item.ex) }) { Text("🎤 跟读对比") }
+                }
+            },
+            dismissButton = { AppButton(onClick = { cardItem = null }) { BiText("关闭") } }
+        )
+    }
+}
+
+@Composable
+fun IpaGrid(items: List<IpaItem>, done: Set<String>, onTap: (IpaItem) -> Unit) {
+    items.chunked(4).forEach { row ->
+        Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            row.forEach { item ->
+                val isDone = item.sym in done
+                Box(
+                    Modifier.weight(1f)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .border(if (isDone) 3.dp else 0.dp, Color(0xFF35C759), RoundedCornerShape(16.dp))
+                        .clickable { onTap(item) }
+                        .padding(vertical = 14.dp, horizontal = 6.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("/${item.sym}/", fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
+                        Text(item.ex + if (isDone) " ✓" else "", fontSize = 13.sp)
+                    }
+                }
+            }
+            if (row.size < 4) repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
+        }
+    }
+}
+
+/* ================= 拍照翻译 OCR (mirror web ocrView) ================= */
+
+suspend fun mlkitRecognize(image: InputImage): String {
+    val zhClient = TextRecognition.getClient(ChineseTextRecognizerOptions.Builder().build())
+    val enClient = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+    try {
+        val zhText = suspendCancellableCoroutine<String> { cont ->
+            zhClient.process(image)
+                .addOnSuccessListener { cont.resume(it.text) }
+                .addOnFailureListener { e -> cont.resumeWithException(e) }
+        }
+        val enText = try {
+            suspendCancellableCoroutine<String> { cont ->
+                enClient.process(image)
+                    .addOnSuccessListener { cont.resume(it.text) }
+                    .addOnFailureListener { e -> cont.resumeWithException(e) }
+            }
+        } catch (e: Exception) { "" }
+        return mergeOcrResults(zhText, enText)
+    } finally {
+        zhClient.close()
+        enClient.close()
+    }
+}
+
+suspend fun myMemoryTranslate(text: String, toZh: Boolean): String = withContext(Dispatchers.IO) {
+    val conn = URL(myMemoryUrl(text, toZh)).openConnection() as HttpURLConnection
+    conn.connectTimeout = 15000
+    conn.readTimeout = 20000
+    conn.requestMethod = "GET"
+    val body = conn.inputStream.bufferedReader().use { it.readText() }
+    val out = JSONObject(body).optJSONObject("responseData")?.optString("translatedText") ?: ""
+    if (out.isEmpty()) throw Exception("接口无结果")
+    out
+}
+
+@Composable
+fun OcrScreen(
+    state: AppState,
+    speakText: (String) -> Unit,
+    speakZh: (String) -> Unit,
+    back: () -> Unit,
+    onDetail: (Word, String) -> Unit,
+    onReadBook: (BookItem) -> Unit
+) {
+    val spec = LocalLayoutSpec.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var bmp by remember { mutableStateOf<Bitmap?>(null) }
+    var msg by remember { mutableStateOf("") }
+    var text by remember { mutableStateOf("") }
+    var result by remember { mutableStateOf("（翻译结果会出现在这里）") }
+    var busy by remember { mutableStateOf(false) }
+    var pendingExport by remember { mutableStateOf<String?>(null) }
+    var toast by remember { mutableStateOf("") }
+
+    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
+        val t = pendingExport; pendingExport = null
+        if (uri != null && t != null) {
+            try { context.contentResolver.openOutputStream(uri)?.use { it.write(t.toByteArray(Charsets.UTF_8)) } } catch (e: Exception) { }
+        }
+    }
+
+    fun recognize(bitmap: Bitmap) {
+        busy = true
+        msg = "正在识别文字（中英文，ML Kit 本地识别）…"
+        scope.launch {
+            try {
+                val txt = mlkitRecognize(InputImage.fromBitmap(bitmap, 0))
+                text = txt.trim()
+                msg = if (text.isNotEmpty()) "✅ 识别完成，可在下方编辑纠错，再点「一键翻译」。"
+                else "⚠️ 没识别出文字，换一张更清晰、正对文字的照片试试。"
+            } catch (e: Exception) {
+                msg = "⚠️ 识别失败：${e.message}。若系统提示下载识别模型，请联网下载后重试；也可以直接在下方粘贴文字翻译。"
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    val pickLauncher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        try {
+            val b = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+            if (b == null) { msg = "⚠️ 这张图片读不出来，换一张试试。"; return@rememberLauncherForActivityResult }
+            bmp = b
+            recognize(b)
+        } catch (e: Exception) {
+            msg = "⚠️ 图片读取失败：${e.message}"
+        }
+    }
+
+    var photoUri by remember { mutableStateOf<Uri?>(null) }
+    val photoLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
+        val uri = photoUri
+        if (!ok || uri == null) return@rememberLauncherForActivityResult
+        try {
+            val b = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+            if (b == null) { msg = "⚠️ 照片读不出来，再拍一次试试。"; return@rememberLauncherForActivityResult }
+            bmp = b
+            recognize(b)
+        } catch (e: Exception) {
+            msg = "⚠️ 照片读取失败：${e.message}"
+        }
+    }
+
+    AppOutlinedButton(onClick = back, modifier = Modifier.fillMaxWidth()) { BiText("⬅ 返回首页") }
+    Text("📷 拍照翻译（OCR 文字识别）", fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 8.dp))
+    Text(
+        "拍照或选图片识别中英文文字，再一键翻译（自动判断中→英 / 英→中）。识别用手机端 ML Kit 文字识别（中文+拉丁文模型随应用打包，首次使用无需下载，离线可识别；若系统提示下载模型，联网下载后即可离线识别）；整句翻译在线用免费翻译接口，离线自动用内置词典逐词释义兜底。",
+        fontSize = 13.sp, modifier = Modifier.fillMaxWidth()
+    )
+    Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        AppButton(onClick = {
+            val f = File(context.cacheDir, "ocr_photo.jpg")
+            val uri = FileProvider.getUriForFile(context, context.packageName + ".fileprovider", f)
+            photoUri = uri
+            photoLauncher.launch(uri)
+        }, modifier = Modifier.weight(1f)) { BiText("📷 拍照") }
+        AppButton(onClick = {
+            pickLauncher.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        }, modifier = Modifier.weight(1f)) { Text("🖼 选择图片") }
+    }
+    bmp?.let { b ->
+        Image(
+            bitmap = b.asImageBitmap(),
+            contentDescription = "待识别图片",
+            modifier = Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(14.dp)),
+            contentScale = ContentScale.FillWidth
+        )
+    }
+    if (msg.isNotEmpty()) Text(msg, fontSize = 13.sp, modifier = Modifier.padding(vertical = 8.dp))
+    if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+    OutlinedTextField(
+        value = text,
+        onValueChange = { text = it },
+        label = { Text("识别出的文字（可编辑纠错，也可直接粘贴/输入文字再翻译）") },
+        modifier = Modifier.fillMaxWidth().heightIn(min = 110.dp)
+    )
+    val words = ocrWords(text)
+    if (words.isNotEmpty()) {
+        Text("点英文单词查音标释义：", fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
+        words.chunked(4).forEach { row ->
+            Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                row.forEach { w ->
+                    AppOutlinedButton(onClick = {
+                        val lk = state.lookup(w)
+                        val word = if (lk != null) Word(lk.first, lk.second.p, lk.second.m, "", "")
+                        else Word(w, "", "（词库里暂无这个词）", "", "")
+                        onDetail(word, "拍照翻译")
+                    }, modifier = Modifier.weight(1f)) { Text(w) }
+                }
+                if (row.size < 4) repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+    Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        AppButton(onClick = {
+            val txt = text.trim()
+            if (txt.isEmpty()) { toast = "先拍照识别，或在框里输入/粘贴文字。"; return@AppButton }
+            val toZh = ocrToZh(txt)
+            result = "正在翻译（${ocrDirectionLabel(toZh)}）…"
+            scope.launch {
+                result = try {
+                    ocrOnlineResultText(myMemoryTranslate(txt, toZh), txt.length)
+                } catch (e: Exception) {
+                    if (toZh) ocrOfflineGloss(txt) { w -> state.lookup(w)?.let { it.second.p to it.second.m } }
+                    else ocrOfflineZhEnText()
+                }
+            }
+        }, modifier = Modifier.weight(1f)) { Text("🌐 一键翻译") }
+        AppOutlinedButton(onClick = {
+            val t = text.trim()
+            if (t.isEmpty()) { toast = "没有可朗读的文字。"; return@AppOutlinedButton }
+            if (ocrIsChinese(t)) speakZh(t) else speakText(t)
+        }, modifier = Modifier.weight(1f)) { BiText("🔊 朗读原文") }
+    }
+    GroupLabel("翻译结果")
+    Card(Modifier.fillMaxWidth()) {
+        ZhText(result, fontSize = 15.sp, modifier = Modifier.padding(horizontal = spec.cardPadHDp.dp, vertical = spec.cardPadVDp.dp))
+    }
+    Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        AppOutlinedButton(onClick = {
+            val t = text.trim()
+            if (t.isEmpty()) { toast = "没有可保存的文字。"; return@AppOutlinedButton }
+            val now = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.CHINA).format(java.util.Date())
+            val list = state.notes.toMutableList()
+            list.add(Note("n" + System.currentTimeMillis(), ocrNoteTitle(now), t + "\n\n\n" + result, System.currentTimeMillis()))
+            state.notes = list; state.store.saveNotes(list)
+            toast = "✅ 已存入笔记。"
+        }, modifier = Modifier.weight(1f)) { BiText("📝 存入笔记") }
+        AppOutlinedButton(onClick = {
+            val t = text.trim()
+            if (t.isEmpty()) { toast = "没有可导入的文字。"; return@AppOutlinedButton }
+            val paras = t.split(Regex("\\n+")).map { it.trim() }.filter { it.isNotEmpty() }
+            val date = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.CHINA).format(java.util.Date())
+            val book = BookItem("b" + System.currentTimeMillis(), ocrBookTitle(date), listOf(Chapter("识别内容", paras)), 0, System.currentTimeMillis())
+            val list = state.books.toMutableList(); list.add(book)
+            state.books = list; state.store.saveBooks(list)
+            toast = "✅ 已导入为阅读材料，去「电子书」里打开阅读（可点词查义、开音标标注）。"
+            onReadBook(book)
+        }, modifier = Modifier.weight(1f)) { BiText("📚 导入为阅读材料") }
+        AppOutlinedButton(onClick = {
+            val t = text.trim()
+            if (t.isEmpty()) { toast = "没有可导出的文字。"; return@AppOutlinedButton }
+            pendingExport = t + "\n\n\n" + result
+            exportLauncher.launch("拍照翻译.txt")
+        }, modifier = Modifier.weight(1f)) { BiText("⬇ 导出 TXT") }
+    }
+    if (toast.isNotEmpty()) Text(toast, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
+}

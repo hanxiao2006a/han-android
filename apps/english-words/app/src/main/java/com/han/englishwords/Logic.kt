@@ -3,7 +3,10 @@ package com.han.englishwords
 import java.io.ByteArrayInputStream
 import java.util.zip.ZipInputStream
 import kotlin.math.abs
+import kotlin.math.floor
 import kotlin.math.max
+import kotlin.math.pow
+import kotlin.math.roundToInt
 import kotlin.random.Random
 
 data class Word(
@@ -14,9 +17,9 @@ data class Word(
 )
 
 fun keyOf(w: Word): String = w.k.ifEmpty { w.w.lowercase() }
-fun isZh(w: Word): Boolean = w.kind == "idiom" || w.kind == "char" || w.kind == "poemline"
-fun kindName(w: Word): String = when (w.kind) { "idiom" -> "成语"; "char" -> "汉字"; "poemline" -> "诗词名句"; "poem" -> "诗词"; else -> "英语" }
-fun kindNoun(w: Word): String = when (w.kind) { "idiom" -> "成语"; "char" -> "汉字"; "poemline" -> "诗句"; "poem" -> "诗词"; else -> "单词" }
+fun isZh(w: Word): Boolean = w.kind == "idiom" || w.kind == "char" || w.kind == "poemline" || w.kind == "wgchar" || w.kind == "wgphrase"
+fun kindName(w: Word): String = when (w.kind) { "idiom" -> "成语"; "char" -> "汉字"; "poemline" -> "诗词名句"; "poem" -> "诗词"; "wgchar" -> "常用汉字"; "wgphrase" -> "场景短语"; else -> "英语" }
+fun kindNoun(w: Word): String = when (w.kind) { "idiom" -> "成语"; "char" -> "汉字"; "poemline" -> "诗句"; "poem" -> "诗词"; "wgchar" -> "汉字"; "wgphrase" -> "短语"; else -> "单词" }
 
 fun toneless(py: String): String {
     val n = java.text.Normalizer.normalize(py, java.text.Normalizer.Form.NFD)
@@ -144,7 +147,8 @@ data class AppData(
     val textbook: List<Series>, val exam: List<ExamLevel>,
     val lessons: List<Lesson>, val lookup: Map<String, LookupEntry>,
     val zh: ZhData = ZhData(emptyList(), emptyList(), emptyList(), emptyList()),
-    val gudian: GudianData = GudianData()
+    val gudian: GudianData = GudianData(),
+    val waiguo: WaiguoData = WaiguoData()
 )
 
 fun similarity(a: String, b: String): Int {
@@ -537,6 +541,49 @@ fun mazePath(cells: Array<Array<MazeCell>>, sx: Int, sy: Int, ex: Int, ey: Int):
     return emptyList()
 }
 
+/* 警察抓小偷（新规则，与网页版一致）：小偷沿棋盘一圈的跑道兜圈子，s 是沿跑道的距离（单位：格） */
+const val POLICE_HEAD_START_MS: Long = 500
+const val POLICE_RESPAWN_MS: Long = 10000
+const val POLICE_HALF: Double = 0.5
+const val POLICE_BOOST_MS: Long = 3500
+const val POLICE_GOAL: Int = 5
+
+data class PoliceLoopGeom(val m: Double, val side: Double, val perim: Double)
+
+fun policeLoopGeom(size: Int): PoliceLoopGeom {
+    val m = 0.7
+    val side = size - 2 * m
+    return PoliceLoopGeom(m, side, side * 4)
+}
+
+fun policeLoopPoint(size: Int, s0: Double): Pair<Double, Double> {
+    val g = policeLoopGeom(size)
+    val m = g.m; val side = g.side
+    var s = ((s0 % g.perim) + g.perim) % g.perim
+    return when {
+        s < side -> (m + s) to m
+        s < side * 2 -> (size - m) to (m + (s - side))
+        s < side * 3 -> (size - m - (s - side * 2)) to (size - m)
+        else -> m to (size - m - (s - side * 3))
+    }
+}
+
+fun policeThiefSpeed(v: Int): Double =
+    0.03 + 2.7 * ((clampGameSpeed(v) - 1) / 99.0).pow(1.35)
+
+/* 与前面小偷的间距：gap 是沿跑道到下一个小偷的距离，desired 是理想均分间距 */
+fun policeSpacingFactor(gap: Double, desired: Double): Double =
+    (0.7 + 0.3 * (gap / desired)).coerceIn(0.7, 1.3)
+
+fun policeGapAhead(s: Double, others: List<Double>, perim: Double): Double {
+    var gap = perim
+    for (o in others) {
+        val g = ((o - s) % perim + perim) % perim
+        if (g > 0.001 && g < gap) gap = g
+    }
+    return gap
+}
+
 fun policeThiefStep(px: Int, py: Int, tx: Int, ty: Int, size: Int): Pair<Int, Int> {
     val opts = mutableListOf<Triple<Int, Int, Int>>()
     for ((dx, dy) in listOf(1 to 0, -1 to 0, 0 to 1, 0 to -1)) {
@@ -551,6 +598,208 @@ fun policeThiefStep(px: Int, py: Int, tx: Int, ty: Int, size: Int): Pair<Int, In
 }
 
 fun gameScore(base: Int, timeSec: Int, penalties: Int): Int = max(0, base - timeSec * 2 - penalties * 10)
+
+fun gameScore(base: Int, timeSec: Double, penalties: Int): Int = max(0, base - floor(timeSec).toInt() * 2 - penalties * 10)
+
+/* 连连看：找一条最多拐 2 次弯的连线（可以绕到棋盘外一圈）。
+   occ 是 rows×cols 的占用表（true=有牌），a/b 是牌位置 (x,y)。
+   找到返回折线拐点数组（含 a、b），找不到返回 null。与网页版 linkPath 一致。 */
+fun linkPath(occ: List<List<Boolean>>, cols: Int, rows: Int, a: Pair<Int, Int>, b: Pair<Int, Int>): List<Pair<Int, Int>>? {
+    if (a == b) return null
+    val dirs = listOf(1 to 0, -1 to 0, 0 to 1, 0 to -1)
+    data class Node(val x: Int, val y: Int, val d: Int, val t: Int)
+    fun key(x: Int, y: Int, d: Int) = "$x,$y,$d"
+    val prev = mutableMapOf<String, String?>()
+    val best = mutableMapOf<String, Int>()
+    val q = mutableListOf(Node(a.first, a.second, 4, 0))
+    best[key(a.first, a.second, 4)] = 0; prev[key(a.first, a.second, 4)] = null
+    var found: Node? = null
+    while (q.isNotEmpty()) {
+        val cur = q.removeAt(0)
+        if (cur.x == b.first && cur.y == b.second && cur.d != 4) { found = cur; break }
+        for (d in 0..3) {
+            val nx = cur.x + dirs[d].first; val ny = cur.y + dirs[d].second
+            if (nx < -1 || ny < -1 || nx > cols || ny > rows) continue
+            val nt = cur.t + if (cur.d != 4 && cur.d != d) 1 else 0
+            if (nt > 2) continue
+            val isB = nx == b.first && ny == b.second
+            val inside = nx in 0 until cols && ny in 0 until rows
+            if (inside && occ[ny][nx] && !isB) continue
+            if (nx == a.first && ny == a.second) continue
+            val k = key(nx, ny, d)
+            if (best[k] != null && best[k]!! <= nt) continue
+            best[k] = nt; prev[k] = key(cur.x, cur.y, cur.d)
+            q.add(Node(nx, ny, d, nt))
+        }
+        q.sortBy { it.t }
+    }
+    if (found == null) return null
+    val pts = mutableListOf<Pair<Int, Int>>()
+    var k: String? = key(found.x, found.y, found.d)
+    while (k != null) {
+        val p = k.split(",")
+        pts.add(0, p[0].toInt() to p[1].toInt())
+        k = prev[k]
+    }
+    /* 压缩共线点，只留拐点 */
+    val out = mutableListOf<Pair<Int, Int>>()
+    pts.forEachIndexed { i, p ->
+        if (i == 0 || i == pts.lastIndex) { out.add(p); return@forEachIndexed }
+        val u = pts[i - 1]; val v = pts[i + 1]
+        if (!((u.first == p.first && p.first == v.first) || (u.second == p.second && p.second == v.second))) out.add(p)
+    }
+    return out
+}
+
+/* 西游取经：要拼写出的答案文本与判对（英文不分大小写，汉字/成语忽略标点，拼音不带声调） */
+fun actionAnswerText(w: Word?): String {
+    if (w == null) return ""
+    return when (w.kind) {
+        "char" -> toneless(w.p).replace(Regex("[^a-z]"), "")
+        "idiom" -> normIdiomInput(w.w)
+        "poemline" -> normZhText(w.w)
+        else -> w.w
+    }
+}
+
+fun actionNormInput(s: String, w: Word?): String {
+    val t = s.trim()
+    return when (w?.kind) {
+        "char" -> toneless(t).replace(Regex("[^a-z]"), "")
+        "idiom" -> normIdiomInput(t)
+        "poemline" -> normZhText(t)
+        else -> t.lowercase().replace(Regex("[\\s'’-]"), "")
+    }
+}
+
+fun checkActionAnswer(input: String, w: Word?): Boolean {
+    if (w == null) return false
+    val ans = if (w.kind.isNotEmpty()) actionAnswerText(w) else w.w.lowercase().replace(Regex("[\\s'’-]"), "")
+    return ans.isNotEmpty() && actionNormInput(input, w) == ans
+}
+
+fun actionSpellable(w: Word): Boolean {
+    if (w.w.isEmpty() || w.m.isEmpty()) return false
+    if (w.kind == "char") return w.p.isNotEmpty()
+    if (w.kind.isNotEmpty()) return true
+    return Regex("^[A-Za-z][A-Za-z' -]*$").matches(w.w)
+}
+
+/* ---- 西游取经·单词行动：模式 / 人物 / 档案（与网页版一致） ---- */
+data class ActionMode(val id: String, val name: String, val desc: String)
+val ACTION_MODES: List<ActionMode> = listOf(
+    ActionMode("vocab", "🎯 词汇取经", "标准取经：一关关打妖怪，最后打 BOSS「牛魔王」，取得真经。"),
+    ActionMode("expedition", "🗺️ 远征西天", "关卡式远征：火焰山→盘丝洞→狮驼岭，一关一关推进，妖怪更多。"),
+    ActionMode("memory", "🧠 记忆训练", "薄弱词复测：优先拿你答错过的词出题，把错词打牢。"),
+    ActionMode("boss", "🐂 牛魔王", "BOSS 挑战：只打牛魔王一个，血很厚，连续拼对才能打退他。")
+)
+
+data class ActionOp(
+    val id: String, val name: String, val icon: String, val cost: Int,
+    val hp: Int, val score: Double, val xp: Double,
+    val revive: Boolean = false, val heal: Int = 0, val ult: Boolean = false,
+    val desc: String
+)
+val ACTION_OPS: List<ActionOp> = listOf(
+    ActionOp("wukong", "孙悟空", "🐵", 0, 0, 0.2, 0.0, desc = "攻击高：得分 +20%，金箍棒出手快。"),
+    ActionOp("bajie", "猪八戒", "🐷", 200, 4, 0.0, 0.0, desc = "防御厚：血量 +4，九齿钉耙护体。"),
+    ActionOp("shaseng", "沙僧", "🧔", 300, 0, 0.1, 0.1, desc = "稳健：得分 +10%，XP +10%，挑担稳步前进。"),
+    ActionOp("tangseng", "唐僧", "🙏", 500, 3, 0.0, 0.0, revive = true, desc = "血量 +3；受致命伤时复活一次，恢复 3 血。"),
+    ActionOp("guanyin", "观音", "🪷", 800, 2, 0.0, 0.0, heal = 1, desc = "治疗：血量 +2；每击退一名妖怪恢复 1 血。"),
+    ActionOp("rulai", "如来", "🌟", 1200, 3, 0.2, 0.2, ult = true, desc = "血量 +3，得分/XP +20%；每局一次大招「佛光普照」直接清退当前妖怪。")
+)
+
+val ACTION_OP_MIGRATE: Map<String, String> = mapOf(
+    "rookie" to "wukong", "cheetah" to "bajie", "dove" to "shaseng",
+    "owl" to "tangseng", "wall" to "guanyin", "star" to "rulai"
+)
+
+data class ActionProfile(
+    val coins: Int = 0, val xp: Int = 0,
+    val unlocked: List<String> = listOf("wukong"),
+    val operator: String = "wukong", val mode: String = "vocab",
+    val plays: Int = 0, val wins: Int = 0, val kills: Int = 0, val hits: Int = 0,
+    val lastCheckin: String = "", val streak: Int = 0
+)
+
+fun actionNormalize(p: ActionProfile): ActionProfile {
+    val valid = ACTION_OPS.map { it.id }
+    val unlocked = p.unlocked.map { ACTION_OP_MIGRATE[it] ?: it }.filter { it in valid }.distinct().toMutableList()
+    if ("wukong" !in unlocked) unlocked.add("wukong")
+    var operator = ACTION_OP_MIGRATE[p.operator] ?: p.operator
+    if (operator !in valid) operator = "wukong"
+    return p.copy(
+        coins = max(0, p.coins), xp = max(0, p.xp),
+        unlocked = unlocked, operator = operator,
+        mode = if (p.mode in ACTION_MODES.map { it.id }) p.mode else "vocab",
+        plays = max(0, p.plays), wins = max(0, p.wins), kills = max(0, p.kills), hits = max(0, p.hits),
+        streak = max(0, p.streak)
+    )
+}
+
+fun actionLevel(xp: Int): Int = floor(kotlin.math.sqrt(max(0, xp) / 100.0)).toInt() + 1
+
+data class ActionCfg(val waves: Int, val ehp: Int, val boss: Int, val zones: List<String>?)
+
+fun actionModeCfg(modeId: String, diff: Int, waves: Int, ehp: Int, boss: Int): ActionCfg = when (modeId) {
+    "expedition" -> ActionCfg((diff + 2) * 3, ehp, boss + 2, listOf("火焰山", "盘丝洞", "狮驼岭"))
+    "memory" -> ActionCfg(max(3, waves - 2), ehp, max(2, boss - 1), null)
+    "boss" -> ActionCfg(0, 1, listOf(15, 25, 40)[diff.coerceIn(0, 2)], null)
+    else -> ActionCfg(waves, ehp, boss, null)
+}
+
+fun actionSettleGains(hits: Int, kills: Int, bossKill: Boolean, win: Boolean, xpBonus: Double): Pair<Int, Int> {
+    val coins = hits * 2 + kills * 10 + (if (bossKill) 40 else 0) + (if (win) 50 else 0)
+    val xp = Math.round((hits * 4 + kills * 10 + (if (bossKill) 30 else 0) + (if (win) 50 else 0)) * (1 + xpBonus)).toInt()
+    return coins to xp
+}
+
+fun actionCheckin(p: ActionProfile, today: String, yesterday: String): Pair<ActionProfile, Boolean> {
+    if (p.lastCheckin == today) return p to false
+    val streak = if (p.lastCheckin == yesterday) p.streak + 1 else 1
+    return p.copy(lastCheckin = today, streak = streak, coins = p.coins + 30, xp = p.xp + 20) to true
+}
+
+fun actionTodayStr(offsetDays: Int = 0): String {
+    val c = java.util.Calendar.getInstance()
+    c.add(java.util.Calendar.DAY_OF_YEAR, offsetDays)
+    return "%04d-%02d-%02d".format(c.get(java.util.Calendar.YEAR), c.get(java.util.Calendar.MONTH) + 1, c.get(java.util.Calendar.DAY_OF_MONTH))
+}
+
+/* ---- game speed / time settings (mirror of web build) ---- */
+val GAME_TIME_OPTIONS: List<Int> = listOf(60, 90, 120, 150, 180, 0)
+val GAME_SPEED_DEFAULT: Map<String, Int> = mapOf("ipa" to 20, "mole" to 20, "fighter" to 15, "police" to 20, "frog" to 25, "maze" to 20, "link" to 20, "action" to 20, "listen" to 20, "chain" to 20)
+val GAME_SPEED_NOTE: Map<String, String> = mapOf(
+    "mole" to "地鼠会一直等你打中正确单词，打错不换题；速度决定地鼠换位置的快慢。",
+    "fighter" to "敌机只在上方慢慢飘，击落目标前不会出现新词语；速度决定敌机飘动和画面滚动的快慢。",
+    "police" to "一个警察同时追 3–5 个小偷（难度决定数量），小偷先跑 0.5 秒、彼此隔开，沿棋盘兜圈子并和警察保持半格距离；速度决定兜圈子的快慢，1 时几乎不动。答对警察加速，追到半格内抓住，10 秒后新小偷出现。",
+    "frog" to "跳对前石头不换；速度决定汽车和石头移动的快慢。",
+    "maze" to "目标词和门题答对前不换；速度决定分数随时间减少的快慢，1 时几乎不扣分。",
+    "link" to "把单词和它的意思连起来消除，连线最多拐 2 次弯（可以绕到棋盘外边）。点错不扣血，换一张继续连；速度决定连线动画和分数随时间减少的快慢，1 时几乎不扣分。",
+    "action" to "看释义拼出单词就能攻击妖怪，拼对打掉妖怪一格血，拼错妖怪反击扣血、题目不变。速度决定妖怪向你推进的快慢，1 时妖怪几乎不动；妖怪冲到面前也会扣血。",
+    "ipa" to "听发音或看单词，打中写着正确音标的地鼠；速度决定地鼠换位置的快慢。",
+    "listen" to "纯听力：只听朗读选字/选词/选拼音，答错只排除选项不换题；速度决定选项洗牌的快慢。",
+    "chain" to "尾字接首字（英文版尾字母接首字母），接满 10 个获胜；速度决定选项洗牌的快慢。"
+)
+
+fun clampGameSpeed(v: Int): Int = v.coerceIn(1, 100)
+fun gameSpeedFactor(v: Int): Double = (clampGameSpeed(v) / 50.0).pow(1.5)
+fun gameIntervalMs(v: Int, slowMs: Long, fastMs: Long): Long {
+    val t = (clampGameSpeed(v) - 1) / 99.0
+    return (slowMs * (fastMs.toDouble() / slowMs).pow(t.pow(0.7))).roundToInt().toLong()
+}
+fun gameSpeedLabel(v: Int): String = "$v · " + when {
+    v <= 5 -> "特别特别慢"; v <= 20 -> "很慢"; v <= 40 -> "慢"; v <= 60 -> "正常"; v <= 80 -> "快"; else -> "特别快"
+}
+fun gameTimeLabel(sec: Int): String = when {
+    sec <= 0 -> "不限时"
+    sec % 60 == 0 -> "${sec / 60} 分钟"
+    else -> "${sec / 60} 分 ${sec % 60} 秒"
+}
+fun fmtGameClock(sec: Int): String {
+    val s = max(0, sec)
+    return "${s / 60}:${(s % 60).toString().padStart(2, '0')}"
+}
 
 /* ================= 古典文学 (gudian) ================= */
 
@@ -574,6 +823,8 @@ author.isNotEmpty() -> author
 else -> dynasty
 }
 val firstLine: String get() = lines.firstOrNull()?: ""
+val idx: Int get() = id.substringAfterLast(":").toIntOrNull() ?: -1
+val collBase: String get() = coll.substringBefore(":")
 }
 
 val COLL_NAMES: Map<String, String> = mapOf(
@@ -591,10 +842,15 @@ val GUDIAN_GROUPS: List<Pair<String, List<String>>> = listOf(
 "小说" to listOf("liaozhai", "mine")
 )
 
-data class GudianData(val byColl: Map<String, List<Poem>> = emptyMap()) {
+data class GudianData(
+val byColl: Map<String, List<Poem>> = emptyMap(),
+val yz: Map<String, Map<Int, YzEntry>> = emptyMap()
+) {
 fun collPoems(coll: String): List<Poem> = byColl[coll]?: emptyList()
 fun allPoems(): List<Poem> = byColl.values.flatten()
 fun poemById(id: String): Poem? = allPoems().firstOrNull { it.id == id}
+fun yzOf(p: Poem): YzEntry? = yzEntryOf(yz, p.collBase, p.idx)
+fun yzCoverage(coll: String): Pair<Int, Int> = yzCoverageOf(yz, coll, collPoems(coll).size)
 }
 
 fun normZhText(s: String): String =
@@ -710,36 +966,47 @@ lines = lines.map { it.trim()}.filter { it.isNotEmpty()}))
 return out
 }
 
-fun poemPlainText(p: Poem): String {
+fun poemPlainText(p: Poem): String = poemPlainText(p, null, false, emptyList())
+
+fun poemPlainText(p: Poem, yz: YzEntry?, withYz: Boolean, noteLines: List<String>): String {
 val sb = StringBuilder()
-sb.append("《").append(p.title).append("》\n")
-if (p.authorLine.isNotEmpty()) sb.append(p.authorLine).append("\n")
-sb.append("\n")
-for (ln in p.lines) sb.append(ln).append("\n")
-if (p.notes.isNotEmpty()) sb.append("\n").append(p.notes).append("\n")
+sb.append("《").append(p.title).append("》")
+if (p.authorLine.isNotEmpty()) sb.append("\n").append(p.authorLine)
+sb.append("\n\n【原文】\n").append(p.lines.joinToString("\n"))
+if (withYz && yz != null) {
+sb.append("\n\n【").append(if (yz.gai) "译文概要" else "译文").append("】\n").append(yz.y)
+if (noteLines.isNotEmpty()) sb.append("\n\n【注解】\n").append(noteLines.joinToString("\n"))
+} else if (p.notes.isNotEmpty()) sb.append("\n\n注释：").append(p.notes)
 return sb.toString()
 }
 
-fun poemShareText(p: Poem): String {
+fun poemShareText(p: Poem): String = poemShareText(p, null)
+
+fun poemShareText(p: Poem, yz: YzEntry?): String {
 val body = p.lines.joinToString("\n")
 val sb = StringBuilder()
-sb.append("《").append(p.title).append("》\n")
-if (p.authorLine.isNotEmpty()) sb.append(p.authorLine).append("\n")
-sb.append("\n")
-if (body.length > 1500) {
-sb.append(body.take(1200)).append("\n……（节选，全文请在应用内阅读）\n")
-} else {
-sb.append(body).append("\n")
-if (p.notes.isNotEmpty()) sb.append("\n").append(p.notes).append("\n")
-}
-sb.append("\n—— 出处：《").append(COLL_NAMES[p.coll]?: "古典文学").append("》· 分级背单词")
+sb.append("《").append(p.title).append("》")
+if (p.authorLine.isNotEmpty()) sb.append("\n").append(p.authorLine)
+sb.append("\n\n")
+if (body.length > 1500) sb.append(body.take(1200)).append("\n……（节选，全文请在应用内阅读）")
+else sb.append(body)
+if (yz != null && body.length + yz.y.length <= 1500) {
+sb.append("\n\n【").append(if (yz.gai) "译文概要" else "译文").append("】\n").append(yz.y)
+} else if (p.notes.isNotEmpty() && body.length <= 1500) sb.append("\n\n注释：").append(p.notes)
+sb.append("\n\n——摘自《").append(COLL_NAMES[p.coll]?: "古典文学").append("》· 晓寒词典")
 return sb.toString()
 }
 
-fun exportCollectionText(name: String, poems: List<Poem>): String {
+fun exportCollectionText(name: String, poems: List<Poem>): String =
+exportCollectionText(name, poems, { null }, false) { emptyList() }
+
+fun exportCollectionText(name: String, poems: List<Poem>, yzOf: (Poem) -> YzEntry?, withYz: Boolean, noteLinesOf: (Poem) -> List<String>): String {
 val sb = StringBuilder()
-sb.append("《").append(name).append("》共 ").append(poems.size).append(" 篇\n\n")
-for (p in poems) { sb.append(poemPlainText(p)).append("\n————————\n\n")}
+sb.append("《").append(name).append("》共 ").append(poems.size).append(" 篇\n（由晓寒词典导出")
+if (withYz) sb.append("，含译文注解")
+sb.append("）\n\n")
+sb.append(poems.joinToString("\n\n————————\n\n") { poemPlainText(it, yzOf(it), withYz, noteLinesOf(it)) })
+sb.append("\n")
 return sb.toString()
 }
 
@@ -777,10 +1044,12 @@ return ZhQuiz("「${w.m}」的下句是？", (d + w.w).shuffled(), w.w,
 /* ---- read-aloud queue / loop ---- */
 data class ReadItem(val text: String, val line: Int, val idx: Int)
 
-fun buildReadQueue(p: Poem): List<ReadItem> {
+fun buildReadQueue(p: Poem): List<ReadItem> = buildReadQueueLines(p.lines)
+
+fun buildReadQueueLines(lines: List<String>): List<ReadItem> {
 val out = mutableListOf<ReadItem>()
 var idx = 0
-p.lines.forEachIndexed { li, ln ->
+lines.forEachIndexed { li, ln ->
 for (s in poemSentences(listOf(ln))) { out.add(ReadItem(s, li, idx)); idx++}
 }
 return out
@@ -827,19 +1096,75 @@ val factor = when { lum > 0.65 -> 0.6; lum > 0.45 -> 0.42; lum > 0.3 -> 0.28; el
 return Math.round(factor * opacity / 100 * 100) / 100.0
 }
 
+data class BgFitMode(val id: String, val name: String, val desc: String)
+fun bgFitModes(): List<BgFitMode> = listOf(
+BgFitMode("contain", "正常比例", "整张图完整显示，不裁剪、不变形，可能留边"),
+BgFitMode("tile", "平铺", "一张张重复排列，铺满整个屏幕"),
+BgFitMode("stretch", "拉伸适应屏幕", "拉满整个屏幕，比例可能变形"),
+BgFitMode("cover", "铺满屏幕", "保持比例铺满，超出部分裁掉（原来的样子）")
+)
+
+fun bgFitName(fit: String): String = bgFitModes().firstOrNull { it.id == fit }?.name ?: fit
+
+data class BgRect(val x: Float, val y: Float, val w: Float, val h: Float)
+
+/* Placement rects for a background image of imgW x imgH inside a viewW x viewH area,
+   mirroring the web bgFitCss: contain = whole image centered; tile = 50% width tiles
+   repeated from the top; stretch = full area; cover = scaled to cover, centered. */
+fun bgFitRects(fit: String, viewW: Float, viewH: Float, imgW: Float, imgH: Float): List<BgRect> {
+if (viewW <= 0f || viewH <= 0f || imgW <= 0f || imgH <= 0f) return listOf(BgRect(0f, 0f, viewW, viewH))
+return when (fit) {
+"contain" -> {
+val sc = minOf(viewW / imgW, viewH / imgH)
+val w = imgW * sc; val h = imgH * sc
+listOf(BgRect((viewW - w) / 2f, (viewH - h) / 2f, w, h))
+}
+"tile" -> {
+val tw = viewW * 0.5f; val th = tw * imgH / imgW
+val out = mutableListOf<BgRect>()
+var y = 0f
+while (y < viewH) {
+var x = 0f
+while (x < viewW) { out.add(BgRect(x, y, tw, th)); x += tw }
+y += th
+}
+out
+}
+"stretch" -> listOf(BgRect(0f, 0f, viewW, viewH))
+else -> {
+val sc = maxOf(viewW / imgW, viewH / imgH)
+val w = imgW * sc; val h = imgH * sc
+listOf(BgRect((viewW - w) / 2f, (viewH - h) / 2f, w, h))
+}
+}
+}
+
 data class BgSettings(
 val type: String = "none", val preset: String = "ink", val opacity: Int = 60,
-val poemOn: Boolean = true, val studyOn: Boolean = true, val lum: Double = 0.5
+val poemOn: Boolean = true, val studyOn: Boolean = true, val lum: Double = 0.5,
+val fit: String = "cover",
+/* v2.30 (web v38)：背景颜色 12 款（水晶 12 色系）可调节（色相/深浅）+
+   背景渐变（与按钮渐变同一套编辑逻辑：2–5 色/4 方向/4 形式/6 预设） */
+val colorId: String = "", val colorHex: String = "", val hue: Int = 0, val light: Int = 0,
+val gradOn: Boolean = false,
+val gradColors: List<String> = listOf("#3a5bd9", "#7a5fd0"),
+val gradDir: String = "lr", val gradForm: String = "linear"
 )
 
 fun bgNormalize(s: BgSettings): BgSettings {
 val presetIds = bgPresetsMeta().map { it.id}
+val gnorm = gradNormalize(GradSettings(enabled = s.gradOn, colors = s.gradColors, direction = s.gradDir, form = s.gradForm, scope = "all"))
 return BgSettings(
-type = if (s.type in listOf("none", "preset", "custom")) s.type else "none",
+type = if (s.type in listOf("none", "preset", "custom", "color", "gradient")) s.type else "none",
 preset = if (s.preset in presetIds) s.preset else "ink",
 opacity = clampOpacity(s.opacity),
 poemOn = s.poemOn, studyOn = s.studyOn,
-lum = s.lum.coerceIn(0.0, 1.0)
+lum = s.lum.coerceIn(0.0, 1.0),
+fit = if (s.fit in bgFitModes().map { it.id}) s.fit else "cover",
+colorId = if (s.colorId in themeSchemes().map { it.id }) s.colorId else "",
+colorHex = if (gradHexOk(s.colorHex)) s.colorHex.lowercase() else "",
+hue = s.hue.coerceIn(-60, 60), light = s.light.coerceIn(-50, 50),
+gradOn = s.gradOn, gradColors = gnorm.colors, gradDir = gnorm.direction, gradForm = gnorm.form
 )
 }
 
@@ -867,7 +1192,33 @@ ThemeScheme("lemon", "奶油柠檬", intArrayOf(252, 244, 200), intArrayOf(160, 
 ThemeScheme("starry", "星空紫晶", intArrayOf(70, 55, 120), intArrayOf(240, 238, 255), intArrayOf(170, 140, 240), true)
 )
 
-data class ThemeSettings(val scheme: String = "emerald", val shape: String = "round", val btnOpacity: Int = 90, val waterdrop: Boolean = true)
+data class NavBtnMeta(val id: String, val name: String)
+
+fun navBtnMeta(): List<NavBtnMeta> = listOf(
+NavBtnMeta("prev", "⬅ 上一个"), NavBtnMeta("know", "认识 ✓"), NavBtnMeta("unknow", "不认识 →"),
+NavBtnMeta("shuffle", "🔀 随机打乱"), NavBtnMeta("next", "下一个 ➡"), NavBtnMeta("reset", "↺ 本组重置")
+)
+
+fun textOnRgb(rgb: IntArray): Long {
+val lum = (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) / 255.0
+return if (lum > 0.62) argbOf(intArrayOf(28, 36, 64), 1.0) else argbOf(intArrayOf(255, 255, 255), 1.0)
+}
+
+data class NavColorOption(val id: String, val name: String, val rgb: IntArray, val textArgb: Long)
+
+fun navColorOptions(): List<NavColorOption> = themeSchemes().map { NavColorOption(it.id, it.name, it.accent, textOnRgb(it.accent)) }
+
+fun navNormalizeColors(s: Map<String, String>?): Map<String, String> {
+val ids = themeSchemes().map { it.id}
+val out = mutableMapOf<String, String>()
+navBtnMeta().forEach { b ->
+val v = s?.get(b.id)
+out[b.id] = if (v == "transparent" || (v != null && v in ids)) v else "default"
+}
+return out
+}
+
+data class ThemeSettings(val scheme: String = "emerald", val shape: String = "round", val btnOpacity: Int = 90, val cardOpacity: Int = 95, val navColors: Map<String, String> = emptyMap(), val waterdrop: Boolean = true)
 
 fun themeNormalize(s: ThemeSettings): ThemeSettings {
 val ids = themeSchemes().map { it.id}
@@ -875,14 +1226,23 @@ return ThemeSettings(
 scheme = if (s.scheme in ids) s.scheme else "emerald",
 shape = if (s.shape == "square") "square" else "round",
 btnOpacity = clampOpacity(s.btnOpacity),
+cardOpacity = clampOpacity(s.cardOpacity),
+navColors = navNormalizeColors(s.navColors),
 waterdrop = s.waterdrop
 )
 }
 
+/* v2.32 颜色恢复默认：配色方案只回翡翠青绿；六按钮颜色全部回默认 */
+fun themeSchemeDefault(t: ThemeSettings): ThemeSettings = themeNormalize(themeNormalize(t).copy(scheme = "emerald"))
+fun navColorsDefault(t: ThemeSettings): ThemeSettings = themeNormalize(themeNormalize(t).copy(navColors = emptyMap()))
+
+data class NavBtnColors(val bgArgb: Long, val textArgb: Long, val shadow: Boolean)
+
 data class ThemeVars(
 val bgArgb: Long, val onBgArgb: Long, val borderArgb: Long,
 val textArgb: Long, val onTextArgb: Long, val subArgb: Long, val accentArgb: Long,
-val readerArgb: Long, val inkArgb: Long, val radiusDp: Float, val chipRadiusDp: Float, val deep: Boolean
+val readerArgb: Long, val inkArgb: Long, val radiusDp: Float, val chipRadiusDp: Float, val deep: Boolean,
+val cardBtnArgb: Long, val cardAlpha: Double, val nav: Map<String, NavBtnColors>
 )
 
 fun argbOf(rgb: IntArray, alpha: Double): Long {
@@ -890,13 +1250,34 @@ val a = Math.round(alpha.coerceIn(0.0, 1.0) * 255)
 return (a shl 24) or (rgb[0].toLong() shl 16) or (rgb[1].toLong() shl 8) or rgb[2].toLong()
 }
 
-fun themeVars(schemeId: String, btnOpacity: Int, shape: String): ThemeVars {
+fun themeVars(schemeId: String, btnOpacity: Int, shape: String, cardOpacity: Int = 95, navColors: Map<String, String> = emptyMap()): ThemeVars {
 val sc = themeSchemes().firstOrNull { it.id == schemeId}?: themeSchemes()[3]
 val o = clampOpacity(btnOpacity) / 100.0
 val deep = o < 0.45 &&!sc.dark
-val textRgb = if (deep) intArrayOf(sc.text[0] / 2, sc.text[1] / 2, sc.text[2] / 2) else sc.text
+val textRgb = if (deep) intArrayOf(Math.round(sc.text[0] * 0.5).toInt(), Math.round(sc.text[1] * 0.5).toInt(), Math.round(sc.text[2] * 0.5).toInt()) else sc.text
 val readerRgb = if (sc.dark) intArrayOf(30, 34, 48) else intArrayOf(248, 255, 250)
-val readerAlpha = max(0.88, o)
+val readerAlpha = clampOpacity(cardOpacity) / 100.0
+val navSel = navNormalizeColors(navColors)
+val navDefaults = mapOf(
+"prev" to NavBtnColors(argbOf(sc.bg, o), argbOf(textRgb, 1.0), false),
+"know" to NavBtnColors(argbOf(intArrayOf(53, 199, 89), 0.95), argbOf(intArrayOf(255, 255, 255), 1.0), false),
+"unknow" to NavBtnColors(argbOf(intArrayOf(255, 138, 92), 0.95), argbOf(intArrayOf(255, 255, 255), 1.0), false),
+"shuffle" to NavBtnColors(argbOf(sc.bg, o), argbOf(textRgb, 1.0), false),
+"next" to NavBtnColors(argbOf(sc.bg, o), argbOf(textRgb, 1.0), false),
+"reset" to NavBtnColors(argbOf(sc.bg, o), argbOf(textRgb, 1.0), false)
+)
+val nav = mutableMapOf<String, NavBtnColors>()
+navBtnMeta().forEach { b ->
+val v = navSel[b.id]
+nav[b.id] = when {
+v == "transparent" -> NavBtnColors(argbOf(intArrayOf(255, 255, 255), 0.0), argbOf(intArrayOf(255, 255, 255), 1.0), true)
+v == "default" || v == null -> navDefaults[b.id]!!
+else -> {
+val opt = navColorOptions().first { it.id == v }
+NavBtnColors(argbOf(opt.rgb, 0.92), opt.textArgb, false)
+}
+}
+}
 val subRgb = if (sc.dark) intArrayOf(170, 182, 205)
 else intArrayOf(
 sc.text[0] + (255 - sc.text[0]) / 4,
@@ -915,6 +1296,2624 @@ readerArgb = argbOf(readerRgb, readerAlpha),
 inkArgb = if (sc.dark) argbOf(intArrayOf(238, 242, 255), 1.0) else argbOf(intArrayOf(28, 36, 64), 1.0),
 radiusDp = if (shape == "square") 3f else 16f,
 chipRadiusDp = if (shape == "square") 3f else 999f,
-deep = deep
+deep = deep,
+cardBtnArgb = argbOf(sc.bg, readerAlpha),
+cardAlpha = readerAlpha,
+nav = nav
 )
+}
+
+/* ---- adaptive layout: screen size / common ratios / density ---- */
+data class LayoutMode(val id: String, val name: String, val desc: String)
+
+fun layoutModes(): List<LayoutMode> = listOf(
+LayoutMode("auto", "自适应全屏（默认）", "占满整个页面、全屏铺满，按当前屏幕尺寸自动排版，推荐"),
+LayoutMode("p916", "手机竖屏 9:16", "窄列单栏、大按钮，适合竖着拿手机"),
+LayoutMode("p169", "手机横屏 16:9", "横向展开、上下更省，适合横屏使用"),
+LayoutMode("t43", "平板 4:3", "中等宽度，列表双栏排布"),
+LayoutMode("d169", "电脑宽屏 16:9", "全宽铺满整个页面，列表多栏、入口排成一排"),
+LayoutMode("sq11", "方形 / 折叠屏 1:1", "接近正方形屏幕的居中排版")
+)
+
+data class LayoutDensity(val id: String, val name: String, val desc: String)
+
+fun layoutDensities(): List<LayoutDensity> = listOf(
+LayoutDensity("comfort", "舒适（默认）", "间距适中，不紧凑"),
+LayoutDensity("roomy", "宽松", "间距更大，更透气"),
+LayoutDensity("compact", "紧凑", "一屏看更多内容")
+)
+
+data class LayoutSettings(val mode: String = "auto", val density: String = "comfort")
+
+fun layoutNormalize(s: LayoutSettings): LayoutSettings = LayoutSettings(
+mode = if (layoutModes().any { it.id == s.mode }) s.mode else "auto",
+density = if (layoutDensities().any { it.id == s.density }) s.density else "comfort"
+)
+
+fun layoutRatioText(w: Int, h: Int): String {
+if (w <= 0 || h <= 0) return ""
+val known = listOf(
+9.0 to 16.0, 9.0 to 19.5, 9.0 to 20.0, 3.0 to 4.0, 4.0 to 3.0,
+1.0 to 1.0, 16.0 to 9.0, 16.0 to 10.0, 21.0 to 9.0
+)
+val r = w.toDouble() / h.toDouble()
+var best = known[0]; var bd = 1e9
+for (k in known) {
+val d = abs(kotlin.math.ln(r / (k.first / k.second)))
+if (d < bd) { bd = d; best = k }
+}
+fun fmt(n: Double): String = if (n == n.toInt().toDouble()) n.toInt().toString() else n.toString()
+return "${w}×${h}，比例约 ${fmt(best.first)}:${fmt(best.second)}"
+}
+
+fun layoutStatusText(s: LayoutSettings, w: Int, h: Int): String {
+val n = layoutNormalize(s)
+val m = layoutModes().first { it.id == n.mode }
+val d = layoutDensities().first { it.id == n.density }
+return "当前：${m.name} · ${d.name} · 屏幕 ${layoutRatioText(w, h)}。点一种立刻生效，设置保存在本机。"
+}
+
+/* Computed layout metrics for a window of widthDp x heightDp, mirroring the web
+   CSS variables and media queries (--wrap-max/--read-max/--sheet-max, density
+   paddings, two-column lists from 820px, entry buttons 4-across from 820px and
+   7-across from 1100px, short-landscape and narrow-phone adjustments).
+   Button metrics mirror the web adaptive-button block: min heights from
+   --btn-minh/--btn-minh-sm clamps, font sizes from the --fs-* vw clamps scaled
+   by --btn-boost-layout (layout ratio mode / auto breakpoints) and
+   --btn-boost-density (spacing density), letter spacing in em converted to sp.
+   Only font size/weight/letter spacing/padding/min height change; colors,
+   opacity and custom button images are untouched. */
+data class LayoutSpec(
+val mode: String, val density: String,
+val contentMaxDp: Int, val readMaxDp: Int, val sheetMaxDp: Int, val gameMaxDp: Int,
+val pageXDp: Int, val pageTopDp: Int,
+val gapDp: Int, val gapLgDp: Int,
+val cardPadVDp: Int, val cardPadHDp: Int,
+val rowPadVDp: Int, val rowPadHDp: Int,
+val btnYDp: Int, val btnMinHeightDp: Int, val btnMinHeightSmDp: Int, val sectYDp: Int,
+val btnBoostLayout: Double, val btnBoostDensity: Double,
+val fsSectSp: Double, val fsCatSp: Double, val fsModSp: Double, val fsActSp: Double,
+val fsBigSp: Double, val fsCtrlSp: Double, val fsNavSp: Double, val fsChipSp: Double, val fsOptSp: Double,
+val lsSectSp: Double, val lsCatSp: Double, val lsModSp: Double, val lsActSp: Double,
+val lsBigSp: Double, val lsCtrlSp: Double, val lsNavSp: Double, val lsChipSp: Double, val lsOptSp: Double,
+val fsRowSp: Double, val fsGameCardSp: Double,
+val fsLblSp: Double, val lsLblSp: Double, val lblMinWidthDp: Int, val lblMinHeightDp: Int,
+val fsStatSp: Double, val lsStatSp: Double, val statMinHeightDp: Int,
+val listColumns: Int, val actionColumns: Int,
+val shortLandscape: Boolean, val narrow: Boolean
+)
+
+/* CSS clamp(min, pct% of viewport width, max) for button font sizes. */
+fun btnFsClamp(min: Double, pct: Double, max: Double, widthDp: Int): Double =
+(minOf(max, maxOf(min, widthDp * pct / 100.0)))
+
+/* CSS clamp for button min heights (integer dp). */
+fun btnMinClamp(min: Int, pct: Double, max: Int, widthDp: Int): Int =
+Math.round(widthDp * pct / 100.0).toInt().coerceIn(min, max)
+
+fun layoutSpec(s: LayoutSettings, widthDp: Int, heightDp: Int): LayoutSpec {
+val n = layoutNormalize(s)
+val w = max(0, widthDp); val h = max(0, heightDp)
+val shortLandscape = h <= 520 && w >= 640
+var contentMax = 600; var sheetMax = 640; var readMax = 780
+when (n.mode) {
+"p916" -> { contentMax = 520; sheetMax = 560 }
+"sq11" -> { contentMax = 760 }
+"t43" -> { contentMax = 880; sheetMax = 700 }
+"p169" -> { contentMax = 980; sheetMax = 720; readMax = 860 }
+"d169" -> { contentMax = 1180; sheetMax = 760; readMax = 820 }
+else -> {
+if (w >= 1024) { contentMax = 1120; sheetMax = 740 }
+else if (w >= 700) { contentMax = 780; sheetMax = 680 }
+if (shortLandscape) contentMax = 980
+}
+}
+var gap = 12; var gapLg = 18; var cardPadV = 26; var cardPadH = 22
+var rowPadV = 17; var rowPadH = 18; var btnY = 14; var sectY = 17
+when (n.density) {
+"roomy" -> { gap = 16; gapLg = 24; cardPadV = 34; cardPadH = 28; rowPadV = 21; rowPadH = 22; btnY = 17; sectY = 20 }
+"compact" -> { gap = 8; gapLg = 11; cardPadV = 20; cardPadH = 16; rowPadV = 13; rowPadH = 14; btnY = 10; sectY = 13 }
+}
+val narrow = w <= 380
+val pageX = if (narrow) 12 else Math.round(w * 0.04).toInt().coerceIn(16, 28)
+val pageTop = if (shortLandscape) 12 else Math.round(h * 0.035).toInt().coerceIn(18, 30)
+val wideModes = listOf("auto", "t43", "p169", "d169")
+val listColumns = if (w >= 820 && n.mode in wideModes) 2 else 1
+val actionColumns = when {
+w >= 1100 && n.mode in listOf("auto", "d169") -> 7
+w >= 820 && n.mode in wideModes -> 4
+else -> 3
+}
+/* Adaptive buttons (mirror web --btn-* variables): min heights clamp with
+   viewport width per density; short landscape trims both heights. */
+var btnMinH = when (n.density) {
+"roomy" -> btnMinClamp(58, 14.0, 70, w)
+"compact" -> btnMinClamp(50, 12.0, 58, w)
+else -> btnMinClamp(54, 13.0, 64, w)
+}
+var btnMinHSm = when (n.density) {
+"roomy" -> btnMinClamp(52, 12.5, 60, w)
+"compact" -> btnMinClamp(45, 10.5, 52, w)
+else -> btnMinClamp(48, 11.5, 56, w)
+}
+if (shortLandscape) { btnMinH = 50; btnMinHSm = 44 }
+val btnBoostDensity = when (n.density) { "roomy" -> 1.05; "compact" -> 0.95; else -> 1.0 }
+var btnBoostLayout = when (n.mode) {
+"p916" -> 0.96; "sq11" -> 1.03; "t43" -> 1.06; "p169" -> 1.08; "d169" -> 1.12
+else -> if (w >= 1024) 1.12 else if (w >= 700) 1.05 else 1.0
+}
+if (shortLandscape) btnBoostLayout = 0.95
+val boost = btnBoostLayout * btnBoostDensity
+/* --fs-* bases: vw clamps; narrow phones (<=380dp) use the fixed smaller set. */
+fun fs(min: Double, pct: Double, max: Double, narrowV: Double): Double =
+(if (narrow) narrowV else btnFsClamp(min, pct, max, w)) * boost
+val fsSect = fs(19.0, 4.8, 23.0, 18.5)
+val fsCat = fs(17.0, 4.3, 20.0, 16.5)
+val fsMod = fs(16.5, 4.1, 19.5, 16.0)
+val fsAct = fs(15.0, 3.7, 17.5, 14.5)
+val fsBig = fs(16.0, 4.0, 18.5, 15.5)
+val fsCtrl = fs(14.5, 3.5, 16.5, 14.0)
+val fsNav = fs(16.5, 4.1, 19.5, 15.5)
+val fsChip = fs(15.5, 3.8, 17.5, 15.0)
+val fsOpt = fs(17.0, 4.1, 19.5, 16.5)
+/* Letter spacing (em -> sp); narrow phones trim the big buttons to .03em. */
+val lsBigEm = if (narrow) 0.03 else 0.05
+val lsSectEm = if (narrow) 0.03 else 0.07
+val lsCatEm = if (narrow) 0.03 else 0.06
+val lsModEm = if (narrow) 0.03 else 0.06
+val lsActEm = if (narrow) 0.03 else 0.05
+val lsNavEm = if (narrow) 0.03 else 0.06
+/* Group-label badges + summary bar (mirror web .lbl/.grouplbl/.bookstat):
+   label font clamp(16.5,4vw,18.5) boosted, narrow fixed 16/.08em;
+   summary font clamp(16,4vw,18) boosted, narrow fixed 15.5/.03em. */
+val fsLbl = if (narrow) 16.0 else btnFsClamp(16.5, 4.0, 18.5, w) * boost
+val fsStat = if (narrow) 15.5 else btnFsClamp(16.0, 4.0, 18.0, w) * boost
+return LayoutSpec(
+mode = n.mode, density = n.density,
+contentMaxDp = contentMax, readMaxDp = readMax, sheetMaxDp = sheetMax, gameMaxDp = 620,
+pageXDp = pageX, pageTopDp = pageTop,
+gapDp = gap, gapLgDp = gapLg,
+cardPadVDp = cardPadV, cardPadHDp = cardPadH,
+rowPadVDp = rowPadV, rowPadHDp = rowPadH,
+btnYDp = btnY, btnMinHeightDp = btnMinH, btnMinHeightSmDp = btnMinHSm, sectYDp = sectY,
+btnBoostLayout = btnBoostLayout, btnBoostDensity = btnBoostDensity,
+fsSectSp = fsSect, fsCatSp = fsCat, fsModSp = fsMod, fsActSp = fsAct,
+fsBigSp = fsBig, fsCtrlSp = fsCtrl, fsNavSp = fsNav, fsChipSp = fsChip, fsOptSp = fsOpt,
+lsSectSp = fsSect * lsSectEm, lsCatSp = fsCat * lsCatEm, lsModSp = fsMod * lsModEm, lsActSp = fsAct * lsActEm,
+lsBigSp = fsBig * lsBigEm, lsCtrlSp = fsCtrl * 0.04, lsNavSp = fsNav * lsNavEm, lsChipSp = fsChip * 0.04, lsOptSp = fsOpt * 0.02,
+fsRowSp = btnFsClamp(17.5, 4.2, 20.0, w), fsGameCardSp = btnFsClamp(19.0, 4.5, 22.0, w),
+fsLblSp = fsLbl, lsLblSp = fsLbl * (if (narrow) 0.08 else 0.12),
+lblMinWidthDp = Math.round(fsLbl * (if (narrow) 5.0 else 5.6)).toInt(), lblMinHeightDp = if (narrow) 44 else 46,
+fsStatSp = fsStat, lsStatSp = fsStat * (if (narrow) 0.03 else 0.05), statMinHeightDp = if (narrow) 50 else 52,
+listColumns = listColumns, actionColumns = actionColumns,
+shortLandscape = shortLandscape, narrow = narrow
+)
+}
+
+/* ---- game speech timing (mirror web gameAutoSpeak/gameSayOnce) ---- */
+/* New question: wait 280ms, then read the correct word (three times by
+   default; the per-game tripleRead toggle off reads once), 320ms between
+   reads. Answering/killing or tapping hint cancels the chain at once. */
+const val GAME_SPEAK_FIRST_DELAY_MS: Long = 280
+const val GAME_SPEAK_GAP_MS: Long = 320
+
+fun gameReadTimes(tripleRead: Boolean): Int = if (tripleRead) 3 else 1
+
+/* Read-times selector (mirror web gameReadTimes/saveReadTimes): 3/5/10 are
+   mutually exclusive, tapping the selected one returns to 1; default 3.
+   The old tripleRead toggle migrates: on -> 3, off -> 1. */
+fun normalizeReadTimes(v: Int, tripleRead: Boolean = true): Int =
+if (v == 1 || v == 3 || v == 5 || v == 10) v else if (tripleRead) 3 else 1
+
+fun readTimesOptions(): List<Int> = listOf(3, 5, 10)
+
+fun toggleReadTimes(current: Int, tapped: Int): Int =
+if (normalizeReadTimes(current) == tapped) 1 else normalizeReadTimes(tapped)
+
+fun readTimesLabel(n: Int): String = when (normalizeReadTimes(n)) {
+1 -> "一遍"; 3 -> "三遍"; 5 -> "五遍"; 10 -> "十遍"; else -> "三遍"
+}
+
+fun readTimesMessage(n: Int): String {
+val nn = normalizeReadTimes(n)
+return if (nn == 1) "🔂 朗读遍数：一遍（每出新题，正确单词只朗读一遍）。"
+else "🔁 朗读遍数：$nn 遍（每出新题，正确单词朗读 $nn 遍，没读完答对/击杀立刻改读下一题）。"
+}
+
+/* Hint-always per-game note (mirror web GAME_HINT_NOTE). */
+fun gameHintNote(id: String): String = when (id) {
+"mole" -> "金框一直标出正确地鼠"
+"fighter" -> "金圈一直标出目标敌机"
+"police" -> "每题自动排除一个错误选项"
+"frog" -> "金圈一直标出正确的石头"
+"maze" -> "金框一直标出下一步方向"
+"link" -> "绿框和连线一直标出一对能连的卡"
+"action" -> "每出新目标词自动亮出第一个字/字母"
+"ipa" -> "金框一直标出正确音标地鼠"
+"listen" -> "每题自动排除一个错误选项并显示拼音/首字母提示"
+"chain" -> "每题自动排除一个错误选项并标出当前尾字/尾字母"
+else -> "提示一直显示"
+}
+
+fun hintAlwaysMessage(on: Boolean): String =
+if (on) "💡 提示常开已开启：提示一直显示，每出新题自动带提示，不额外扣分；点「💡 提示」仍会朗读提示词。"
+else "💡 提示常开已关闭：恢复点「💡 提示」才显示一次。"
+
+/* Estimated utterance length so repeats wait for the previous read to finish
+   (Android TTS is fire-and-forget here; the estimate errs on the long side so
+   QUEUE_FLUSH never clips a read). Chinese reads slower per character. */
+fun gameSpeakDurationMs(w: Word): Long {
+val len = w.w.length
+return if (isZh(w)) maxOf(1100L, len * 360L).coerceAtMost(5200L)
+else (900L + len * 95L).coerceAtMost(5200L)
+}
+
+/* ---- wrong-book meta + export/share text (mirror web addWrong/exportWrongText) ---- */
+data class WrongMeta(val count: Int = 1, val ts: Long = 0L)
+
+fun fmtWrongDate(ts: Long): String =
+if (ts <= 0L) "" else java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.CHINA).format(java.util.Date(ts))
+
+fun exportWrongText(items: List<Pair<Word, WrongMeta>>, nowTs: Long = System.currentTimeMillis()): String {
+val list = items.sortedWith(compareByDescending<Pair<Word, WrongMeta>> { it.second.count }.thenByDescending { it.second.ts })
+val sb = StringBuilder()
+sb.append("我的错题本（共 ").append(list.size).append(" 词）\n")
+sb.append("（由晓寒词典导出，").append(fmtWrongDate(nowTs)).append("）\n")
+if (list.isEmpty()) sb.append("\n还没有错题。\n")
+list.forEachIndexed { i, (w, meta) ->
+sb.append("\n").append(i + 1).append(". ").append(w.w)
+if (w.p.isNotEmpty()) sb.append(" ").append(w.p)
+if (w.m.isNotEmpty()) sb.append(" — ").append(w.m)
+sb.append("\n   错 ").append(maxOf(1, meta.count)).append(" 次")
+if (meta.ts > 0L) sb.append("，最近错于 ").append(fmtWrongDate(meta.ts))
+if (w.e.isNotEmpty()) sb.append("\n   例句：").append(w.e)
+sb.append("\n")
+}
+return sb.toString()
+}
+
+const val APP_SHARE_LINK: String = "https://muse.ai/s/fen-ji-bei-dan-ci-exv79xl4xvxnxg2xe/tRk332PoJPEsM28fcY4v6TQiXmbwGgow1ezUpkY0En0"
+const val AUTHOR_QQ: String = "710013903"
+
+fun appShareText(): String =
+"📚 晓寒词典\n" +
+"英文教材同步（人教版小学到高中）+ 考试词库（中考/高考/四级/六级/考研），还有成语、汉字、唐诗宋词、道德经、论语孟子；背单词、查词、收藏、笔记、错题复习一应俱全，还有打地鼠、雷霆战机、警察抓小偷、青蛙过河、单词迷宫、连连看、西游取经等单词游戏，朗读遍数（三遍/五遍/十遍）和提示常开都能调。\n" +
+"打开链接就能用：" + APP_SHARE_LINK + "\n" +
+"也可以向我索取单文件 HTML 版，下载后用手机浏览器打开即可使用。\n" +
+"——晓寒词典"
+
+fun contactAuthorText(): String = "联系作者：晓寒 · QQ $AUTHOR_QQ"
+
+/* ---- button haptics & sounds ---- */
+data class FeedbackSettings(
+val vibrateOn: Boolean = true, val vibrateLevel: Int = 0,
+val soundOn: Boolean = true, val soundId: String = "click"
+)
+
+data class ButtonSound(val id: String, val name: String, val desc: String)
+
+fun buttonSounds(): List<ButtonSound> = listOf(
+ButtonSound("click", "清脆点击", "短促清脆的点击声"),
+ButtonSound("woodfish", "木鱼", "木鱼敲击声"),
+ButtonSound("tick", "滴答", "钟表滴答声"),
+ButtonSound("waterdrop", "水滴", "水滴落下的声音"),
+ButtonSound("mechkey", "机械键盘", "机械键盘按键声"),
+ButtonSound("bell", "铃铛", "清亮的铃铛声"),
+ButtonSound("electronic", "电子音", "电子提示音"),
+ButtonSound("bubble", "气泡", "气泡冒出的声音"),
+ButtonSound("drum", "鼓点", "低沉的鼓点"),
+ButtonSound("softtap", "柔和敲击", "柔和的敲击声")
+)
+
+fun feedbackNormalize(s: FeedbackSettings): FeedbackSettings = FeedbackSettings(
+vibrateOn = s.vibrateOn,
+vibrateLevel = s.vibrateLevel.coerceIn(0, 2),
+soundOn = s.soundOn,
+soundId = if (s.soundId == "custom" || buttonSounds().any { it.id == s.soundId }) s.soundId else "click"
+)
+
+/* Vibration one-shot params per intensity level: 0=轻 1=中 2=重. */
+fun vibrateDurationMs(level: Int): Long = when (level.coerceIn(0, 2)) { 0 -> 12L; 1 -> 22L; else -> 38L }
+fun vibrateAmplitude(level: Int): Int = when (level.coerceIn(0, 2)) { 0 -> 45; 1 -> 130; else -> 255 }
+fun vibrateLevelName(level: Int): String = when (level.coerceIn(0, 2)) { 0 -> "轻"; 1 -> "中"; else -> "重" }
+
+/* Programmatic button sounds: mono 16-bit PCM synthesized from simple recipes,
+   so no audio assets are bundled. Pure function of (soundId, sampleRate). */
+fun synthButtonPcm(soundId: String, sampleRate: Int = 44100): ShortArray {
+val sr = if (sampleRate <= 0) 44100 else sampleRate
+fun dur(sec: Double) = max(1, Math.round(sec * sr).toInt())
+fun tone(sec: Double, f0: Double, f1: Double, decay: Double, square: Boolean = false, noiseMix: Double = 0.0): ShortArray {
+val n = dur(sec); val out = ShortArray(n)
+var phase = 0.0; var seed = 22222L
+for (i in 0 until n) {
+val t = i.toDouble() / sr
+val f = f0 + (f1 - f0) * (i.toDouble() / n)
+phase += 2.0 * Math.PI * f / sr
+var v = kotlin.math.sin(phase)
+if (square) v = if (v >= 0) 0.6 else -0.6
+if (noiseMix > 0.0) {
+seed = seed * 6364136223846793005L + 1442695040888963407L
+val nz = ((seed ushr 33) % 2000 - 1000) / 1000.0
+v = v * (1.0 - noiseMix) + nz * noiseMix
+}
+val env = kotlin.math.exp(-decay * t) * minOf(1.0, t * 400.0)
+out[i] = Math.round(v * env * 0.85 * 32767).toInt().coerceIn(-32768, 32767).toShort()
+}
+return out
+}
+fun mix(parts: List<Pair<Int, ShortArray>>): ShortArray {
+val total = parts.maxOfOrNull { it.first + it.second.size } ?: 0
+val acc = DoubleArray(total)
+for ((off, pcm) in parts) for (i in pcm.indices) acc[off + i] += pcm[i] / 32767.0
+return ShortArray(total) { Math.round(acc[it].coerceIn(-1.0, 1.0) * 32767).toInt().toShort() }
+}
+return when (soundId) {
+"woodfish" -> mix(listOf(0 to tone(0.14, 920.0, 640.0, 26.0), 0 to tone(0.10, 1840.0, 1500.0, 40.0)))
+"tick" -> tone(0.05, 2100.0, 2100.0, 90.0, noiseMix = 0.55)
+"waterdrop" -> tone(0.18, 620.0, 1250.0, 16.0)
+"mechkey" -> tone(0.07, 320.0, 180.0, 55.0, noiseMix = 0.7)
+"bell" -> mix(listOf(0 to tone(0.35, 1568.0, 1568.0, 9.0), 0 to tone(0.28, 2093.0, 2093.0, 12.0), 0 to tone(0.2, 2637.0, 2637.0, 16.0)))
+"electronic" -> tone(0.09, 880.0, 880.0, 20.0, square = true)
+"bubble" -> tone(0.12, 480.0, 980.0, 22.0)
+"drum" -> tone(0.16, 150.0, 70.0, 24.0, noiseMix = 0.25)
+"softtap" -> tone(0.09, 520.0, 380.0, 34.0, noiseMix = 0.2)
+else -> tone(0.06, 1500.0, 1100.0, 60.0, noiseMix = 0.35)
+}
+}
+
+/* ---- button custom images & upload format rules (mirror web btnImg*) ---- */
+data class BtnImgTarget(val id: String, val name: String, val sizeKey: String, val desc: String)
+
+fun btnImgTargets(): List<BtnImgTarget> = listOf(
+BtnImgTarget("all", "全部按钮", "all", "所有按钮共用的默认底图"),
+BtnImgTarget("sect", "板块大按钮", "sect", "英文板块 / 中文板块"),
+BtnImgTarget("cat", "分类按钮", "cat", "教材同步、考试词库、成语、汉字、唐诗等"),
+BtnImgTarget("act", "功能入口", "act", "收藏、笔记、电子书、导入、游戏、错题、设置"),
+BtnImgTarget("ctrl", "卡片小按钮", "ctrl", "单词卡上的发音、收藏、详情、笔记、跟读等"),
+BtnImgTarget("nav", "学习页六按钮（统一）", "nav", "底部六个按钮共用一张图"),
+BtnImgTarget("nav-prev", "上一个", "nav", "只换「上一个」"),
+BtnImgTarget("nav-know", "认识", "nav", "只换「认识」"),
+BtnImgTarget("nav-unknow", "不认识", "nav", "只换「不认识」"),
+BtnImgTarget("nav-shuffle", "随机打乱", "nav", "只换「随机打乱」"),
+BtnImgTarget("nav-next", "下一个", "nav", "只换「下一个」"),
+BtnImgTarget("nav-reset", "本组重置", "nav", "只换「本组重置」")
+)
+
+data class BtnImgFitMode(val id: String, val name: String, val desc: String)
+
+fun btnImgFitModes(): List<BtnImgFitMode> = listOf(
+BtnImgFitMode("cover", "铺满裁剪", "保持比例铺满按钮，超出部分裁掉（推荐）"),
+BtnImgFitMode("contain", "完整显示", "整张图完整显示，可能留边透出底色"),
+BtnImgFitMode("stretch", "拉伸填满", "拉满整个按钮，比例可能变形"),
+BtnImgFitMode("tile", "平铺", "小图一张张重复排满按钮")
+)
+
+data class BtnImgSettings(val fit: String = "cover", val hideText: Boolean = false)
+
+fun btnImgNormalize(s: BtnImgSettings): BtnImgSettings = BtnImgSettings(
+fit = if (btnImgFitModes().any { it.id == s.fit }) s.fit else "cover",
+hideText = s.hideText
+)
+
+/* Priority: own image > nav group image > "all" image (mirror web btnImgInheritedFrom). */
+fun btnImgInheritedFrom(target: String, available: Set<String>): String {
+if (target in available) return target
+if (target.startsWith("nav-") && "nav" in available) return "nav"
+if (target != "all" && "all" in available) return "all"
+return ""
+}
+
+data class BtnImgRec(val w: Int, val h: Int, val minW: Int, val minH: Int)
+
+fun btnImgRecommend(w: Int, h: Int): BtnImgRec {
+fun r10(n: Int): Int = max(10, ((n + 9) / 10) * 10)
+return BtnImgRec(r10(w * 3), r10(h * 3), r10(w * 2), r10(h * 2))
+}
+
+/* Scale image dims down to the max edge (900px), never upscale. */
+fun btnImgScaleTo(w: Int, h: Int, maxEdge: Int = 900): Pair<Int, Int> {
+if (w <= 0 || h <= 0) return 1 to 1
+val m = max(w, h)
+if (m <= maxEdge) return w to h
+val sc = maxEdge.toDouble() / m
+return max(1, Math.round(w * sc).toInt()) to max(1, Math.round(h * sc).toInt())
+}
+
+const val BTN_AUDIO_MAX_BYTES: Long = 5L * 1024 * 1024
+const val BTN_IMG_MAX_BYTES: Long = 8L * 1024 * 1024
+const val BTN_IMG_MAX_EDGE: Int = 900
+const val BTN_SOUND_MAX_PLAY_MS: Long = 3000
+
+fun btnAudioExts(): List<String> = listOf("mp3", "wav", "ogg", "m4a", "aac", "flac")
+fun btnImageExts(): List<String> = listOf("png", "jpg", "jpeg", "webp", "gif", "bmp")
+
+fun fileExtOf(name: String): String {
+val i = name.lastIndexOf('.')
+return if (i >= 0 && i < name.length - 1) name.substring(i + 1).lowercase() else ""
+}
+
+/* Audio accepted by extension, or by an audio mime type (mirror web). */
+fun btnAudioExtOk(name: String, mime: String?): Boolean =
+fileExtOf(name) in btnAudioExts() || (mime != null && mime.startsWith("audio/"))
+
+fun btnImageExtOk(name: String): Boolean = fileExtOf(name) in btnImageExts()
+
+fun btnAudioFormatText(): String =
+"支持的音频格式：MP3、WAV、OGG、M4A、AAC、FLAC（推荐 MP3 或 WAV）。文件大小不超过 5MB，建议用 0.1–1 秒的短音效；超过 3 秒的部分会自动停。选了不支持的格式会提示你，不会保存。"
+
+fun btnImageFormatText(): String =
+"支持的图片格式：PNG、JPG、JPEG、WEBP、GIF、BMP。文件大小不超过 8MB，上传后会自动压到最长边 900px 保存。想要透明底图（透出按钮底色）请用 PNG；GIF 只取第一帧；SVG、HEIC 不支持，请先转成 PNG 或 JPG。选了不支持的格式会提示你，不会保存。"
+
+data class BtnSizeRow(val name: String, val sizeKey: String, val wPx: Int, val hPx: Int)
+
+/* Measured button sizes for the current screen/layout, in display px.
+   dp sizes follow the real button layout (rows, gaps, card padding from the
+   LayoutSpec); px = dp x density, like the web probe measurements. */
+fun btnSizeGuide(spec: LayoutSpec, contentWidthDp: Int, density: Float): List<BtnSizeRow> {
+val cw = max(200, contentWidthDp)
+fun px(dp: Int): Int = max(1, Math.round(dp * density))
+fun row(name: String, key: String, wDp: Int, hDp: Int) = BtnSizeRow(name, key, px(wDp), px(hDp))
+val halfW = (cw - spec.gapDp) / 2
+val actW = (cw - (spec.actionColumns - 1) * spec.gapDp) / spec.actionColumns
+val ctrlW = (cw - 2 * spec.cardPadHDp - 3 * 8) / 4
+val navW = (cw - 2 * spec.gapDp) / 3
+return listOf(
+row("板块大按钮", "sect", halfW, spec.btnMinHeightDp),
+row("分类按钮", "cat", halfW, spec.btnMinHeightDp),
+row("功能入口", "act", actW, spec.btnMinHeightDp),
+row("卡片小按钮", "ctrl", ctrlW, spec.btnMinHeightSmDp),
+row("学习页六按钮（每个）", "nav", navW, spec.btnMinHeightDp + 6),
+row("筛选小标签", "chip", 76, 46),
+row("大操作按钮", "bigbtn", halfW, spec.btnMinHeightSmDp)
+)
+}
+
+fun btnSizeForKey(rows: List<BtnSizeRow>, sizeKey: String): BtnSizeRow? = rows.firstOrNull { it.sizeKey == sizeKey }
+
+/* ---- button gradient (mirror web grad*) ----
+   Priority: custom image > gradient > solid color. Default: blue-purple
+   linear left-to-right on all buttons. */
+data class GradDirection(val id: String, val name: String, val arrow: String, val desc: String, val deg: Int, val radialX: Float, val radialY: Float, val conicDeg: Float)
+data class GradForm(val id: String, val name: String, val desc: String)
+data class GradScope(val id: String, val name: String)
+data class GradPreset(val id: String, val name: String, val colors: List<String>)
+
+fun gradDirections(): List<GradDirection> = listOf(
+GradDirection("tb", "上 → 下", "↓", "从上往下过渡", 180, 0.5f, 0f, 0f),
+GradDirection("lr", "左 → 右", "→", "从左往右过渡", 90, 0f, 0.5f, 90f),
+GradDirection("diag1", "左上 → 右下", "↘", "左上角到右下角", 135, 0f, 0f, 45f),
+GradDirection("diag2", "右上 → 左下", "↙", "右上角到左下角", 225, 1f, 0f, 315f)
+)
+
+fun gradForms(): List<GradForm> = listOf(
+GradForm("linear", "线性", "沿方向平滑过渡"),
+GradForm("radial", "径向", "从一点向外扩散"),
+GradForm("conic", "锥形", "绕中心旋转过渡"),
+GradForm("repeating", "重复线性", "条纹循环重复")
+)
+
+fun gradScopes(): List<GradScope> = listOf(
+GradScope("all", "全部按钮"),
+GradScope("sect", "板块大按钮"),
+GradScope("cat", "分类按钮"),
+GradScope("act", "功能入口"),
+GradScope("ctrl", "卡片小按钮"),
+GradScope("nav", "学习页六按钮")
+)
+
+fun gradPresets(): List<GradPreset> = listOf(
+GradPreset("bluepurple", "蓝紫", listOf("#3a5bd9", "#7a5fd0")),
+GradPreset("orangered", "橙红", listOf("#ff9a3d", "#ff4d4d")),
+GradPreset("tealgreen", "青绿", listOf("#0fb5a8", "#35c759")),
+GradPreset("pinkpurple", "粉紫", listOf("#ff7eb6", "#9b5de5")),
+GradPreset("blackgold", "黑金", listOf("#1c1c22", "#c9a227")),
+GradPreset("rainbow", "彩虹", listOf("#ff4d4d", "#ff9a3d", "#ffd54d", "#35c759", "#3a5bd9"))
+)
+
+data class GradSettings(
+val enabled: Boolean = true,
+val colors: List<String> = listOf("#3a5bd9", "#7a5fd0"),
+val direction: String = "lr",
+val form: String = "linear",
+val scope: String = "all"
+)
+
+fun gradHexOk(c: String): Boolean = Regex("^#[0-9a-fA-F]{6}$").matches(c)
+
+fun gradNormalize(s: GradSettings): GradSettings {
+var colors = s.colors.filter { gradHexOk(it) }.map { it.lowercase() }
+if (colors.size < 2) colors = listOf("#3a5bd9", "#7a5fd0")
+return GradSettings(
+enabled = s.enabled,
+colors = colors.take(5),
+direction = if (gradDirections().any { it.id == s.direction }) s.direction else "lr",
+form = if (gradForms().any { it.id == s.form }) s.form else "linear",
+scope = if (gradScopes().any { it.id == s.scope }) s.scope else "all"
+)
+}
+
+/* v2.32 颜色恢复默认：按钮/背景渐变面板一键回出厂蓝紫线性左→右 */
+fun gradDefaults(): GradSettings = GradSettings()
+fun gradDefaultColorAt(index: Int): String =
+listOf("#3a5bd9", "#7a5fd0", "#ffd54d", "#35c759", "#ff7eb6")[index.coerceIn(0, 4)]
+
+fun gradArgb(hex: String): Long {
+val h = hex.removePrefix("#")
+return 0xFF000000L or h.toLong(16)
+}
+
+/* Average luminance 0..1 of the gradient colors (mirror web gradTextStyle). */
+fun gradLuminance(s: GradSettings): Double {
+val g = gradNormalize(s)
+var lum = 0.0
+for (c in g.colors) {
+val r = c.substring(1, 3).toInt(16); val gr = c.substring(3, 5).toInt(16); val b = c.substring(5, 7).toInt(16)
+lum += (0.299 * r + 0.587 * gr + 0.114 * b) / 255.0
+}
+return lum / g.colors.size
+}
+
+/* Light gradients get dark text with a light shadow; dark ones white text. */
+fun gradTextOnLight(s: GradSettings): Boolean = gradLuminance(s) > 0.62
+
+fun gradStatusText(s: GradSettings): String {
+val g = gradNormalize(s)
+val f = gradForms().first { it.id == g.form }
+val d = gradDirections().first { it.id == g.direction }
+val sc = gradScopes().first { it.id == g.scope }
+return (if (g.enabled) "渐变已开启" else "渐变未开启（下面是预览，点开关启用）") + "：" + sc.name + " · " + f.name + " · " + d.name + " · " + g.colors.size + " 色。优先级：自定义图片 ＞ 渐变 ＞ 纯色，关掉渐变就恢复原来的按钮颜色。设置保存在本机。"
+}
+
+/* Whether the gradient applies to a button group ("sect"/"cat"/"act"/"ctrl"/
+   "nav"/"all" for plain buttons). Scope "all" covers every group. */
+fun gradAppliesTo(s: GradSettings, group: String): Boolean {
+val g = gradNormalize(s)
+if (!g.enabled) return false
+return g.scope == "all" || g.scope == group
+}
+
+/* Color stops for Compose brushes. Linear/radial: evenly spaced 0..1.
+   Conic: first color repeated at the end so the sweep wraps (mirror web).
+   Repeating: one 30dp stripe per color, tiled (mirror web 30px stops). */
+fun gradStops(s: GradSettings): List<Pair<Float, String>> {
+val g = gradNormalize(s)
+return when (g.form) {
+"conic" -> {
+val cs = g.colors + g.colors[0]
+cs.mapIndexed { i, c -> (i.toFloat() / (cs.size - 1)) to c }
+}
+"repeating" -> g.colors.mapIndexed { i, c -> (i * 30f) to c } + ((g.colors.size * 30f) to g.colors[0])
+else -> g.colors.mapIndexed { i, c -> (if (g.colors.size == 1) 0f else i.toFloat() / (g.colors.size - 1)) to c }
+}
+}
+
+/* Suggested next color when adding one (mirror web gradAdd suggestions). */
+fun gradAddSuggestion(current: List<String>): String {
+val sug = listOf("#ffd54d", "#35c759", "#ff7eb6", "#0fb5a8", "#ff9a3d")
+return sug.firstOrNull { it !in current } ?: "#ffffff"
+}
+
+/* ================= 古典文学译文注解 (mirror web GUDIAN_YZ) ================= */
+/* Entry: [译文, 注解, "概要"?] indexed by collection + poem index. */
+data class YzEntry(val y: String, val z: String = "", val gai: Boolean = false)
+
+fun yzEntryOf(yz: Map<String, Map<Int, YzEntry>>, coll: String, idx: Int): YzEntry? {
+val e = yz[coll]?.get(idx) ?: return null
+return if (e.y.isEmpty()) null else e
+}
+
+fun yzCoverageOf(yz: Map<String, Map<Int, YzEntry>>, coll: String, total: Int): Pair<Int, Int> {
+val m = yz[coll] ?: emptyMap()
+return m.values.count { it.y.isNotEmpty() } to total
+}
+
+fun yzCoverageText(coll: String, total: Int, yz: Map<String, Map<Int, YzEntry>>): String {
+val (n, t) = yzCoverageOf(yz, coll, total)
+return "本集 $n/$t ${COLL_UNITS[coll] ?: "篇"}有译文注解"
+}
+
+fun yzTransLines(yz: YzEntry?): List<String>? =
+yz?.y?.split(Regex("\\n+"))?.map { it.trim() }?.filter { it.isNotEmpty() }
+
+/* 生僻字词注解：原文中非常用字（常用3500之外）查汉字词库注音释义 (mirror web rareCharNotes) */
+fun rareCharNotes(text: String, chars: List<Word>, commonSet: Set<String>, cap: Int = 40): List<String> {
+val charMap = HashMap<String, Word>()
+for (a in chars) if (!charMap.containsKey(a.w)) charMap[a.w] = a
+val seen = HashSet<String>()
+val out = mutableListOf<String>()
+for (ch in text) {
+if (out.size >= cap) break
+val s = ch.toString()
+if (s in seen || s in commonSet) continue
+seen.add(s)
+val a = charMap[s] ?: continue
+val mean = a.m.replace(Regex("[,，;；。].*$"), "").take(36)
+out.add(s + "（" + a.p + "）" + if (mean.isNotEmpty()) "：" + mean else "")
+}
+return out
+}
+
+fun commonCharSet(zh: ZhData): Set<String> {
+val lv = zh.charLevels.getOrNull(2)
+return lv?.idx?.mapNotNull { zh.chars.getOrNull(it)?.w }?.toSet() ?: emptySet()
+}
+
+fun yzNoteLines(p: Poem, yz: YzEntry?, chars: List<Word>, commonSet: Set<String>): List<String> {
+val out = mutableListOf<String>()
+if (yz != null && yz.z.isNotEmpty()) out.addAll(yz.z.split(Regex("\\n+")).map { it.trim() }.filter { it.isNotEmpty() })
+if (p.notes.isNotEmpty()) out.add("异文：" + p.notes)
+val rare = rareCharNotes(p.lines.joinToString(""), chars, commonSet, if (p.long) 60 else 40)
+if (rare.isNotEmpty()) out.add("生僻字：" + rare.joinToString("；"))
+return out
+}
+
+/* Lines read aloud for the current tab (mirror web curReadLines). */
+fun yzTabLines(p: Poem, yz: YzEntry?, tab: String, chars: List<Word>, commonSet: Set<String>): List<String> = when (tab) {
+"trans" -> yzTransLines(yz)?.takeIf { it.isNotEmpty() } ?: listOf("本篇暂无译文，先读原文吧。")
+"note" -> {
+val n = yzNoteLines(p, yz, chars, commonSet)
+if (n.isNotEmpty()) n.map { it.replace(Regex("（[^）]*）"), "") } else listOf("本篇暂无注解。")
+}
+else -> p.lines
+}
+
+fun yzTabLabel(tab: String, yz: YzEntry?): String = when (tab) {
+"trans" -> if (yz?.gai == true) "译文概要" else "译文"
+"note" -> "注解"
+else -> "原文"
+}
+
+fun yzSpeakLabel(tab: String): String = when (tab) {
+"trans" -> "🔊 朗读译文"
+"note" -> "🔊 朗读注解"
+else -> "▶ 朗读全文"
+}
+
+/* ================= 音标练习 (mirror web IPA_DATA) ================= */
+data class IpaItem(val sym: String, val ex: String, val tip: String, val kind: String)
+
+val IPA_DATA: List<IpaItem> = listOf(
+IpaItem("iː", "see", "衣长音：嘴角向两边拉开，舌尖抵下齿，声音拉长", "v"),
+IpaItem("ɪ", "sit", "衣短音：嘴微张，短促放松", "v"),
+IpaItem("e", "bed", "哎：嘴半开，舌尖抵下齿", "v"),
+IpaItem("æ", "cat", "哎-啊之间：嘴张大，舌尖抵下齿", "v"),
+IpaItem("ɑː", "car", "啊长音：嘴张大，舌身后缩，声音拉长", "v"),
+IpaItem("ɒ", "hot", "哦短音：嘴张圆，短促", "v"),
+IpaItem("ɔː", "door", "哦长音：嘴唇收圆突出，声音拉长", "v"),
+IpaItem("ʊ", "book", "乌短音：嘴唇微圆，短促放松", "v"),
+IpaItem("uː", "food", "乌长音：嘴唇收小圆突出，声音拉长", "v"),
+IpaItem("ʌ", "cup", "啊短音：嘴半开，短促有力", "v"),
+IpaItem("ɜː", "bird", "呃长音：嘴半开，舌身平放，声音拉长", "v"),
+IpaItem("ə", "about", "轻声呃：最弱最短，口型自然", "v"),
+IpaItem("eɪ", "day", "双元音：从 e 滑向 ɪ，口型由半开到微合", "v"),
+IpaItem("aɪ", "my", "双元音：从 a 滑向 ɪ", "v"),
+IpaItem("ɔɪ", "boy", "双元音：从 ɔ 滑向 ɪ，嘴唇由圆到扁", "v"),
+IpaItem("aʊ", "now", "双元音：从 a 滑向 ʊ", "v"),
+IpaItem("əʊ", "go", "双元音：从 ə 滑向 ʊ，嘴唇收圆", "v"),
+IpaItem("ɪə", "here", "双元音：从 ɪ 滑向 ə", "v"),
+IpaItem("eə", "hair", "双元音：从 e 滑向 ə", "v"),
+IpaItem("ʊə", "tour", "双元音：从 ʊ 滑向 ə", "v"),
+IpaItem("p", "pen", "清辅音：双唇紧闭，气流冲出，不震动声带", "c"),
+IpaItem("b", "bed", "浊辅音：双唇紧闭，声带震动", "c"),
+IpaItem("t", "tea", "清辅音：舌尖抵上齿龈，气流冲出", "c"),
+IpaItem("d", "dog", "浊辅音：舌尖抵上齿龈，声带震动", "c"),
+IpaItem("k", "cat", "清辅音：舌根抵软腭，气流冲出", "c"),
+IpaItem("ɡ", "go", "浊辅音：舌根抵软腭，声带震动", "c"),
+IpaItem("f", "fish", "清辅音：上齿轻咬下唇，气流摩擦", "c"),
+IpaItem("v", "very", "浊辅音：上齿轻咬下唇，声带震动", "c"),
+IpaItem("θ", "think", "清辅音：舌尖轻触上齿，气流摩擦", "c"),
+IpaItem("ð", "this", "浊辅音：舌尖轻触上齿，声带震动", "c"),
+IpaItem("s", "see", "清辅音：舌尖近齿龈，气流摩擦成丝丝声", "c"),
+IpaItem("z", "zoo", "浊辅音：同 s 但声带震动", "c"),
+IpaItem("ʃ", "she", "清辅音：嘴唇突出，舌身抬起摩擦", "c"),
+IpaItem("ʒ", "pleasure", "浊辅音：同 ʃ 但声带震动", "c"),
+IpaItem("tʃ", "chair", "清辅音：先 t 后 ʃ，连贯发出", "c"),
+IpaItem("dʒ", "job", "浊辅音：先 d 后 ʒ，声带震动", "c"),
+IpaItem("m", "man", "鼻音：双唇紧闭，气流从鼻出", "c"),
+IpaItem("n", "no", "鼻音：舌尖抵齿龈，气流从鼻出", "c"),
+IpaItem("ŋ", "sing", "鼻音：舌根抵软腭，气流从鼻出", "c"),
+IpaItem("l", "leg", "舌尖抵齿龈，气流从舌两侧出", "c"),
+IpaItem("r", "red", "舌尖卷起不触上腭，嘴唇微圆", "c"),
+IpaItem("j", "yes", "舌身抬向硬腭，快速滑向元音", "c"),
+IpaItem("w", "we", "双唇收小圆，快速滑向元音", "c"),
+IpaItem("h", "hat", "气流从喉部摩擦而出，轻送气", "c"),
+IpaItem("tr", "tree", "先 t 后 r，连贯发出", "c"),
+IpaItem("dr", "dream", "先 d 后 r，声带震动", "c"),
+IpaItem("ts", "cats", "先 t 后 s，连贯发出", "c"),
+IpaItem("dz", "beds", "先 d 后 z，声带震动", "c")
+)
+
+data class IpaProgress(val done: Set<String> = emptySet(), val right: Int = 0, val total: Int = 0)
+
+fun ipaProgressText(p: IpaProgress): String =
+"已学 ${p.done.size} / 48 个音标 · 练习答对 ${p.right} / ${p.total} 题"
+
+fun ipaMarkDone(p: IpaProgress, sym: String): IpaProgress = p.copy(done = p.done + sym)
+
+fun ipaApplyAnswer(p: IpaProgress, d: IpaItem, pickedSym: String): Pair<IpaProgress, Boolean> {
+val ok = pickedSym == d.sym
+return p.copy(
+done = if (ok) p.done + d.sym else p.done,
+right = p.right + if (ok) 1 else 0,
+total = p.total + 1
+) to ok
+}
+
+fun ipaQuizQuestion(mode: Int, d: IpaItem): String = when (mode) {
+1 -> "🎧 听发音，选出听到的音标（示例词的音标）"
+2 -> "👀 音标 /${d.sym}/ 出现在哪个单词里？"
+else -> "🔡 单词 ${d.ex} 含有哪个音标？"
+}
+
+fun ipaQuizOptions(d: IpaItem, count: Int = 4, rand: Random = Random.Default): List<IpaItem> {
+val n = count.coerceIn(2, IPA_DATA.size)
+val others = IPA_DATA.filter { it.sym != d.sym }.shuffled(rand).take(n - 1)
+return (others + d).shuffled(rand)
+}
+
+fun ipaOptionLabel(mode: Int, o: IpaItem): String = if (mode == 2) o.ex else "/${o.sym}/"
+
+fun ipaFeedback(d: IpaItem, ok: Boolean): String =
+if (ok) "✅ 答对了！/${d.sym}/ 如 ${d.ex}。${d.tip}"
+else "❌ 不对，正确答案是 /${d.sym}/（${d.ex}）。${d.tip}"
+
+/* ================= 电子书音标标注 (mirror web annotatePara) ================= */
+data class AnnotSeg(val text: String, val word: String = "", val phon: String = "")
+
+private val ANNOT_WORD_RE = Regex("([A-Za-z][A-Za-z'-]*)(\\s*/[^\\s/]{1,30}/)?")
+
+/* Split a paragraph into plain / word segments. When enabled, each English
+   word gets its phonetic as small text after it, unless the source already
+   carries a /.../ phonetic right after the word (kept as-is, not duplicated). */
+fun annotateParaSegments(para: String, enabled: Boolean, phoneticOf: (String) -> String?): List<AnnotSeg> {
+val out = mutableListOf<AnnotSeg>()
+var pos = 0
+for (m in ANNOT_WORD_RE.findAll(para)) {
+if (m.range.first > pos) out.add(AnnotSeg(para.substring(pos, m.range.first)))
+val word = m.groupValues[1]
+val existing = m.groupValues[2]
+val phon = if (enabled && existing.isEmpty()) phoneticOf(word)?.takeIf { it.isNotEmpty() } ?: "" else ""
+out.add(AnnotSeg(word, word, phon))
+if (existing.isNotEmpty()) out.add(AnnotSeg(existing))
+pos = m.range.last + 1
+}
+if (pos < para.length) out.add(AnnotSeg(para.substring(pos)))
+if (out.isEmpty()) out.add(AnnotSeg(para))
+return out
+}
+
+fun readerIpaToggleText(on: Boolean): String = "音标标注：" + if (on) "开" else "关"
+
+fun readerIpaToast(on: Boolean): String =
+if (on) "已开启音标标注：英文单词后小字显示音标，原文已带音标的不重复标注。"
+else "已关闭音标标注。"
+
+/* ================= 拍照翻译 OCR (mirror web ocr*) ================= */
+fun ocrIsChinese(t: String): Boolean {
+val zh = t.count { it.code in 0x4E00..0x9FFF }
+val en = t.count { it in 'A'..'Z' || it in 'a'..'z' }
+return zh > en
+}
+
+fun ocrToZh(t: String): Boolean = !ocrIsChinese(t)
+
+fun ocrDirectionLabel(toZh: Boolean): String = if (toZh) "英文 → 中文" else "中文 → 英文"
+
+fun ocrWords(text: String, limit: Int = 60): List<String> =
+Regex("[A-Za-z][A-Za-z'-]*").findAll(text).map { it.value.lowercase() }.distinct().take(limit).toList()
+
+fun myMemoryUrl(text: String, toZh: Boolean): String {
+val q = java.net.URLEncoder.encode(text.take(450), "UTF-8")
+return "https://api.mymemory.translated.net/get?q=" + q + "&langpair=" + if (toZh) "en|zh-CN" else "zh-CN|en"
+}
+
+fun ocrOnlineResultText(translated: String, srcLen: Int): String =
+translated + (if (srcLen > 450) "\n（原文较长，在线翻译了前 450 字）" else "") + "\n\n—— 在线翻译（MyMemory 免费接口）"
+
+fun ocrOfflineGloss(text: String, lookup: (String) -> Pair<String, String>?): String {
+val words = ocrWords(text, 80)
+val lines = words.map { w ->
+val lk = lookup(w)
+if (lk != null) w + " " + lk.first + " " + lk.second else w + "（词库暂无）"
+}
+return "（离线兜底：内置词典逐词释义）\n" + lines.joinToString("\n")
+}
+
+fun ocrOfflineZhEnText(): String = "（离线时中文→英文整句翻译不可用，请联网后重试；英文原文可逐词查义）"
+
+/* Merge the Chinese-script and Latin-script recognizer outputs: prefer the
+   result that carries CJK characters when either has them, else the longer. */
+fun mergeOcrResults(zhText: String, latinText: String): String {
+val zh = zhText.trim(); val en = latinText.trim()
+if (zh.isEmpty()) return en
+if (en.isEmpty()) return zh
+val zhCjk = zh.count { it.code in 0x4E00..0x9FFF }
+val enCjk = en.count { it.code in 0x4E00..0x9FFF }
+if (zhCjk > 0 && enCjk == 0) return zh
+if (enCjk > 0 && zhCjk == 0) return en
+return if (zh.length >= en.length) zh else en
+}
+
+fun ocrNoteTitle(now: String): String = "拍照翻译 $now"
+fun ocrBookTitle(date: String): String = "拍照翻译材料 $date"
+
+/* ================= 右击/三击查词 (triple-tap / right-click lookup) ================= */
+const val TRIPLE_TAP_LABEL = "彩蛋功能"
+const val TRIPLE_TAP_HINT = "点击彩蛋功能，如未发现彩蛋，联系作者。"
+const val TRIPLE_TAP_WINDOW_MS = 550L
+const val TRIPLE_TAP_MAX_DIST_PX = 180f
+const val TRIPLE_TAP_SUPPRESS_MS = 900L
+
+data class TapMark(val t: Long, val x: Float, val y: Float)
+
+/* Feed one completed tap; returns (remaining taps, fired). Fires on the 3rd
+   tap inside the time window and close to the first tap of the sequence. */
+fun tripleTapFeed(taps: List<TapMark>, t: Long, x: Float, y: Float): Pair<List<TapMark>, Boolean> {
+    val kept = taps.filter { t - it.t <= TRIPLE_TAP_WINDOW_MS }
+    if (kept.isNotEmpty()) {
+        val dx = x - kept.first().x; val dy = y - kept.first().y
+        if (dx * dx + dy * dy > TRIPLE_TAP_MAX_DIST_PX * TRIPLE_TAP_MAX_DIST_PX) {
+            return listOf(TapMark(t, x, y)) to false
+        }
+    }
+    val next = kept + TapMark(t, x, y)
+    return if (next.size >= 3) emptyList<TapMark>() to true else next to false
+}
+
+fun isCjkChar(c: Char): Boolean = c.code in 0x4E00..0x9FFF || c.code in 0x3400..0x4DBF
+
+fun cjkSegments(text: String): List<String> {
+    val out = mutableListOf<String>(); val sb = StringBuilder()
+    for (c in text) {
+        if (isCjkChar(c)) sb.append(c) else if (sb.isNotEmpty()) { out.add(sb.toString()); sb.clear() }
+    }
+    if (sb.isNotEmpty()) out.add(sb.toString())
+    return out
+}
+
+data class ZhEnHit(val en: String, val phon: String, val mean: String)
+data class ZhEnIndex(val word: Map<String, ZhEnHit>, val charBest: Map<Char, ZhEnHit>)
+
+/* Reverse index: Chinese word/keyword -> English word, built from the lookup
+   dictionary's Chinese meanings. Pass 1 indexes whole meaning segments,
+   pass 2 adds 2..4-char n-grams only where absent; charBest keeps the
+   shortest-segment English hit per single character. */
+fun buildZhEnIndex(lookup: Map<String, LookupEntry>): ZhEnIndex {
+    val word = mutableMapOf<String, ZhEnHit>()
+    val charBest = mutableMapOf<Char, ZhEnHit>()
+    val charBestLen = mutableMapOf<Char, Int>()
+    for ((en, e) in lookup) {
+        if (e.m.isEmpty()) continue
+        val hit = ZhEnHit(en, e.p, e.m)
+        for (seg in cjkSegments(e.m)) {
+            if (seg.length in 2..6 && seg !in word) word[seg] = hit
+            for (c in seg) {
+                val cur = charBestLen[c]
+                if (cur == null || seg.length < cur) { charBest[c] = hit; charBestLen[c] = seg.length }
+            }
+        }
+    }
+    for ((en, e) in lookup) {
+        if (e.m.isEmpty()) continue
+        val hit = ZhEnHit(en, e.p, e.m)
+        for (seg in cjkSegments(e.m)) {
+            for (len in 4 downTo 2) {
+                if (seg.length < len) continue
+                for (i in 0..seg.length - len) {
+                    val g = seg.substring(i, i + len)
+                    if (g !in word) word[g] = hit
+                }
+            }
+        }
+    }
+    return ZhEnIndex(word, charBest)
+}
+
+/* Longest Chinese word around index: idiom first, then indexed words, else the char. */
+fun extractZhWord(text: String, index: Int, idiomSet: Set<String>, wordKeys: Set<String>): String {
+    if (index < 0 || index >= text.length || !isCjkChar(text[index])) return ""
+    for (len in 6 downTo 2) {
+        for (start in (index - len + 1)..index) {
+            if (start < 0 || start + len > text.length) continue
+            val sub = text.substring(start, start + len)
+            if (sub.all { isCjkChar(it) } && sub in idiomSet) return sub
+        }
+    }
+    for (len in 4 downTo 2) {
+        for (start in (index - len + 1)..index) {
+            if (start < 0 || start + len > text.length) continue
+            val sub = text.substring(start, start + len)
+            if (sub.all { isCjkChar(it) } && sub in wordKeys) return sub
+        }
+    }
+    return text[index].toString()
+}
+
+data class ZhEnResult(val zh: String, val pinyin: String, val en: String, val phon: String, val mean: String, val via: String)
+
+fun zhEnLookup(word: String, index: ZhEnIndex, idiomByWord: Map<String, Word>, charByChar: Map<String, Word>): ZhEnResult? {
+    if (word.isEmpty()) return null
+    val idiom = idiomByWord[word]
+    index.word[word]?.let {
+        return ZhEnResult(word, idiom?.p ?: zhPinyinOf(word, charByChar), it.en, it.phon, it.mean, if (idiom != null) "成语" else "词语")
+    }
+    if (idiom != null) {
+        for (seg in cjkSegments(idiom.m)) {
+            if (seg.length >= 2) index.word[seg]?.let { return ZhEnResult(word, idiom.p, it.en, it.phon, it.mean, "成语") }
+            for (len in 4 downTo 2) {
+                if (seg.length < len) continue
+                for (i in 0..seg.length - len) index.word[seg.substring(i, i + len)]?.let {
+                    return ZhEnResult(word, idiom.p, it.en, it.phon, it.mean, "成语")
+                }
+            }
+        }
+        return ZhEnResult(word, idiom.p, "", "", idiom.m, "成语")
+    }
+    if (word.length == 1) {
+        val ch = charByChar[word]
+        if (ch != null) {
+            for (seg in cjkSegments(ch.m)) {
+                if (seg.length >= 2) index.word[seg]?.let { return ZhEnResult(word, zhPinyinOf(word, charByChar), it.en, it.phon, it.mean, "单字") }
+            }
+        }
+        index.charBest[word[0]]?.let { return ZhEnResult(word, zhPinyinOf(word, charByChar), it.en, it.phon, it.mean, "单字") }
+        if (ch != null) return ZhEnResult(word, zhPinyinOf(word, charByChar), "", "", ch.m, "单字")
+    }
+    return null
+}
+
+/* English word around index (letters, apostrophe, hyphen), trimmed. */
+fun extractEnWord(text: String, index: Int): String {
+    if (index < 0 || index >= text.length) return ""
+    fun ok(c: Char) = c.isLetter() || c == '\'' || c == '-'
+    if (!text[index].isLetter()) return ""
+    var s = index; var e = index
+    while (s > 0 && ok(text[s - 1])) s--
+    while (e < text.length - 1 && ok(text[e + 1])) e++
+    return text.substring(s, e + 1).trim('\'', '-')
+}
+
+fun charPinyinOf(w: Word): String = w.readings.firstOrNull()?.takeIf { it.isNotEmpty() } ?: w.p
+
+/* Pinyin for a Chinese string from the character dictionary. */
+fun zhPinyinOf(text: String, charByChar: Map<String, Word>): String {
+    val parts = mutableListOf<String>()
+    for (c in text) {
+        if (isCjkChar(c)) {
+            val py = charByChar[c.toString()]?.let { charPinyinOf(it) } ?: ""
+            if (py.isNotEmpty()) parts.add(py)
+        } else if (c.isLetterOrDigit()) {
+            if (parts.isNotEmpty() && parts.last().lastOrNull()?.isLetterOrDigit() == true && !isCjkChar(parts.last()[0])) {
+                parts[parts.size - 1] = parts.last() + c
+            } else parts.add(c.toString())
+        }
+    }
+    return parts.joinToString(" ")
+}
+
+data class EnZhResult(val word: String, val lemma: String, val phon: String, val mean: String, val pinyin: String)
+
+fun enZhResult(word: String, hit: Pair<String, LookupEntry>?, charByChar: Map<String, Word>): EnZhResult? {
+    if (word.isEmpty() || hit == null) return null
+    val (lemma, e) = hit
+    return EnZhResult(word, lemma, e.p, e.m, zhPinyinOf(e.m, charByChar))
+}
+
+fun tripleTapToggleText(on: Boolean): String = (if (on) "✅" else "⬜") + " " + TRIPLE_TAP_LABEL
+
+/* ================= 教材文件夹选择 (v2.20 / web v29) =================
+   教材同步选择区改成上下级文件夹：教材 → 系列文件夹 → 年级子文件夹 →
+   上册/下册（嵌套在年级展开区内）→ 单元列表。纯逻辑在此，UI 在
+   MainActivity 的 FolderTree。路径 (si, gi, bi) 与展开深度 depth 持久化：
+   depth 0=只看系列文件夹，1=系列已展开看年级，2=年级已展开看册与单元。 */
+
+data class FolderPath(val si: Int, val gi: Int, val bi: Int, val depth: Int = 2)
+
+/* Clamp a (possibly stale) saved path into the current textbook tree. */
+fun folderNormalizePath(textbook: List<Series>, si: Int, gi: Int, bi: Int, depth: Int): FolderPath {
+    if (textbook.isEmpty()) return FolderPath(0, 0, 0, 0)
+    val s = si.coerceIn(0, textbook.size - 1)
+    val grades = textbook[s].grades
+    val g = if (grades.isEmpty()) 0 else gi.coerceIn(0, grades.size - 1)
+    val books = if (grades.isEmpty()) emptyList() else grades[g].books
+    val b = if (books.isEmpty()) 0 else bi.coerceIn(0, books.size - 1)
+    return FolderPath(s, g, b, depth.coerceIn(0, 2))
+}
+
+/* Folder subtitle counts: books / units / words contained in the folder. */
+data class FolderMeta(val books: Int, val units: Int, val words: Int)
+
+fun seriesFolderMeta(s: Series): FolderMeta {
+    var books = 0; var units = 0; var words = 0
+    for (g in s.grades) for (b in g.books) { books++; units += b.units.size; words += b.allWords.size }
+    return FolderMeta(books, units, words)
+}
+
+fun gradeFolderMeta(g: Grade): FolderMeta {
+    var units = 0; var words = 0
+    for (b in g.books) { units += b.units.size; words += b.allWords.size }
+    return FolderMeta(g.books.size, units, words)
+}
+
+fun bookFolderMeta(b: Book): FolderMeta = FolderMeta(1, b.units.size, b.allWords.size)
+
+fun folderMetaText(m: FolderMeta, withBooks: Boolean): String =
+    if (withBooks) "${m.books} 册 · ${m.units} 单元 · ${m.words} 词"
+    else "${m.units} 单元 · ${m.words} 词"
+
+/* Breadcrumb labels for the current path: 教材 / 系列 / 年级 / 册. */
+fun folderCrumbs(textbook: List<Series>, p: FolderPath): List<String> {
+    val np = folderNormalizePath(textbook, p.si, p.gi, p.bi, p.depth)
+    val s = textbook.getOrNull(np.si) ?: return listOf("教材")
+    val g = s.grades.getOrNull(np.gi) ?: return listOf("教材", s.name)
+    val b = g.books.getOrNull(np.bi) ?: return listOf("教材", s.name, g.name)
+    return listOf("教材", s.name, g.name, b.name)
+}
+
+/* Depth after tapping breadcrumb level (0=教材, 1=系列, 2=年级, 3=册):
+   returns to that level, collapsing deeper folders; selection is kept. */
+fun folderCrumbDepth(level: Int): Int = when {
+    level <= 0 -> 0
+    level == 1 -> 1
+    else -> 2
+}
+
+/* Clicking a series folder: a different series opens at grade level with the
+   first grade/book selected; the already-selected series toggles between
+   collapsed (depth 0) and fully expanded (depth 2, remembered grade/book). */
+fun folderClickSeries(p: FolderPath, i: Int): FolderPath =
+    if (i == p.si) p.copy(depth = if (p.depth == 0) 2 else 0)
+    else FolderPath(i, 0, 0, 1)
+
+/* Clicking a grade folder: a different grade opens its books with the first
+   book selected; the already-selected grade toggles books open/closed. */
+fun folderClickGrade(p: FolderPath, i: Int): FolderPath =
+    if (i == p.gi) p.copy(depth = if (p.depth >= 2) 1 else 2)
+    else FolderPath(p.si, i, 0, 2)
+
+fun folderClickBook(p: FolderPath, i: Int): FolderPath = FolderPath(p.si, p.gi, i, 2)
+
+/* Animation mode: "full" (lid flip + stagger slide + size), "fade" (system
+   animator scale 0 / reduced motion: short fade only), "none" (toggle off:
+   instant switch). */
+fun folderAnimMode(animOn: Boolean, systemScale: Float): String = when {
+    !animOn -> "none"
+    systemScale <= 0f -> "fade"
+    else -> "full"
+}
+
+fun folderAnimDurMs(mode: String): Int = when (mode) {
+    "full" -> 280
+    "fade" -> 120
+    else -> 0
+}
+
+/* Stagger delay for the i-th child folder sliding in (full mode only). */
+fun folderStaggerMs(mode: String, index: Int): Int =
+    if (mode == "full") minOf(index * 40, 240) else 0
+
+fun folderAnimToggleText(on: Boolean): String = (if (on) "✅" else "⬜") + " 文件夹动画"
+
+/* ================= 平台原生主界面 ptbj21 (v2.29 / web v37) =================
+   主界面按平台原生习惯：安卓风=顶部应用栏+搜索框+今日卡片+分类
+   chips+功能网格+底部五格导航+悬浮「快速复习」；苹果风=大标题+
+   搜索栏+分组列表+底部四格标签栏。共同原则：最高频入口放底部
+   导航（拇指热区），顶部为约 40% 宽居中的水晶标题字，搜索/设置入口在「我的」。安卓端「自动」=
+   安卓风；设置可手动切换。zjhdym22 直接滑动页面在安卓端即原生
+   触摸滑动（verticalScroll），无需鼠标拖动逻辑。 */
+fun homeStyleResolve(pref: String): String = when (pref) {
+    "ios" -> "ios"
+    else -> "android"   /* auto / android / 未知值：安卓端自动=安卓风 */
+}
+fun homeStylePrefLabel(pref: String): String = when (pref) {
+    "android" -> "安卓风"
+    "ios" -> "苹果风"
+    else -> "自动"
+}
+/* v2.32 (Han 2026-12-17)：底部导航五格 首页、学习、游戏、战绩、我的
+   （安卓风/苹果风一致）；顶部搜索/齿轮图标移除、标题改约 40% 宽
+   居中的水晶标题字，搜索与设置移入「我的」子目录最前面（ME_ENTRIES 前两项）。 */
+fun navTabsFor(style: String): List<Pair<String, String>> =
+    listOf("home" to "首页", "learn" to "学习", "games" to "游戏", "records" to "战绩", "me" to "我的")
+/* 当前屏归属哪个底部导航 tab（高亮用）；设置在「我的」子目录下，归 me */
+fun navTabForScreen(screen: String): String = when (screen) {
+    "GAMES", "GAMEPLAY" -> "games"
+    "RECORDS" -> "records"
+    "ME", "SETTINGS", "FAV", "NOTES", "REMINDERS", "WRONG", "MG" -> "me"
+    "HOME" -> "home"
+    else -> "learn"
+}
+/* 「我的」聚合页子目录入口（v2.32）：搜索、设置排最前面（各只出现一次），其余为个人向功能 */
+val ME_ENTRIES: List<Pair<String, String>> = listOf(
+    "search" to "🔍 搜索",
+    "settings" to "⚙️ 设置",
+    "records" to "🏆 时长与战绩 · 好友PK",
+    "fav" to "⭐ 收藏",
+    "notes" to "📝 笔记",
+    "wrong" to "❌ 错题复习",
+    "reminders" to "⏰ 定时记事",
+    "mg" to "🎬 MG动画讲解",
+    "help" to "📖 帮助中心",
+    "share" to "📤 分享晓寒词典"
+)
+/* 学习/游戏进行中隐藏底部导航防误触；其余主层级常驻 */
+fun navVisibleFor(screen: String): Boolean =
+    screen !in setOf("STUDY", "GAMEPLAY", "EXERCISE", "RECITE")
+/* 今日学习卡进度：今日学习秒数 / 每日目标（默认 20 分钟），0..1 */
+fun todayGoalProgress(todaySec: Double, goalSec: Int = 1200): Float =
+    if (goalSec <= 0) 0f else (todaySec / goalSec).toFloat().coerceIn(0f, 1f)
+/* 首页功能入口（chips 过滤 + 可达清单核对共用一份定义） */
+data class HomeEntry(val id: String, val label: String, val cat: String)
+val HOME_ENTRIES: List<HomeEntry> = listOf(
+    /* v2.32：搜索、设置移入「我的」子目录（ME_ENTRIES 前两项），首页网格不再单列 */
+    HomeEntry("tb", "📖 教材同步", "en"),
+    HomeEntry("exam", "🎯 考试词库", "en"),
+    HomeEntry("scne", "🗣️ 英文场景短语", "en"),
+    HomeEntry("ipa", "🔤 音标练习", "en"),
+    HomeEntry("books", "📚 电子书", "en"),
+    HomeEntry("dicts", "📥 导入词典", "en"),
+    HomeEntry("idiom", "🏮 成语词典", "zh"),
+    HomeEntry("char", "🀄 汉字词典", "zh"),
+    HomeEntry("waiguo", "🌏 外国人常用词学习", "zh"),
+    HomeEntry("scn", "🗣️ 中文场景短语", "zh"),
+    HomeEntry("gudian", "📜 古典文学", "gudian"),
+    HomeEntry("ocr", "📷 拍照翻译", "en"),
+    HomeEntry("shot", "📸 截图翻译", "en"),
+    HomeEntry("games", "🎮 游戏", "fun"),
+    HomeEntry("fav", "⭐ 收藏", "fun"),
+    HomeEntry("notes", "📝 笔记", "fun"),
+    HomeEntry("wrong", "❌ 错题复习", "fun"),
+    HomeEntry("records", "🏆 时长与战绩", "fun"),
+    HomeEntry("reminders", "⏰ 定时记事", "fun"),
+    HomeEntry("help", "📖 帮助中心", "fun"),
+    HomeEntry("share", "📤 分享晓寒词典", "fun")
+)
+/* chips: all/en/zh/gudian；fun 类入口在全部与各分类下都保留（常用功能不藏） */
+fun homeEntriesForChip(chip: String): List<HomeEntry> =
+    if (chip == "all") HOME_ENTRIES
+    else HOME_ENTRIES.filter { it.cat == chip || it.cat == "fun" }
+fun homeChipLabel(chip: String): String = when (chip) {
+    "en" -> "英文"; "zh" -> "中文"; "gudian" -> "古典"; else -> "全部"
+}
+
+/* ================= 首页游戏子集 (v2.22 / web v31) =================
+   首页独立「时长与战绩」按钮移除；「游戏」改为父级按钮，点击展开
+   子集框（子按钮：进入游戏 / 时长与战绩·好友PK），再点收起。
+   子集目标与跳转屏一一对应：games=游戏中心，records=时长与战绩页。 */
+fun gamesSubsetToggle(expanded: Boolean): Boolean = !expanded
+
+fun gamesSubsetChildren(): List<Pair<String, String>> = listOf(
+    "🎮 进入游戏" to "games",
+    "🏆 时长与战绩 · 好友PK" to "records"
+)
+
+fun gamesParentLabel(expanded: Boolean): String =
+    if (expanded) "🎮 游戏 ▴" else "🎮 游戏 ▾"
+
+/* Breadcrumb parent/child level tags (web v30 nested breadcrumb):
+   level 0=教材（父）, 1=系列（子）, 2=年级（孙）, 3=册. */
+fun crumbLevelLabel(level: Int): String = when {
+    level <= 0 -> "父"
+    level == 1 -> "子"
+    level == 2 -> "孙"
+    else -> "册"
+}
+
+/* ================= 按钮中英文双语 (v2.26 / web v34) =================
+   全 App 按钮英文小字在上 + 中文主标题在下（图标跟中文同行）。
+   BTN_EN 以规范化中文为键：btnEnKey 去掉 emoji/符号前缀、括号后缀、
+   尾随计数与箭头符号后查表；查不到返回 null（按钮保持纯中文）。
+   答题选项与词条/篇目内容按钮不走双语（ImgButton 的 optStyle 与
+   选项渲染不查表）；顶部标题按钮（板块入口/成语·汉字词典/帮助
+   横幅）不走 BiText，保持原样。 */
+val BTN_EN: Map<String, String> = mapOf(
+    "收藏" to "Favorites", "笔记" to "Notes", "电子书" to "E-books",
+    "导入词典" to "Import Dictionary", "游戏" to "Games", "进入游戏" to "Play Games",
+    "时长与战绩 · 好友PK" to "Records & PK", "使用时长与战绩" to "Records & PK",
+    "时长与战绩" to "Records", "音标练习" to "Phonetics",
+    "拍照翻译" to "Photo Translate", "截图翻译" to "Screenshot Translate",
+    "错题" to "Mistakes", "错题复习" to "Mistakes", "设置" to "Settings",
+    "定时记事" to "Reminders", "分享晓寒词典" to "Share App",
+    "帮助中心" to "Help Center", "帮助中心 · 玩法大全" to "Help Center",
+    "英文板块" to "English", "中文板块" to "Chinese",
+    "教材同步" to "Textbook Sync", "考试词库" to "Exam Wordbank",
+    "词典模块" to "Dictionary", "古典文学" to "Classics",
+    "成语词典" to "Idiom Dictionary", "汉字词典" to "Character Dictionary",
+    "成语" to "Idioms", "汉字" to "Characters",
+    "外国人常用词学习" to "Chinese for Foreigners", "常用5000汉字" to "Common 5000",
+    "拼音学习" to "Pinyin", "汉语拼音" to "Pinyin", "声母" to "Initials", "韵母" to "Finals",
+    "声调" to "Tones", "拼读练习" to "Blending", "场景短语" to "Scenarios",
+    "拼音大闯关" to "Pinyin Challenge", "组词大作战" to "Word Building",
+    "汉字学习" to "Characters", "短语测验" to "Phrase Quiz", "汉字测验" to "Character Quiz",
+    "看字选拼音" to "Char to Pinyin", "看拼音选字" to "Pinyin to Char",
+    "看英文选字" to "English to Char", "组词选词" to "Word Groups",
+    "看英文选中文" to "English to Chinese", "看中文选英文" to "Chinese to English",
+    "听音选句" to "Listen & Choose", "补词成句" to "Fill the Blank",
+    "听音选字" to "Listen & Choose", "上一字" to "Previous", "下一字" to "Next",
+    "读组词" to "Read Words", "换一题" to "Next Question", "开始测验" to "Start Quiz",
+    "卡片学习" to "Flashcards", "卡片" to "Flashcards", "学习" to "Study", "选择题" to "Quiz",
+    "默写下句" to "Dictate Next", "拼写·默写" to "Spelling", "译文概要" to "Translation",
+    "导出含译文注解" to "With Translation",
+    "拼写" to "Spelling", "默写" to "Dictation", "选拼音" to "Pinyin Quiz",
+    "认识" to "Know", "不认识" to "Don't Know",
+    "上一个" to "Previous", "下一个" to "Next", "上一词" to "Previous", "下一词" to "Next",
+    "随机打乱" to "Shuffle", "本组重置" to "Reset",
+    "朗读" to "Read Aloud", "单词发音" to "Pronounce", "发音" to "Pronounce",
+    "听发音" to "Listen", "英文发音" to "Pronounce",
+    "例句朗读" to "Read Sentence", "读释义" to "Read Meaning",
+    "朗读原文" to "Read Original", "朗读本句" to "Read Sentence",
+    "朗读全文" to "Read All", "朗读译文" to "Read Translation", "朗读注解" to "Read Notes",
+    "看释义和例句" to "Show Meaning", "详情" to "Details", "跟读" to "Shadowing",
+    "听原音" to "Listen", "开始录音" to "Record", "我的录音" to "My Recording",
+    "识别评分" to "Score", "检查拼写" to "Check", "检查" to "Check",
+    "重点讲解" to "Lesson", "课后练习" to "Exercises",
+    "已收藏" to "Favorited", "取消收藏" to "Unfavorite",
+    "打地鼠" to "Whack-a-Mole", "雷霆战机" to "Thunder Fighter",
+    "警察抓小偷" to "Cops & Robbers", "青蛙过河" to "Frog Crossing",
+    "单词迷宫" to "Word Maze", "连连看" to "Link Match",
+    "西游取经" to "Journey to the West", "西游取经·单词行动" to "Journey to the West",
+    "音标游戏" to "Phonetic Game", "音标游戏·打地鼠" to "Phonetic Game",
+    "开始游戏" to "Start", "开始" to "Start", "开始背" to "Start",
+    "暂停" to "Pause", "继续" to "Resume", "重开" to "Restart",
+    "重新开始" to "Restart", "再来一局" to "Play Again",
+    "退出" to "Exit", "退出游戏" to "Exit", "提示" to "Hint",
+    "邀请好友PK" to "Invite PK", "接受PK邀请" to "Accept PK", "开始应战" to "Start Match",
+    "保存" to "Save", "删除" to "Delete", "删除对局" to "Delete Match",
+    "导出" to "Export", "导出 TXT" to "Export TXT", "一键导出" to "Export",
+    "分享" to "Share", "一键分享" to "Share", "分享我的战绩" to "Share Records",
+    "返回" to "Back", "返回首页" to "Home", "返回选单元" to "Back",
+    "确认" to "Confirm", "确定" to "Confirm", "取消" to "Cancel",
+    "关闭" to "Close", "收起" to "Collapse", "展开" to "Expand",
+    "搜索" to "Search", "导入" to "Import", "添加" to "Add", "新建" to "New",
+    "编辑" to "Edit", "清空" to "Clear", "清空历史" to "Clear History",
+    "复制" to "Copy", "下载" to "Download", "打开" to "Open", "完成" to "Done",
+    "下一步" to "Next", "上一步" to "Previous",
+    "播放" to "Play", "停止" to "Stop", "重播本句" to "Replay",
+    "上一篇" to "Previous", "下一篇" to "Next",
+    "阅读" to "Read", "背诵" to "Recite", "背诵练习" to "Recite", "节选背诵" to "Excerpt Recite",
+    "标记读完" to "Mark Read", "原文" to "Original", "译文" to "Translation",
+    "注解" to "Notes", "检查更新" to "Check Updates", "关于与更新" to "About & Updates",
+    "联系作者" to "Contact", "彩蛋功能" to "Easter Egg",
+    "文件夹动画" to "Folder Animation", "拍照" to "Take Photo",
+    "存入笔记" to "Save Note", "知道了" to "Got It", "稍后" to "Later",
+    "去完成" to "Go", "推迟" to "Snooze",
+    "简单" to "Easy", "普通" to "Medium", "困难" to "Hard",
+    "不限时" to "No Limit", "自动朗读" to "Auto Read", "提示常开" to "Always Hint",
+    "定时更新" to "Auto Refresh", "不更新" to "No Refresh",
+    "教材" to "Textbook", "年级" to "Grades", "册" to "Volumes",
+    "我的收藏" to "My Favorites", "我的笔记" to "My Notes", "我的词库" to "My Wordbank",
+    "我的电子书" to "My E-books", "我的文集" to "My Collection",
+    "使用时长与战绩 · 好友PK" to "Records & PK",
+    "开始学习" to "Start", "用错题学习" to "Study Mistakes",
+    "用收藏词学习" to "Study Favorites", "已学会，移除" to "Mark Learned",
+    "加入收藏" to "Favorite", "导出本集 TXT" to "Export TXT",
+    "分享本集" to "Share", "分享到微信/QQ" to "Share",
+    "换一题" to "New Question", "看原文" to "View Original",
+    "挖空填空" to "Fill Blanks", "逐句默写" to "Sentence Dictation",
+    "全文默写" to "Full Dictation", "检查默写" to "Check",
+    "听音选音标" to "Listen & Pick", "看音标选单词" to "IPA to Word",
+    "看单词选音标" to "Word to IPA", "音标标注" to "IPA Labels",
+    "导入为阅读材料" to "Import as Reading", "换个来源" to "Change Source",
+    "分享 .ics 文本" to "Share .ics", "导出 .ics" to "Export .ics",
+    "新建记事" to "New Reminder", "记事日历" to "Calendar",
+    "月视图" to "Month", "周视图" to "Week", "列表" to "List",
+    "恢复气泡位置" to "Reset Bubble", "显示备忘录气泡" to "Show Memo Bubble",
+    "新建一页" to "New Page", "存为笔记" to "Save as Note",
+    "框选" to "Rectangle", "铅笔圈选" to "Lasso", "系统截屏" to "Screenshot",
+    "识别" to "Recognize", "翻译" to "Translate", "交换方向" to "Swap",
+    "备份数据" to "Backup", "恢复数据" to "Restore", "导出备份" to "Export Backup",
+    "导入备份" to "Import Backup", "立即检查" to "Check Now",
+    "下载更新" to "Download", "安装更新" to "Install", "忽略此版本" to "Ignore",
+    "开发者文档" to "Developer Doc", "导出文档" to "Export Doc",
+    "系统分享" to "System Share", "复制文本" to "Copy Text", "导出文件" to "Export File",
+    "全部" to "All", "移动" to "Move",
+    "快速上手" to "Quick Start", "英文学习全攻略" to "English Guide",
+    "音标专项" to "IPA Special", "中文词典：成语与汉字" to "Chinese Dictionary",
+    "八个游戏逐个详解" to "8 Games Guide", "开发你的新玩法" to "Play Recipes",
+    "拍照翻译与 OCR" to "Photo Translate & OCR", "个性化装扮" to "Personalize",
+    "导出与分享" to "Export & Share", "截图翻译与浮动备忘录" to "Screenshot & Memo",
+    "使用时长、战绩与好友PK" to "Time, Records & PK",
+    "定时记事 · 日历闹钟" to "Reminders & Calendar",
+    "彩蛋线索" to "Easter Egg Clues", "常见问题与排障" to "FAQ & Fixes"
+)
+
+/* Normalize a button label to its bilingual-map key: drop parenthetical
+   suffixes, leading emoji/symbols, trailing counts and arrow marks. */
+fun btnEnKey(raw: String): String {
+    var s = raw.trim()
+    s = s.replace(Regex("（[^）]*）"), "").replace(Regex("\\([^)]*\\)"), "")
+    s = s.dropWhile { !(it in '一'..'鿿' || it.isLetter()) }
+    s = s.trim().trimEnd('▾', '▴', '▶', '✓', '→', '➡', '⬅', '↺', '·', ' ', '（', '(')
+    s = s.trimEnd { it.isDigit() || it == ' ' }
+    s = s.trim().trimEnd('▾', '▴', '▶', '✓', '→', '➡', '⬅', '↺', ' ')
+    return s.trim()
+}
+
+fun btnEn(raw: String): String? = BTN_EN[btnEnKey(raw)] ?: folderNameEn(btnEnKey(raw))
+
+/* Textbook path English (v32): breadcrumb level tags and labels. */
+fun crumbLevelEn(level: Int): String = when {
+    level <= 0 -> "Parent"
+    level == 1 -> "Child"
+    level == 2 -> "Grandchild"
+    else -> "Volume"
+}
+
+fun seriesEn(name: String): String = when (name) {
+    "小学 · 一年级起点" -> "Primary · Grade-1 Start"
+    "小学 · 三年级起点" -> "Primary · Grade-3 Start"
+    "初中" -> "Junior High"
+    "高中" -> "Senior High"
+    else -> name
+}
+
+fun gradeEn(name: String): String = when (name) {
+    "一年级" -> "Grade 1"; "二年级" -> "Grade 2"; "三年级" -> "Grade 3"
+    "四年级" -> "Grade 4"; "五年级" -> "Grade 5"; "六年级" -> "Grade 6"
+    "七年级" -> "Grade 7"; "八年级" -> "Grade 8"; "九年级" -> "Grade 9"
+    "高一" -> "Grade 10"; "高二" -> "Grade 11"; "高三" -> "Grade 12"
+    else -> name
+}
+
+fun bookEn(name: String): String = when {
+    name == "上册" -> "Volume 1"
+    name == "下册" -> "Volume 2"
+    name == "全册" -> "Whole Volume"
+    name.contains("第一册") -> "Book 1"
+    name.contains("第二册") -> "Book 2"
+    name.contains("第三册") -> "Book 3"
+    name.contains("第四册") -> "Book 4"
+    else -> name
+}
+
+/* Breadcrumb English line: "Parent · Textbook" / "Child · Primary · Grade-1
+   Start" / "Grandchild · Grade 3" / "Volume · Volume 1". */
+fun crumbEn(level: Int, label: String): String = when (level) {
+    0 -> "Parent · Textbook"
+    1 -> "Child · " + seriesEn(label)
+    2 -> "Grandchild · " + gradeEn(label)
+    else -> "Volume · " + bookEn(label)
+}
+
+/* Folder-card title English for series/grade/book names (null = no subtitle). */
+fun folderNameEn(name: String): String? = when {
+    name.startsWith("小学") || name == "初中" || name == "高中" -> seriesEn(name)
+    name.endsWith("年级") || name == "高一" || name == "高二" || name == "高三" -> gradeEn(name)
+    name.contains("册") -> bookEn(name)
+    else -> null
+}
+
+/* ================= 系列顺序与旧下标迁移 (v2.21 / web v30) =================
+   系列显示顺序：小学·一年级起点 → 小学·三年级起点 → 初中 → 高中。
+   只调整顺序，词与单元 id 不变，学习进度/收藏/错题不受影响。
+   旧版顺序下标：0=三年级起点、1=一年级起点、2=初中、3=高中；
+   旧路径记忆与旧 PK 邀请的 si 需一次性迁移（0↔1 对调），
+   新数据按系列名存储/携带，不再串位。 */
+
+val SERIES_ORDER: List<String> = listOf("小学 · 一年级起点", "小学 · 三年级起点", "初中", "高中")
+
+fun seriesOrderIndex(name: String): Int {
+    val i = SERIES_ORDER.indexOf(name)
+    return if (i < 0) 99 else i
+}
+
+fun orderTextbook(textbook: List<Series>): List<Series> =
+    textbook.sortedBy { seriesOrderIndex(it.name) }
+
+/* Legacy (pre-v30) series index -> new-order index: only 0/1 swap. */
+fun migrateLegacySeriesIndex(oldSi: Int): Int =
+    if (oldSi == 0 || oldSi == 1) 1 - oldSi else oldSi
+
+/* Resolve a saved series reference to a new-order index.
+   A stored series name always wins; a legacy index (>= 0, no name)
+   is migrated once; -1 means "nothing saved" (fresh install -> 0). */
+fun resolveSeriesIndex(textbook: List<Series>, savedName: String?, legacySi: Int): Int {
+    if (!savedName.isNullOrEmpty()) {
+        val i = textbook.indexOfFirst { it.name == savedName }
+        if (i >= 0) return i
+    }
+    if (legacySi < 0) return 0
+    return migrateLegacySeriesIndex(legacySi).coerceIn(0, maxOf(0, textbook.size - 1))
+}
+
+/* PK invite source resolution: new invites carry the series name;
+   old invites only carry the legacy si, migrated the same way. */
+fun pkSeriesIndex(textbook: List<Series>, seriesName: String?, si: Int): Int =
+    resolveSeriesIndex(textbook, seriesName, si)
+
+/* ================= 开发者文档隐藏手势 (v2.21 / web v30) =================
+   「联系作者」按钮：鼠标右键三击 / 触控双指三击打开开发者文档。
+   纯计数逻辑在此（防误触：单次右键、单指点按都不计数；
+   计数窗口超时自动清零），手势识别在 DevShare.kt。 */
+
+data class GestureStep(val count: Int, val firstMs: Long, val triggered: Boolean)
+
+/* One qualifying tap/click at nowMs. Triggers on the 3rd within the
+   window (default 1200ms from the first); a tap after the window
+   restarts the count at 1. */
+fun devGestureStep(count: Int, firstMs: Long, nowMs: Long, windowMs: Long = 1200L, need: Int = 3): GestureStep {
+    if (count <= 0 || nowMs - firstMs > windowMs) return GestureStep(1, nowMs, need <= 1)
+    val c = count + 1
+    return if (c >= need) GestureStep(0, 0L, true) else GestureStep(c, firstMs, false)
+}
+
+/* ================= 统一一键分享平台 (v2.21 / web v30) =================
+   用户指定 13 个平台 + 系统分享/复制文本/导出文件。
+   kind: "social" = ACTION_SEND 调起 App（未装回退系统分享）；
+   "drive" = 导出文件经 FileProvider 调起网盘 App（未装回退）；
+   "copy" = 无独立 App（视频号在微信内），复制后到对应入口粘贴。
+   面板小字如实标注每个平台的实际方式，不假装直发。 */
+
+data class SharePlatform(
+    val id: String, val name: String, val badge: String, val colorArgb: Long,
+    val group: String, val kind: String, val pkg: String?, val note: String
+)
+
+val SHARE_PLATFORMS: List<SharePlatform> = listOf(
+    SharePlatform("weixin", "微信", "微", 0xFF07C160, "社交平台", "social", "com.tencent.mm", "调起微信分享选好友/群"),
+    SharePlatform("qq", "QQ", "Q", 0xFF12B7F5, "社交平台", "social", "com.tencent.mobileqq", "调起 QQ 分享选好友/群"),
+    SharePlatform("toutiao", "今日头条", "头", 0xFFF04142, "社交平台", "social", "com.ss.android.article.news", "调起今日头条分享"),
+    SharePlatform("douyin", "抖音", "抖", 0xFF161823, "社交平台", "social", "com.ss.android.ugc.aweme", "调起抖音分享"),
+    SharePlatform("kuaishou", "快手", "快", 0xFFFF4906, "社交平台", "social", "com.smile.gifmaker", "调起快手分享"),
+    SharePlatform("shipinhao", "视频号", "视", 0xFFFA9D3B, "社交平台", "copy", null, "复制后到微信「发现→视频号」粘贴"),
+    SharePlatform("xiaohongshu", "小红书", "红", 0xFFFF2442, "社交平台", "social", "com.xingin.xhs", "调起小红书分享"),
+    SharePlatform("baidu", "百度网盘", "百", 0xFF06A7FF, "网盘", "drive", "com.baidu.netdisk", "导出文件并调起百度网盘"),
+    SharePlatform("weiyun", "微云", "云", 0xFF00A4FF, "网盘", "drive", "com.tencent.weiyun", "导出文件并调起微云"),
+    SharePlatform("aliyun", "阿里云盘", "阿", 0xFF6C5CE7, "网盘", "drive", "com.alicloud.databox", "导出文件并调起阿里云盘"),
+    SharePlatform("quark", "夸克网盘", "夸", 0xFF5B5BD6, "网盘", "drive", "com.quark.browser", "导出文件并调起夸克"),
+    SharePlatform("xunlei", "迅雷网盘", "迅", 0xFF1A6BFF, "网盘", "drive", "com.xunlei.downloadprovider", "导出文件并调起迅雷"),
+    SharePlatform("pan115", "115网盘", "115", 0xFFFF8A00, "网盘", "drive", "com.ylmf.androidclient", "导出文件并调起 115")
+)
+
+fun sharePlatformById(id: String): SharePlatform? = SHARE_PLATFORMS.firstOrNull { it.id == id }
+
+/* Pure share planning: what the panel should do for a platform.
+   "intent" = targeted ACTION_SEND to the app package;
+   "chooser" = system share sheet (app missing or no package);
+   "file-intent" = export file then targeted send;
+   "file-chooser" = export file then system sheet;
+   "copy" = copy text and guide the user (视频号）. */
+fun shareActionFor(p: SharePlatform, appInstalled: Boolean): String = when (p.kind) {
+    "copy" -> "copy"
+    "drive" -> if (appInstalled && p.pkg != null) "file-intent" else "file-chooser"
+    else -> if (appInstalled && p.pkg != null) "intent" else "chooser"
+}
+
+fun shareMimeFor(fileName: String): String = when {
+    fileName.endsWith(".md", true) -> "text/markdown"
+    fileName.endsWith(".html", true) || fileName.endsWith(".htm", true) -> "text/html"
+    fileName.endsWith(".json", true) -> "application/json"
+    else -> "text/plain"
+}
+
+fun shareFileName(title: String, fileName: String?): String {
+    if (!fileName.isNullOrEmpty()) return fileName
+    val base = title.replace(Regex("[\\\\/:*?\"<>|]"), "").trim().ifEmpty { "晓寒词典分享" }
+    return "$base.txt"
+}
+
+/* ================= 按钮左右对称与说明位置 (v2.24 / web v33) =================
+   普通功能按钮行统一等宽：同行每项 weight(1f) 等分；奇数个最后一行
+   不再用空 Spacer 占位，剩余按钮等分整行（单按钮整行铺满）；
+   平台网格等固定列数网格奇数行用左右等量 Spacer 居中。
+   顶部大标题类按钮（成语词典/汉字词典、帮助中心横幅、板块入口）
+   保持原样。按钮下方说明段落移入点击进入的子页面顶部说明卡。 */
+
+const val DESC_RECORDS = "各板块使用时长、12 个游戏战绩与正确率、一键分享（13 个平台）和好友大PK、单局游戏邀请PK同题对决，都在这里。"
+const val DESC_SHOT = "与拍照翻译并列：拍照翻译识别整张图，截图翻译先框选/铅笔圈选一块区域，只识别选区。先取一张图（选图片 / 拍照 / 粘贴图片 / 截取当前屏幕），再框选或铅笔圈选要翻译的那一块，只识别选区里的文字，可以多块拼接。「截取当前屏幕」需要系统授权：点按钮后系统会弹窗，点「立即开始」截到的就是授权时刻的屏幕画面；拒绝授权时截屏不可用，选图路径不受影响。"
+const val DESC_REMINDERS = "最多 50 个未完成事件提醒，月历带农历/节日/节气，可绑定闹钟、按农历建事件、导出 .ics 到手机系统日历。安卓版用系统闹钟提醒，关掉 App 也能响；重要事件也可以导出 .ics 加入系统日历双保险。"
+const val DESC_MEMO = "浮动备忘录是 App 内最上层小窗：在晓寒词典里任何页面都能点开气泡随手记，多页、自动保存，可一键存为笔记。" +
+    "系统级跨 App 悬浮（切到别的 App 还在）需要悬浮窗权限，本版未启用，气泡只在本 App 内出现。" +
+    "PK 对局中备忘录会自动隐藏（防偷看，保证公平），对局结束恢复。" +
+    "游戏进行中展开备忘录会自动暂停游戏，收起后停在暂停层点「继续」。"
+const val DESC_SHARE = "点平台直接调起对应 App 分享；没装对应 App 时自动打开系统分享。网盘类会先导出文件再调起网盘。每个平台下方小字就是它的实际方式。"
+const val DESC_HELP = "晓寒词典的全部玩法都在这里：搜关键词、按章节找，条目每行四个按钮对称排列，点按钮在该行下方整宽展开，点「去试试」一键直达对应功能。"
+
+/* 对称行权重：同行 n 项各 weight(1f) 等分整行（奇数最后一行同样等分，
+   单项即整行铺满）。 */
+fun symRowWeights(rowSize: Int): List<Float> = if (rowSize <= 0) emptyList() else List(rowSize) { 1f }
+
+/* 固定列数网格奇数行居中：左右 Spacer 各占 (columns-rowSize)/2 份。 */
+fun symCenteredSideWeight(rowSize: Int, columns: Int): Float =
+    if (rowSize <= 0 || rowSize >= columns) 0f else (columns - rowSize) / 2f
+
+/* 卡片按钮组均衡分行 (v2.25 / web v33 补记): 按个数对称排布，不留单个
+   靠左尾巴——4 个在三列语境改 2×2、5 个在两列改 2+3、5 个在三列
+   改 3+2、3 个三等分、单个整行；其余按列数分行，最后一行等分整行。 */
+fun symCardRowSizes(count: Int, cols: Int): List<Int> = when {
+    count <= 0 || cols <= 0 -> emptyList()
+    count <= cols -> listOf(count)
+    count == 4 && cols == 3 -> listOf(2, 2)
+    count == 5 && cols == 2 -> listOf(2, 3)
+    count == 5 && cols == 3 -> listOf(3, 2)
+    else -> {
+        val rows = (count + cols - 1) / cols
+        List(rows) { i -> if (i == rows - 1) count - cols * (rows - 1) else cols }
+    }
+}
+
+/* v2.36 设置行右侧数值按钮：统一固定宽 64dp（两字/100% 居中不溢出）、右对齐成列 */
+const val SETTINGS_VALUE_WIDTH_DP = 64
+fun settingsOnOffText(on: Boolean): String = if (on) "开" else "关"
+fun gradPresetNameFor(colors: List<String>): String = gradPresets().firstOrNull { it.colors == colors }?.name ?: "自定义"
+
+/* v2.36 分散对齐：筛选/选项芯片行等宽铺满整行（每项 weight 等分、
+   边缘与内容区齐平、文字居中）；行高取同行最高（IntrinsicSize.Max
+   + fillMaxHeight），点击动画选项为等宽 3×2 网格。 */
+fun spreadRowSizes(count: Int, cols: Int): List<Int> = symCardRowSizes(count, cols)
+
+fun <T> List<T>.symCardRows(cols: Int): List<List<T>> {
+    val out = mutableListOf<List<T>>()
+    var idx = 0
+    for (size in symCardRowSizes(this.size, cols)) {
+        out.add(subList(idx, idx + size))
+        idx += size
+    }
+    return out
+}
+
+/* ================= 对称双语网格布局 对称双语网格 (v2.26 / web v34) =================
+   定稿术语（Han 2026-12-17）：双语按钮英文小字在上、中文主标题在下
+   （图标跟中文同行）；按钮组等宽网格对齐（每行 2/3/4 个可保留，
+   同行等宽等高、列对齐、间距一致，末行填满或居中；4→2×2、
+   5→3+2/2+3、3→三等分）；标题按钮豁免；按钮说明在子页面顶部；
+   答题/内容按钮不加英文。选项芯片与章节按钮的网格列数：窄屏 2 列、
+   宽屏 3 列。 */
+fun symGridCols(narrow: Boolean): Int = if (narrow) 2 else 3
+
+/* ================= 对称布局·单行四按钮 dcbj20 (v2.27 / web v35) =================
+   定稿术语（Han 2026-12-17 命令代码 dcbj20 对称布局）：整宽条目行改
+   单行四按钮——每行 4 个等宽等高、列对齐、间距一致，不做 2×2，
+   窄屏保持单行四个（标题完整保留、在按钮内换行，字号自适应缩小）；
+   末行不足 4 个等宽填满整行；展开内容在该行下方整宽显示。
+   帮助中心条目列表采用此布局。 */
+const val HELP_FOUR_COLS = 4
+fun helpFourRowSizes(count: Int): List<Int> = symCardRowSizes(count, HELP_FOUR_COLS)
+fun <T> List<T>.helpFourRows(): List<List<T>> = symCardRows(HELP_FOUR_COLS)
+
+/* 帮助条目按钮标题字号（与网页一致）：≤420dp 11.5、≤640dp 12.5、其余 14。 */
+fun helpFourTitleSp(widthDp: Int): Double = when {
+    widthDp <= 420 -> 11.5
+    widthDp <= 640 -> 12.5
+    else -> 14.0
+}
+
+/* 帮助中心章节按钮英文（英文在上）：按章节 id 映射，含「全部」。 */
+fun helpChapterEn(id: String): String = when (id) {
+    "all" -> "All"
+    "start" -> "Quick Start"
+    "english" -> "English Guide"
+    "ipa" -> "IPA Special"
+    "zh" -> "Chinese Dictionary"
+    "gudian" -> "Classics"
+    "games" -> "12 Games Guide"
+    "recipes" -> "Play Recipes"
+    "ocr" -> "Photo Translate & OCR"
+    "theme" -> "Personalize"
+    "export" -> "Export & Share"
+    "tools" -> "Screenshot & Memo"
+    "records" -> "Time, Records & PK"
+    "reminders" -> "Reminders & Calendar"
+    "egg" -> "Easter Egg Clues"
+    "faq" -> "FAQ & Fixes"
+    else -> ""
+}
+
+/* 浮动记事气泡默认位置 (v2.26)：贴右下、距底 64dp（与网页 bottom
+   64px 等效），避开首页底部按钮；纯逻辑供测试镜像。 */
+const val MEMO_BUBBLE_BOTTOM_MARGIN_DP = 64
+fun memoDefaultYDp(maxHeightDp: Int, bubbleHeightDp: Int): Int =
+    maxOf(0, maxHeightDp - bubbleHeightDp - MEMO_BUBBLE_BOTTOM_MARGIN_DP)
+
+/* ================= 开发者文档 (v2.21 / web v30) =================
+   长期规则：每增加新功能，本文件同步更新——在 DEV_DOC_PROGRESS
+   最前面追加一条，并同步热更新清单与帮助文档。
+   入口：隐藏在「联系作者」按钮（首页页脚与设置内），
+   触控双指三击打开（接鼠标时右键三击亦可）；普通点击仍复制 QQ 号。
+   进度条目与网页版 DEV_DOC 一致（安卓版号对应标注）。 */
+
+data class DevProgress(val version: String, val date: String, val title: String, val items: List<String>)
+
+const val DEV_DOC_APP = "晓寒词典"
+const val DEV_DOC_RULE = "每增加新功能，本文件同步更新（开发进度实时追加，最新版本在最上面）。"
+
+val DEV_DOC_PROGRESS: List<DevProgress> = listOf(
+    DevProgress("v2.38", "2026-12-17", "Wear OS 手表伴侣模块（骨架）", listOf(
+        "手表版骨架（Han 2026-12-17）：新增 Wear OS 手表模块 wear/（与手机同 applicationId，配对安装）——表盘主页（今日单词 + 朗读）、单词卡（看释义、认识/不认识）、听音辨字 mini（听发音四选一）、快速复习（只复习不认识队列）、设置（系统字体大小 80%–150%、点击动画 5 款 + 无动画，与手机端同名同序）；Wear Compose Material3 圆屏/方屏自适应，朗读走手表设备 TTS，学习记录存手表本地。",
+        "手表数据与同步（如实标注）：手表内置样本子集 assets/watch_words.json（取自手机 words.json 教材同步前 60 词）；与手机同步走 Wear Data Layer（路径 /xiaohan/words 推送词表、/xiaohan/progress 回传记录），手表侧监听落盘已接好（WearDataSyncService），手机侧推送逻辑待接入——接入前手表用样本子集，接入后自动覆盖，无需改手表侧。手机 App 本轮功能不变，仅版本号与文档同步。",
+        "帮助同步（bztb13）：新增「手表版」条（安卓 15 章 102 条）；版本号升 v2.38（versionCode 40），热更新清单模板同步 2.38/40。"
+    )),
+    DevProgress("v2.37", "2026-12-17", "字体调节全覆盖 + MG全屏修复", listOf(
+        "系统字体大小全覆盖修复（Han 2026-12-17）：逐项审计字体缩放覆盖面——主界面全部页面、弹窗、游戏画布文字（TextMeasurer 按缩放密度测量）、MG 播放器、帮助中心都在 LocalDensity 缩放层内；发现两处绕过并修复：①闹钟响铃页（AlarmActivity 独立 Activity）此前不跟随字体设置，现单独读取 fontScalePct 套同一缩放，闹钟标题/按钮/稍后提醒文字跟设置一起变大变小；②系统 Toast 提示字号只跟系统走，现全部改为应用内提示条（AppToastHost 在缩放层内渲染），复制/导出/分享/提醒等提示文字随字体设置缩放。滑杆 80%–150%、恢复默认、重启保留均复核无误。",
+        "MG 全屏播放修复（Han 2026-12-17）：播放状态改为用户意图（轮询只同步进度/时长，不再用 isPlaying 覆盖，缓冲或拖动进度时不误判暂停，全屏切换续播更稳）；播放进度、播放意图与全屏状态改 rememberSaveable 保存，旋转屏幕或 Activity 重建后从原处接着播、全屏状态保持；切换全屏/离开页面时旧播放器 onRelease 释放（不再残留出声或引用失效）；全屏窗去暗（dimAmount=0）。进入/退出、返回键退出、全屏内进度/选段/配音/字幕、系统栏隐藏/恢复、进度不丢均复核。",
+        "帮助同步（bztb13）：「系统字体大小与按钮点击动画」条目补闹钟页与应用内提示条跟随缩放说明，「MG动画讲解」条目补旋转不丢进度说明（安卓仍 15 章 101 条）；版本号升 v2.37（versionCode 39），热更新清单模板同步 2.37/39。",
+        "审计复核（v2.37）：字体缩放逐项核对——滑杆 80%–150% 全局缩放、恢复默认（130%）与原始大小（100%）、选择持久化重启保留、弹窗/游戏画布文字/MG 播放器/帮助/闹钟页/提示条全部跟随；MG 全屏逐项核对——进入/退出与返回键退出、全屏内进度/选段/配音/字幕可用、系统栏隐藏与恢复、进度不丢、旋转保持。系统通知栏通知由系统渲染、字号跟随系统字体设置（不在 App 缩放范围内）。"
+    )),
+    DevProgress("v2.36", "2026-12-17", "筛选标签分散对齐 + 点击动画等宽 3×2 网格", listOf(
+        "筛选标签分散对齐（Han 2026-12-17）：首页分类 chips（全部/英文/中文/古典）改为分散对齐——四个芯片等宽铺满整行、左右边缘与内容区齐平、同行等高、文字居中；同类芯片行同步：板块/分类芯片、学习页模式芯片（卡片/选择题/拼写）、成语接龙难度档位与游戏来源芯片、外国人常用词频率分档与 HSK 筛选、古典文集芯片、帮助章节芯片、提醒公历/农历切换等。实现上芯片组件统一填满等分槽位（fillMaxWidth）且标签整宽居中，芯片行取同行最高等高（IntrinsicSize.Max + fillMaxHeight），不再宽窄不一靠左堆叠。",
+        "点击动画选项等宽网格（Han 2026-12-17）：设置「按钮点击动画」6 个选项（弹跳缩放/波纹扩散/光晕闪烁/弹性回弹/翻转微动/无动画）改为等宽 3×2 网格——每行 3 个等宽、两行同高、边缘对齐、文字居中（选中态 ✅ 不撑高按钮）；设置内同类选项组同步统一尺寸对齐：主界面风格、布局模式、间距密度、震动强度、按钮音效、按钮图片目标/构图方式、配色方案、形状、六按钮颜色目标与色板、按钮渐变与背景渐变的作用范围/形式/方向/预设、背景预设/构图/颜色等选项行全部等宽等高（anbj01 对称双语网格）。",
+        "设置行右侧数值按钮统一（Han 2026-12-17）：设置里所有「标签 + 右侧按钮」行统一为右侧固定宽 64dp 的小按钮（开/关/蓝紫/检查/打开/100% 等两字与百分比居中不溢出），右对齐成一列、文字居中；护眼/黑色/背景/文字透明度、系统字体大小、彩蛋/文件夹动画、震动/音效、水滴动画、按钮渐变与背景渐变（显示当前预设名如蓝紫）、不透明度/色相/深浅/RGB 数值、备忘录开关与透明度、检查更新/自动检查/WiFi 下载等行全部一致，点数值按钮即切换或恢复默认。",
+        "帮助同步（bztb13）：「按钮左右对称与说明位置」条目新增分散对齐、点击动画 3×2 网格与设置右侧数值按钮说明并补搜索词（安卓仍 15 章 101 条）；版本号升 v2.36（versionCode 38），热更新清单模板同步 2.36/38。"
+    )),
+    DevProgress("v2.35", "2026-12-17", "字号放大 + 按钮背景色居中 + 系统字体大小 + 按钮点击动画", listOf(
+        "字号放大与系统字体大小（Han 2026-12-17）：全界面默认字号放大（默认系统字体大小 130%，约放大 5 个字号，导航、按钮、正文一并变大）；设置新增「系统字体大小」滑杆 80%–150%，拖动立刻全局缩放全部文字（LocalDensity fontScale 乘数），带实时预览文字与「恢复默认（130%）」按钮，选择持久化到 fontScalePct，关掉 App 重开还在。",
+        "按钮背景色与文字居中（Han 2026-12-17）：所有按钮都有背景颜色——实心按钮主题色/渐变填充，描边按钮改为主题容器色填充（primaryContainer）不再透明，弹窗与页面里的纯文字按钮统一改走带背景的 AppButton；按钮文字统一居中对齐（按钮内容样式 textAlign=Center，多行文字也居中），双语按钮保持英文在上中文在下居中。",
+        "按钮点击动画（Han 2026-12-17）：设置新增「按钮点击动画」5 种可选风格——弹跳缩放（按下缩小松开弹回）、波纹扩散（波纹从中心扩散）、光晕闪烁（按下亮起光晕）、弹性回弹（压扁后弹性 overshoot 回弹）、翻转微动（按下微微翻转），另有「无动画」；点选立刻生效，下方预览按钮点按即可试效果，动画应用到全 App 按钮（AppButton/AppOutlinedButton/图片按钮/筛选片），选择持久化到 clickAnim。",
+        "帮助同步（bztb13）：新增「系统字体大小与按钮点击动画」条（安卓 15 章 101 条）；版本号升 v2.35（versionCode 37），热更新清单模板同步 2.35/37。"
+    )),
+    DevProgress("v2.34", "2026-12-17", "MG动画讲解全屏播放", listOf(
+        "MG 全屏播放（Han 2026-12-17）：MG 播放页视频右上角新增「⛶ 全屏播放」按钮，点按进入沉浸式全屏——全屏窗铺满屏幕并隐藏状态栏与导航栏（WindowInsetsControllerCompat，边缘滑动可临时唤出系统栏），播放期间保持亮屏；视频按 9:16 居中铺满不裁切（宽高取较小边等比缩放，余下黑边），软字幕照常叠加；全屏底部控制条保留进度滑杆、上一段/播放暂停/从头播放/下一段、选段、中文/英文配音、字幕中/英/双/关，与普通播放页共用同一套控制定义；点「⛶ 退出全屏」或按返回键回到播放页。切换全屏会重建 VideoView：切换前先记下当前进度（currentPosition）与播放状态，新播放器就绪后 seek 回原处并按原状态续播，进度不丢；轮询同步 playing 时加 duration>0 守卫，避免准备中把续播状态冲掉。普通播放页说明卡同步提示全屏入口。",
+        "帮助同步（bztb13）：「MG动画讲解」条目新增全屏玩法说明（进入/退出方式、9:16 不裁切、全屏内控制照常、进度不丢）并补全屏搜索词（安卓仍 15 章 100 条）；布局模式文案同步网页 v44 全屏说法（auto 改「自适应全屏（默认）」、d169 说明改全宽铺满）；版本号升 v2.34（versionCode 36），热更新清单模板同步 2.34/36。"
+    )),
+    DevProgress("v2.33", "2026-12-17", "水晶标题字更透明：透出背景", listOf(
+        "水晶标题字素材更新（Han 2026-12-17）：换用不透明度再降低约10%的透明水晶标题字图（assets/title-crystal-transparent.png，透过「晓寒词典」四个字能看到背景、高光保留），标题宽度由约72%缩小到约40%居中（约小十个字号，三区点按随之等比缩小）；颜色/渐变/不透明度调节不变；版本号升 v2.33（versionCode 35），热更新清单模板同步 2.33/35。"
+    )),
+    DevProgress("v2.32", "2026-12-17", "顶部搜索/齿轮移入「我的」+ 水晶标题字三按钮 + 颜色恢复默认", listOf(
+        "顶部图标调整（Han 2026-12-17）：首页顶部搜索图标与设置齿轮移除；搜索、设置移到「我的」聚合页子目录最前面（搜索第一项、设置第二项，各只出现一次，不重复）。「我的」点「搜索」回首页并自动聚焦首页内容区搜索框（首页搜索框保留为主要搜索框，输词点「查词」直达查词弹窗）；设置只从「我的」进入、返回回到「我的」，阅读页背景快捷入口与帮助直达的设置跳转统一收口到「我的」。",
+        "水晶标题字三按钮（Han 2026-12-17）：首页纯文字标题换成玻璃透明水晶标题字图（assets/title-crystal-transparent.png，1200×317，四字默认透明、背景透出且高光保留，约 72% 宽居中在搜索框上方，安卓风/苹果风一致；颜色/渐变/不透明度叠加在透明字之上）；四字分三区点按——「晓」切回正常浅色模式、「寒」开启黑色模式（与设置黑色模式开关共用 TopModes 同步）、「词典」打开水晶标题字完整颜色面板（调四个水晶字本身、不改背景，背景仍在设置「背景」调）：填充方式纯色/渐变二选一——纯色 12 色（原色水晶/冰蓝/紫罗兰/粉桃/翡翠/琥珀金/樱花粉/天空蓝/薄荷绿/柠檬黄/珊瑚橙/银灰，Modulate 滤镜叠加保留水晶光泽，原色不加滤镜）；渐变 6 套预设（蓝紫/橙红/青绿/粉紫/黑金/彩虹）+ 4 方向（上→下/左→右/左上→右下/右上→左下），渐变在离屏层以 Modulate 按字形遮罩混合到四个字上（透明处不染色、字面明暗保留）；不透明度滑杆 20%–100%。填充方式/颜色/预设/方向/不透明度分别持久化到 titleFillMode/titleColorId/titleGradPresetId/titleGradDir/titleOpacity；按下字区亮起、标题微缩反馈，三区带读屏标签与选中状态。",
+        "颜色恢复默认（Han 2026-12-17）：每个颜色调节面板都有「恢复默认」一键回出厂值——水晶标题面板回纯色原色水晶+蓝紫预设/左→右+100% 不透明度；水晶配色方案回翡翠青绿（整套主题另有「恢复默认主题」）；学习页六按钮颜色可单按钮恢复、也可六按钮全部恢复；按钮渐变回蓝紫·线性·左→右·全部按钮（取色弹窗内可恢复当前颜色默认值）；背景 12 色清所选色且色相/深浅归零，背景渐变关并回蓝紫·线性·左→右（取色弹窗内可恢复当前颜色默认值），背景总恢复回无背景出厂设置；文字透明度恢复默认 100%。",
+        "帮助同步（bztb13）：新增「水晶标题字三按钮」「颜色恢复默认」条，「3 分钟路线图」「平台原生主界面与底部导航」「主界面风格切换」「显示设置四项」「水晶配色、形状、透明度与六按钮颜色」「按钮渐变面板」「App 背景与整体布局」更新 72% 水晶标题、标题透明度、搜索/设置在「我的」与各颜色面板恢复默认的说法（安卓 15 章 100 条）；版本号升 v2.32（versionCode 34），热更新清单模板同步 2.32/34。"
+    )),
+    DevProgress("v2.31", "2026-12-17", "设置移入「我的」子目录：底部导航恢复五格", listOf(
+        "导航调整（Han 2026-12-17）：底部导航去掉独立「设置」格，恢复五格 首页、学习、游戏、战绩、我的（安卓风/苹果风一致）；设置移入「我的」聚合页子目录并排第一项（其后依次为时长与战绩、收藏、笔记、错题复习、定时记事、MG动画讲解、帮助中心、分享晓寒词典），首页功能网格不再单列设置，顶部齿轮保留直达设置；在「我的」进设置后返回回到「我的」页。",
+        "点读（Han 2026-12-17）：组词词组可点朗读——外国人常用词卡组词整行可点读该词组（中文 TTS，水波纹按压反馈），汉字词典详情新增组词点读列表；英文同步：学习卡点单词本身朗读（美音/英音随口音设置）、点例句整句朗读，重点讲解的例句与重点词可点读，英文场景短语整句与关键词可点读（关键词读后打开详情），中文场景短语整句可点读、关键词先读后跳字卡；详情弹窗标题与例句可点读。",
+        "帮助同步（bztb13）：「平台原生主界面与底部导航」「主界面风格切换」「首页结构」三条更新导航与设置入口说法，「发音四件套」「外国人常用词学习」「场景短语」补点读说法（安卓仍 15 章 98 条）；版本号升 v2.31（versionCode 33），热更新清单模板同步 2.31/33。"
+    )),
+    DevProgress("v2.30（网页 v38）", "2026-12-17", "听音辨字/成语接龙、显示设置四项、背景颜色渐变、MG动画讲解、导航顺序", listOf(
+        "游戏 10→12：新增「听音辨字 Listen & Pick」（汉字听音：外国人常用词5000 出题，干扰优先近音字——同音节异声调、zh/z、ch/c、sh/s、n/l、f/h、j/q/x 声母易混、an/ang、en/eng、in/ing、ü/u 韵母易混；英文听音：教材/考试词库，近音词干扰（同首字母/同尾字母/拼写相近）；拼音听音：听读音选带调拼音，干扰按声调→声母/韵母易混分级，多音字其他读音不做干扰）与「成语接龙 Idiom Chain + 单词接龙 Word Chain」（成语词典 49639 条，首字接上一个尾字，接满 10 个获胜 +50 分，4 选项只有 1 个能接，难度档位小学/初中/高中/高频/全部，链条不够长自动扩全部成语并注明；英文版首字母接尾字母，词源教材同步/考试词库）。两游戏沿用统一规则（开局自动朗读、三/五/十遍、提示读拼音/首字母/尾字、答错只排除选项、速度 1–100、限时、暂停、战绩、好友 PK 同题种子且模式/档位随邀请锁定、错题回流）；游戏中心 12 游戏对称网格，英文板块新增「听音辨字·英文听音」「单词接龙」直达入口。",
+        "显示设置四项（设置页首区，手机顶栏不放图标、保留搜索与设置齿轮）：护眼模式（暖色滤镜开关）、黑色模式（深色主题开关）、背景（小面板：6 预设/上传/12 款颜色可调色相深浅/背景渐变 2–5 色·4 方向·4 形式·6 预设，与按钮渐变同一套编辑逻辑）、文字透明度（40%–100% 滑杆实时生效）；四项状态持久化；背景等面板点空白处收起、点面板内不收起；浮动记事展开时点窗口外空白处也收起成气泡（内容自动保存），窗口内点击不收起，「收起」按钮保留。",
+        "MG动画讲解：设置与帮助中心新增入口，3 段竖屏教学视频（中文配音/英文配音可切换，字幕中/英/双/关，上一段/下一段，进度可拖，记住上次段落与字幕选择），视频与字幕随 App 打包离线可看。",
+        "外国人常用词字卡：新增「上一个/下一个」成对等宽按钮（上一字到头循环到末字）；一键分享面板网盘组最后一行「115网盘」拉伸填满整行；全 App 2/3/4 按钮组横向一行等宽等高、边缘对齐、末行填满（卡片网格末行拉伸）。",
+        "导航顺序（Han 2026-12-17）：底部导航改为 首页、设置、学习、游戏、我的（设置紧跟首页第二位，安卓风/苹果风一致，顶部齿轮保留）；功能入口列表设置排最前，苹果风分组列表首页行下即设置；设置页首区即显示设置项。",
+        "帮助同步（bztb13）：新增「听音辨字」「成语接龙 + 单词接龙」「显示设置四项」「MG动画讲解」4 条（安卓 15 章 98 条），游戏章改十二个游戏，战绩/时长条目更新 12 游戏口径；版本号升 v2.30（versionCode 32），热更新清单模板同步 2.30/32。"
+    )),
+    DevProgress("v2.29（网页 v37）", "2026-12-17", "双平台主界面（安卓风/苹果风）+ 直接滑动页面 zjhdym22", listOf(
+        "平台原生主界面（ptbj21）：安卓风顶部应用栏（App 名+搜索+设置图标，齿轮与底部「我的」双通道进设置）、圆角搜索框直达查词弹窗。",
+        "今日学习卡片（今日学习时长/连续打卡/待复习错题/20 分钟目标进度条，真实数据）+ 分类 chips（全部/英文/中文/古典过滤入口）+ 继续学习卡片（上次教材位置直达）。",
+        "功能大按钮网格由 HOME_ENTRIES 统一定义（anbj01，全部入口一个不少），游戏入口保留子集展开；右下角悬浮按钮「快速复习」直达错题复习。",
+        "底部五格导航（首页/学习/游戏/战绩/我的，选中高亮）主层级常驻，学习/游戏进行中隐藏防误触，子页面返回保留。",
+        "苹果风：大标题+搜索栏+分组列表+底部四格标签栏（首页/学习/游戏/我的），功能一致仅呈现不同；设置新增「主界面风格」（自动/安卓风/苹果风，安卓端自动=安卓风）。",
+        "zjhdym22 直接滑动页面：安卓端即原生触摸滑动（verticalScroll），无需鼠标拖动逻辑；查词补 qr=二维码（lookup_extra 已含，核查通过）。帮助同步新增主界面相关条目（15 章 94 条）；版本号升 v2.29（versionCode 31），热更新清单模板同步 2.29/31。"
+    )),
+    DevProgress("v2.28（网页 v36）", "2026-12-17", "外国人常用词5000、汉语拼音、场景短语与拼音/组词游戏", listOf(
+        "数据资产：assets/waiguo5000.json（5000 字，频率分档 前500/501–1000/1001–2000/2001–3000/3001–5000，拼音/英文/部首/笔画/HSK/多音字/组词；112 字无组词，组词题型自动跳过）、scenarios.json / scenarios-en.json（场景短语，按数据动态渲染不写死场景数）、lookup_extra.json（场景库外词补查词）。数据来源：频率表 GitHub argb/hanzi-data，拼音部首 pwxcoo/chinese-xinhua 与 mapull/chinese-dictionary，英文释义与组词 CC-CEDICT（CC BY-SA 4.0）。",
+        "中文板块·词典模块新增「外国人常用词学习」入口：常用 5000 汉字按频率分五档并支持 HSK 1–6 筛选；每字带拼音、英文释义、部首笔画与组词（共 1.7 万组），卡片可朗读、读组词、跟读、收藏、写笔记，答错自动进错题本（进度键 wg:）；支持按汉字/拼音（带调无调）/英文搜索；四种测验（看字选拼音、看拼音选字、看英文选字、组词选词），答错只排除该选项不换题。",
+        "新增汉语拼音学习区：声母表、韵母表、声调表（四声+轻声，带例字点读），拼读练习可选声母+韵母+声调拼出音节并朗读、显示同音例字。",
+        "新增场景短语（中英双板块）：22 个日常场景（打招呼、数字与钱、时间日期、问路、打车、交通出行、酒店住宿、购物、美食点餐、做饭、旅游、办公室、学校学习、医院、银行、手机网络、求助、求职、面试、律师、交朋友、休息日常）。中文 880 句带拼音与英文，可朗读、跟读、收藏，关键词跳汉字卡；英文 887 句带中文翻译与关键词音标，美音/英音朗读，关键词跳查词（wifi、wechat 等 20 个库外词已补进查词索引）。两边都有三题型短语测验（看译文选句、听音选句、补词成句）。",
+        "游戏 8→10：新增「拼音大闯关」（看字选拼音+听音选字，干扰项按难度分层：声调→声母/韵母易混→真实音节混合，多音字其他读音不做干扰）与「组词大作战」（给字选组词、补字成词同部首干扰、组词配英文，无组词字自动跳过）。两游戏沿用统一规则（目标朗读、三/五/十遍、提示常开、速度 1–100、限时、暂停、战绩、好友 PK 同题种子、错题回流）；游戏来源新增外国人 5000 各档与 HSK 来源，PK 可同题复现；游戏中心、战绩与帮助游戏章更新为十个游戏。",
+        "帮助同步：中文词典章新增「外国人常用词学习」「汉语拼音学习区」「场景短语（中文）」条目，英文章新增「场景短语（英文）」条目，游戏章改十个游戏并新增两游戏条目，数据来源署名写入条目（CC-CEDICT CC BY-SA 4.0 等）；布局遵守 anbj01/dcbj20；版本号升 v2.28（versionCode 30），热更新清单模板同步 2.28/30，新增内容包 waiguo（waiguo5000.json）。"
+    )),
+    DevProgress("v2.27（网页 v35）", "2026-12-17", "帮助条目单行四按钮对称布局（dcbj）", listOf(
+        "帮助中心各章节条目列表由整宽折叠行改单行四按钮对称布局（dcbj20 对称布局）：条目按 4 个一组分行（helpFourRows），每行四个按钮 weight(1f) 等宽、IntrinsicSize.Max 等高、列对齐、间距一致（8dp，窄屏 6dp）；不做 2×2，窄屏仍单行四个。末行不足 4 个时等宽填满整行。",
+        "条目标题完整保留：按钮内居中换行，字号自适应缩小（helpFourTitleSp：宽屏 14sp、≤640dp 12.5sp、≤420dp 11.5sp），箭头移到标题下方居中，展开时按钮高亮（选中态）且箭头朝上。条目无英文名只显示中文（有英文名时按 anbj01 英文在上中文在下）。",
+        "展开内容在该行下方整宽显示：点条目按钮切换展开/收起，展开的条目正文（含「去试试」直达按钮两列等宽）在按钮行下方整宽 Card 显示；搜索过滤后仍按单行四按钮对称排布且命中条目全部展开，展开记忆不变。",
+        "帮助同步：「按钮左右对称与说明位置」条目新增单行四按钮说明并补搜索关键词（单行四按钮/dcbj）；版本号升 v2.27（versionCode 29），热更新清单模板同步 2.27/29。"
+    )),
+    DevProgress("v2.26（网页 v34）", "2026-12-17", "英文在上与按钮等宽对齐", listOf(
+        "按钮英文放汉字上面（对称双语网格布局 对称双语网格 定稿）：双语标注层改为英文小字第一行、中文主标题第二行（图标跟中文同行），覆盖首页、两大板块、学习页、游戏、设置、教材路径、卡片按钮、帮助章节按钮、分享面板、文件夹卡、游戏卡与记事气泡；教材父子路径与文件夹层级标题英文行在上、中文在下。顶部大标题类按钮（英/中文板块入口、成语/汉字词典大按钮、帮助中心横幅）不纳入、英文仍在中文下方；答题选项等内容按钮不变。动态生成/状态变化按钮由中央映射自动跟随并保持英文在上。",
+        "对称对齐原则（系统内所有类似布局统一遵守）：按钮组等宽网格——每行 2/3/4 个可保留，同行等宽等高、列对齐、间距一致，最后一行不足时等宽填满或居中对称。帮助中心章节按钮（全部+15 章）改等宽网格：窄屏每行 2 个、宽屏 3 列，按钮内英文在上中文在下。其他流式芯片区同步：游戏来源与游戏设置芯片、记录范围/PK 选项、提醒模板/重复/星期/提前量/颜色分类等选项芯片等宽网格化（颜色色板除外）、截图工具三钮等宽、帮助条目直达按钮两列等宽、分享平台格等宽网格（社交 7 个/网盘 6 个余数行对称填满）、分享底部四钮 2×2、开发者文档按钮行两列等宽。标题按钮不动。",
+        "帮助同步：「按钮双语」改英文在上说法、「按钮左右对称与说明位置」补章节/选项按钮等宽对齐（安卓 15 章 86 条）；浮动记事气泡默认位置下移贴右下（距底 64dp），不再遮挡首页按钮；版本号升 v2.26（versionCode 28），热更新清单模板同步 2.26/28。"
+    )),
+    DevProgress("v2.25（网页 v33）", "2026-12-17", "按钮左右对称与说明移入子目录", listOf(
+        "全 App 普通功能按钮左右对称：统一等宽网格层（按钮行每项 weight(1f) 等分、两列等宽、三按钮三等分、单按钮整行铺满、奇数最后一行等分整行不留半边空缺、固定列数网格奇数行左右等量居中、成对按钮等宽），覆盖设置页、首页功能区、游戏中心与游戏设置、学习页操作区、记录/PK 页、提醒页、分享面板、开发者文档页；顶部大标题类按钮（成语词典/汉字词典并排大按钮、帮助中心横幅、英/中文板块入口、标题栏/横幅）不纳入调整、保持原布局与副标题。双语标签、自适应布局、水晶主题/渐变/透明度/按钮图片与音效不变。",
+        "按钮说明移入子目录：设置页功能按钮下方说明段落（使用时长与战绩、截图翻译、定时记事、浮动备忘录、分享、帮助中心、联系作者、彩蛋、文件夹动画）移除，原文改放到对应功能页顶部说明卡（记录页、截图翻译页、提醒页、备忘录小窗、分享面板、帮助中心顶部；联系作者说明并入复制成功提示；文件夹动画说明在帮助中心对应条目，设置内主题/音效/图片等内联控件的操作说明保留在控件旁）。设置页只保留分组标题与对称按钮。",
+        "帮助同步：新增「按钮左右对称与说明位置」条目并更新相关布局说法（安卓 15 章 86 条）；版本号升 v2.25（versionCode 27，v2.24 对称层基础上补卡片按钮对称），热更新清单模板同步 2.25/27。",
+        "卡片按钮对称补记：古典文学篇目卡四按钮（阅读/朗读/背诵/收藏）改 2×2 等宽等高网格（上行阅读/朗读、下行背诵/收藏，窄屏仍 2×2），收藏诗词卡五按钮 3+2 等宽填满，音标测验四选项同步 2×2，阅读页六按钮改 3+3；卡片/列表按钮组按个数对称（symCardRowSizes：4→2×2、3→三等分、5→3+2 或 2+3、单按钮整行），标题按钮不动，双语标签保留。"
+    )),
+    DevProgress("v2.23（网页 v32）", "2026-12-17", "按钮中英文双语与游戏子集并排", listOf(
+        "全 App 按钮标题统一双语标签：中文主标题 + 英文小字副标题（下方一行小字），覆盖首页功能按钮、英文板块与中文板块入口与内部按钮、学习页操作按钮、游戏中心与 8 个游戏名及游戏内按钮、记录/PK/提醒/设置各页主要按钮与通用按钮（保存 Save、删除 Delete、导出 Export、分享 Share、返回 Back、确认 Confirm、取消 Cancel 等）。",
+        "实现为统一双语标注层：按钮组件按中文标题匹配英文副标题（中央映射 BTN_EN），动态生成的按钮与开关状态变化（暂停/继续、收藏/已收藏等）自动跟随；答题选项、词条/篇目等内容型按钮不加副标题，不改功能逻辑与数据。按钮高度自适应双行文字，窄屏缩小英文字号；跟随水晶主题、按钮渐变、透明度、按钮图片与隐藏文字设置、按钮音效与振动。",
+        "首页游戏子集改并排布局：子集框横向铺开整行，「▶ 进入游戏 Play Games」与「🏆 时长与战绩 · 好友PK Records & PK」左右并排等宽两列大按钮（参考成语词典/汉字词典并排布局），保留「子」层级标识、虚线嵌套框与父子连接线；窄屏两列仍并排不溢出。",
+        "帮助同步：新增「按钮双语」条目，条目中提到的按钮名改双语写法（如「游戏 Games」），首页结构条目同步子集并排说法（安卓 15 章 85 条）。",
+        "补齐遗漏：教材父子路径（面包屑）四级按钮双语（父 Parent/子 Child/孙 Grandchild/册 Volume + 教材 Textbook、系列 Primary · Grade-1/3 Start、Junior/Senior High、年级 Grade N、册 Volume 1/2，英文在中文下方小字，嵌套框与点击收起/展开不变，窄屏路径可横滑不溢出页面）；文件夹树系列/年级/册卡片标题英文补齐（含全册 Whole Volume、第一至四册 Book 1-4）；浮动备忘录入口气泡加「📝 记事 Memo」文字标签，气泡变宽为药丸形、拖动钳制按实际尺寸。帮助「按钮双语」条目同步。"
+    )),
+    DevProgress("v2.22（网页 v31）", "2026-12-17", "时长与战绩移入游戏子集", listOf(
+        "首页独立「时长与战绩」按钮移除，网格自动补位；「游戏」改为父级按钮，点击展开子集框（缩进虚线嵌套框 + 树形连接线 +「子」标识，与文件夹父子风格一致），子集含「进入游戏」与「时长与战绩 · 好友PK」，再点收起。",
+        "游戏中心页顶部保留「时长与战绩 · 好友PK」直达入口；设置里「使用时长与战绩 · 好友PK」入口不变。",
+        "子集展开/收起动画跟随文件夹动画开关；子按钮跟随水晶主题、按钮渐变、透明度、按钮音效与振动。",
+        "帮助同步更新入口说法（快速上手、游戏通用设置、记录页入口条目）；战绩分享文案同步新入口。"
+    )),
+    DevProgress("v2.21（网页 v30）", "2026-12-17", "开发者文档与统一一键分享", listOf(
+        "新建开发者文档，隐藏在「联系作者」按钮上：触控双指三击打开（接鼠标时右键三击亦可）；含开发进度时间线、技术说明、待办清单。",
+        "开发者文档支持导出 TXT / Markdown / HTML（文件名带日期）与一键分享。",
+        "一键分享升级为统一多平台面板：微信、QQ、今日头条、抖音、快手、视频号、小红书、百度网盘、微云、阿里云盘、夸克网盘、迅雷网盘、115网盘，另加系统分享、复制文本、导出文件；安卓用 Intent 调起对应 App，未安装时回退系统分享。",
+        "全应用分享入口统一接入：分享 App、笔记、错题、收藏、古典文学、战绩与 PK 邀请/结果。",
+        "帮助新增「一键分享」条目并更新分享相关条目（安卓 15 章 84 条）；彩蛋章加隐藏入口提示（不写明手势）。",
+        "面包屑改父子嵌套：子级套在父级框内（教材→系列→年级→册，册高亮，带父/子/孙/册层级标），窄屏可横滑；文件夹树展开区加树形连接线。",
+        "系列顺序调整：小学·一年级起点排第一、小学·三年级起点第二（初中、高中不变）；旧路径记忆一次性迁移按系列名存储，上次选的系列/年级/册不串位，首次进入默认一年级起点一年级上册；旧 PK 邀请的系列下标兼容迁移。"
+    )),
+    DevProgress("v2.20（网页 v29）", "2026-12-17", "文件夹选教材", listOf(
+        "教材同步改上下级文件夹：教材主文件夹→系列文件夹→年级子文件夹→上册/下册（在年级文件夹内展开）→单元，带面包屑路径与展开/收起互动动画，记住上次选择。",
+        "设置新增「文件夹动画」开关；帮助新增「文件夹选教材」。"
+    )),
+    DevProgress("v2.19（网页 v28）", "2026-12-16", "游戏暂停、雷霆新规则、热更新与备份", listOf(
+        "8 个游戏全部增加暂停：按钮、暂停层、切后台/闹钟/备忘录自动暂停，暂停不计用时并记入战绩与 PK 结果码。",
+        "雷霆战机新规则：击中目标词消失、原位置补新目标词；剩余词 60 秒首次更新、之后每 120 秒更新（可调/可关），HUD 显示倒计时。",
+        "热更新：关于与更新、内容包下载校验（SHA256+大小）、自动检查、忽略/稍后提醒；数据备份导出/导入恢复。"
+    )),
+    DevProgress("v2.18（网页 v27）", "2026-12-16", "使用时长、战绩 PK、截图翻译、备忘录、定时提醒", listOf(
+        "使用时长按板块记录、8 个游戏战绩与正确率、好友 PK（战绩码）、单局邀请 PK 同题对决（挑战/约战）。",
+        "截图翻译（框选/铅笔圈选选区识别、系统截屏授权）、浮动备忘录（贴边气泡、多页、透明度、PK 局自动隐藏）。",
+        "定时记事·日历闹钟（系统闹钟、完整农历）；帮助中心扩容。"
+    )),
+    DevProgress("v26（网页）", "2026-12-16", "帮助中心·玩法大全", listOf(
+        "新增帮助中心：可搜索、折叠展开、条目「去试试」一键直达功能；此后每轮新功能同步写入帮助。"
+    )),
+    DevProgress("v25（补录）", "2026-12-16", "外观装扮与联系作者", listOf(
+        "水晶主题 12 种配色、按钮渐变/自定义图片/音效、背景与自适应布局，全部可调并保存在本机。",
+        "联系作者：晓寒 QQ 710013903，点按复制；XHCD 图标。"
+    )),
+    DevProgress("v24（补录）", "2026-12-16", "彩蛋查词", listOf(
+        "任意文字上鼠标右击 / 触控三连击弹出查词小窗：中文→英文+音标，英文→中文+拼音，可发音、收藏；设置里有开关。"
+    )),
+    DevProgress("v23（补录）", "2026-12-15", "8 个单词游戏与统一规则", listOf(
+        "打地鼠、雷霆战机、警察抓小偷、青蛙过河、单词迷宫、连连看、西游取经、音标游戏。",
+        "统一规则：目标词自动朗读（3/5/10 遍按钮）、提示朗读、画面速度 1–100（1 极慢）、时间限制可调、答错不换题。"
+    )),
+    DevProgress("v22（补录）", "2026-12-15", "音标与 OCR", listOf(
+        "音标练习、电子书 IPA 音标标注、拍照/截图 OCR 翻译。"
+    )),
+    DevProgress("v21（补录）", "2026-12-15", "古典文学译文注解", listOf(
+        "唐诗三百首 317 / 宋词 291、道德经 81 章、论语 20 篇、孟子 14 篇、春秋、山海经 18 卷、聊斋志异 467 篇。",
+        "阅读/背诵、全文朗读、译文注解 1220/1220 全覆盖，收藏/笔记/导入/分享。"
+    )),
+    DevProgress("v20 / v2.0（补录）", "2026-12-15", "英文+中文双板块成型", listOf(
+        "英文板块：教材同步人教版 32 册 / 212 单元 / 6,941 词，考试词库 27,337 词；卡片/测验/拼写学习、发音、收藏、笔记、电子书/词典导入、每单元讲解与练习、跟读。",
+        "中文板块：成语词典 49,639 条、汉字 21,058 个，古典文学阅读。",
+        "网页版 + 安卓版（Kotlin/Compose）双线，单文件 HTML 可离线使用。"
+    ))
+)
+
+val DEV_DOC_TECH: List<String> = listOf(
+    "形态：安卓版（Kotlin/Compose）+ 网页版同步；安卓数据在 assets/（words.json 等），热更新内容包下载后优先于内置数据。",
+    "数据来源：内置词库/成语/汉字/古典文学均为打包数据；发音用设备 TTS；OCR 用 ML Kit 本机识别。",
+    "本地存储：设置、收藏、笔记、错题、战绩、备忘录等保存在本机（SharedPreferences / 应用私有文件），无账号服务器；换机靠导出/导入与数据备份。",
+    "热更新：清单 manifest.json 发布在 GitHub 仓库 hanxiao2006a/han-android 的 updates/xiaohan-cidian/manifest.json（与网页版共用格式）；内容包下载后校验 SHA256 与大小，只升不降，内置数据兜底。清单地址：https://raw.githubusercontent.com/hanxiao2006a/han-android/main/updates/xiaohan-cidian/manifest.json",
+    "分享：统一一键分享面板（13 个平台 + 系统分享/复制文本/导出文件）；安卓用 Intent 调起对应 App 分享，网盘类导出文件经 FileProvider 调起，未安装对应 App 时回退系统分享并提示，面板内小字如实说明。",
+    "开发者文档入口：隐藏在「联系作者」按钮（首页页脚与设置内），触控双指三击打开（接鼠标时右键三击亦可）；普通点击仍复制 QQ 号。"
+)
+
+val DEV_DOC_TODO: List<String> = listOf(
+    "真机检查待确认：朗读恢复、雷霆战机手感、OCR 识别、彩蛋三击、闹钟/截图翻译/检查更新流程、开发者文档双指三击手势与各平台分享调起。",
+    "热更新清单 manifest.json 尚未发布：发布前「检查更新」如实提示未发布，不假装已是最新。",
+    "安卓版随网页版每轮同步；打包走云构建（本地无编译器，云构建才是编译测试），作者说打包再打包。",
+    "旧路径记忆与旧 PK 邀请的系列下标迁移需在装过旧版的真机上确认不串位。"
+)
+
+fun devDocDateStamp(nowMs: Long): String {
+    val c = java.util.Calendar.getInstance()
+    c.timeInMillis = nowMs
+    fun z(n: Int) = if (n < 10) "0$n" else "$n"
+    return "${c.get(java.util.Calendar.YEAR)}${z(c.get(java.util.Calendar.MONTH) + 1)}${z(c.get(java.util.Calendar.DAY_OF_MONTH))}"
+}
+
+fun devDocFileName(ext: String, dateStamp: String): String = "晓寒词典-开发者文档-$dateStamp.$ext"
+
+fun devDocVersionLine(versionName: String, versionCode: Int, contentVersion: Int, buildDate: String): String =
+    "当前版本：v$versionName（versionCode $versionCode）· 内容数据版本 $contentVersion · 构建日期 $buildDate"
+
+fun devDocText(versionLine: String, dateStamp: String): String {
+    val l = mutableListOf<String>()
+    l.add("开发者文档 · $DEV_DOC_APP")
+    l.add(versionLine)
+    l.add(DEV_DOC_RULE)
+    l.add(""); l.add("== 开发进度 ==")
+    for (r in DEV_DOC_PROGRESS) {
+        l.add(""); l.add("${r.version} · ${r.date} · ${r.title}")
+        for (it in r.items) l.add(" - $it")
+    }
+    l.add(""); l.add("== 技术说明 ==")
+    for (t in DEV_DOC_TECH) l.add(" - $t")
+    l.add(""); l.add("== 待验证 / 待办 ==")
+    for (t in DEV_DOC_TODO) l.add(" - $t")
+    l.add(""); l.add("—— $DEV_DOC_APP 开发者文档（导出于 $dateStamp）")
+    return l.joinToString("\n")
+}
+
+fun devDocMarkdown(versionLine: String, dateStamp: String): String {
+    val l = mutableListOf<String>()
+    l.add("# 开发者文档 · $DEV_DOC_APP"); l.add("")
+    l.add("- $versionLine")
+    l.add("- $DEV_DOC_RULE"); l.add("")
+    l.add("## 开发进度"); l.add("")
+    for (r in DEV_DOC_PROGRESS) {
+        l.add("### ${r.version} · ${r.title}"); l.add("")
+        l.add("_${r.date}_"); l.add("")
+        for (it in r.items) l.add("- $it")
+        l.add("")
+    }
+    l.add("## 技术说明"); l.add("")
+    for (t in DEV_DOC_TECH) l.add("- $t")
+    l.add(""); l.add("## 待验证 / 待办"); l.add("")
+    for (t in DEV_DOC_TODO) l.add("- $t")
+    l.add(""); l.add("—— $DEV_DOC_APP 开发者文档（导出于 $dateStamp）")
+    return l.joinToString("\n")
+}
+
+fun devDocEsc(s: String): String = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+fun devDocHtml(versionLine: String, dateStamp: String): String {
+    val h = StringBuilder()
+    h.append("<!DOCTYPE html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\">")
+    h.append("<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">")
+    h.append("<title>开发者文档 · ").append(devDocEsc(DEV_DOC_APP)).append("</title>")
+    h.append("<style>body{font-family:system-ui,-apple-system,\"PingFang SC\",\"Microsoft YaHei\",sans-serif;max-width:820px;margin:0 auto;padding:24px 18px 48px;line-height:1.75;color:#1c2140}h1{font-size:26px}h2{margin-top:30px}h3{margin:20px 0 4px}.date{color:#8a90b2;font-size:13px;font-weight:400}.rule{background:#eef0ff;border-radius:12px;padding:12px 14px;font-weight:700}</style></head><body>")
+    h.append("<h1>开发者文档 · ").append(devDocEsc(DEV_DOC_APP)).append("</h1>")
+    h.append("<p>").append(devDocEsc(versionLine)).append("</p>")
+    h.append("<p class=\"rule\">").append(devDocEsc(DEV_DOC_RULE)).append("</p><h2>开发进度</h2>")
+    for (r in DEV_DOC_PROGRESS) {
+        h.append("<h3>").append(devDocEsc(r.version)).append(" · ").append(devDocEsc(r.title))
+        h.append(" <span class=\"date\">").append(devDocEsc(r.date)).append("</span></h3><ul>")
+        for (it in r.items) h.append("<li>").append(devDocEsc(it)).append("</li>")
+        h.append("</ul>")
+    }
+    h.append("<h2>技术说明</h2><ul>")
+    for (t in DEV_DOC_TECH) h.append("<li>").append(devDocEsc(t)).append("</li>")
+    h.append("</ul><h2>待验证 / 待办</h2><ul>")
+    for (t in DEV_DOC_TODO) h.append("<li>").append(devDocEsc(t)).append("</li>")
+    h.append("</ul><p>—— ").append(devDocEsc(DEV_DOC_APP)).append(" 开发者文档（导出于 ").append(devDocEsc(dateStamp)).append("）</p></body></html>")
+    return h.toString()
+}
+
+/* ================= 外国人常用词学习 + 场景短语 (v2.28 / web v36) =================
+   数据：assets/waiguo5000.json（5000 字：频率分档/拼音/英文/部首笔画/
+   组词/HSK 级别；频率表 GitHub argb/hanzi-data，拼音部首 pwxcoo/
+   chinese-xinhua + mapull/chinese-dictionary，英文释义与组词
+   CC-CEDICT CC BY-SA 4.0）、assets/scenarios.json（中文 22 场景
+   880 句）、assets/scenarios-en.json（英文 22 场景 887 句）。
+   汉字以 Word(kind="wgchar", k="wg:<字>") 表示，进度键 wg: 与网页一致；
+   收藏/笔记/错题复用既有存储。 */
+
+data class WgGroup(val w: String, val py: String, val en: String)
+data class WgPhrase(val zh: String, val py: String, val en: String, val keys: List<String>)
+data class WgScenario(val id: String, val name: String, val en: String, val phrases: List<WgPhrase>)
+data class EnKey(val w: String, val ipa: String, val zh: String)
+data class EnPhrase(val en: String, val zh: String, val keys: List<EnKey>)
+data class EnScenario(val id: String, val name: String, val en: String, val phrases: List<EnPhrase>)
+
+data class WaiguoData(
+    val chars: List<Word> = emptyList(),
+    val tierNames: List<String> = emptyList(),
+    val tierOf: Map<String, Int> = emptyMap(),
+    val rankOf: Map<String, Int> = emptyMap(),
+    val hskOf: Map<String, Int> = emptyMap(),
+    val groups: Map<String, List<WgGroup>> = emptyMap(),
+    val scenariosZh: List<WgScenario> = emptyList(),
+    val scenariosEn: List<EnScenario> = emptyList()
+) {
+    fun tierWords(tier: Int): List<Word> = chars.filter { tierOf[it.w] == tier }
+    fun hskWords(level: Int): List<Word> = chars.filter { hskOf[it.w] == level }
+    fun byChar(z: String): Word? = chars.firstOrNull { it.w == z }
+    fun groupsOf(z: String): List<WgGroup> = groups[z] ?: emptyList()
+    fun withGroups(pool: List<Word>): List<Word> = pool.filter { groupsOf(it.w).isNotEmpty() }
+}
+
+/* ---------- 拼音音节工具 ---------- */
+
+val WG_TONE_MARKS: Map<Char, Pair<Char, Int>> = mapOf(
+    'ā' to ('a' to 1), 'á' to ('a' to 2), 'ǎ' to ('a' to 3), 'à' to ('a' to 4),
+    'ē' to ('e' to 1), 'é' to ('e' to 2), 'ě' to ('e' to 3), 'è' to ('e' to 4),
+    'ī' to ('i' to 1), 'í' to ('i' to 2), 'ǐ' to ('i' to 3), 'ì' to ('i' to 4),
+    'ō' to ('o' to 1), 'ó' to ('o' to 2), 'ǒ' to ('o' to 3), 'ò' to ('o' to 4),
+    'ū' to ('u' to 1), 'ú' to ('u' to 2), 'ǔ' to ('u' to 3), 'ù' to ('u' to 4),
+    'ǖ' to ('ü' to 1), 'ǘ' to ('ü' to 2), 'ǚ' to ('ü' to 3), 'ǜ' to ('ü' to 4)
+)
+val WG_TONE_CHARS: Map<Char, List<Char>> = mapOf(
+    'a' to listOf('ā', 'á', 'ǎ', 'à'), 'e' to listOf('ē', 'é', 'ě', 'è'),
+    'i' to listOf('ī', 'í', 'ǐ', 'ì'), 'o' to listOf('ō', 'ó', 'ǒ', 'ò'),
+    'u' to listOf('ū', 'ú', 'ǔ', 'ù'), 'ü' to listOf('ǖ', 'ǘ', 'ǚ', 'ǜ')
+)
+
+/** 声调：1-4，轻声/无调 = 0。 */
+fun wgTone(py: String): Int {
+    for (ch in py) WG_TONE_MARKS[ch]?.let { return it.second }
+    return 0
+}
+
+/** 去调后的音节（保留 ü）。 */
+fun wgBase(py: String): String {
+    val sb = StringBuilder()
+    for (ch in py.lowercase()) sb.append(WG_TONE_MARKS[ch]?.first ?: ch)
+    return sb.toString().replace(" ", "")
+}
+
+val WG_INITIALS: List<String> = listOf(
+    "b", "p", "m", "f", "d", "t", "n", "l", "g", "k", "h", "j", "q", "x",
+    "zh", "ch", "sh", "r", "z", "c", "s", "y", "w"
+)
+
+/** 拆声母/韵母：返回 (声母, 韵母去调)。零声母声母为空串。 */
+fun wgSplit(py: String): Pair<String, String> {
+    val base = wgBase(py)
+    for (ini in listOf("zh", "ch", "sh")) if (base.startsWith(ini)) return ini to base.removePrefix(ini)
+    val first = base.take(1)
+    if (first in WG_INITIALS) return first to base.drop(1)
+    return "" to base
+}
+
+/** 给去调音节加声调（声调标注规则：a>e>ou 取 o、iu/ui 取后元音）。 */
+fun wgApplyTone(base: String, tone: Int): String {
+    if (tone !in 1..4) return base
+    val idx = when {
+        base.contains('a') -> base.indexOf('a')
+        base.contains('e') -> base.indexOf('e')
+        base.contains("ou") -> base.indexOf('o')
+        else -> base.indexOfLast { it in "aeiouü" }
+    }
+    if (idx < 0) return base
+    val v = base[idx]
+    val marked = WG_TONE_CHARS[v]?.getOrNull(tone - 1) ?: return base
+    return base.substring(0, idx) + marked + base.substring(idx + 1)
+}
+
+/** 拼读：声母+韵母+声调 -> 带调拼音（含 y/w 拼写调整）。 */
+fun wgBlend(initial: String, final: String, tone: Int): String {
+    var f = final
+    val syl = when (initial) {
+        "y" -> when (f) {
+            "i" -> "yi"; "in" -> "yin"; "ing" -> "ying"; "ü" -> "yu"; "üe" -> "yue"
+            "üan" -> "yuan"; "ün" -> "yun"; "u" -> "yu"; else -> "y$f"
+        }
+        "w" -> when (f) { "u" -> "wu"; else -> "w$f" }
+        "j", "q", "x" -> initial + f.replace('ü', 'u')
+        "" -> when (f) { "ü" -> "yu"; "üe" -> "yue"; "üan" -> "yuan"; "ün" -> "yun"; else -> f }
+        else -> initial + f
+    }
+    return wgApplyTone(syl, tone)
+}
+
+val WG_CONFUSE_INITIALS: List<List<String>> = listOf(
+    listOf("zh", "z"), listOf("ch", "c"), listOf("sh", "s"),
+    listOf("n", "l"), listOf("f", "h"), listOf("j", "q", "x"), listOf("b", "p"), listOf("d", "t"), listOf("g", "k")
+)
+val WG_CONFUSE_FINALS: List<Pair<String, String>> = listOf(
+    "an" to "ang", "en" to "eng", "in" to "ing", "ian" to "iang",
+    "uan" to "uang", "ü" to "u", "ie" to "ei", "ou" to "uo", "ai" to "ei", "ao" to "ou"
+)
+
+fun wgConfuseInitials(ini: String): List<String> =
+    WG_CONFUSE_INITIALS.firstOrNull { ini in it }?.filter { it != ini } ?: emptyList()
+
+fun wgConfuseFinals(fin: String): List<String> {
+    val out = mutableListOf<String>()
+    for ((a, b) in WG_CONFUSE_FINALS) { if (a == fin) out.add(b); if (b == fin) out.add(a) }
+    return out
+}
+
+/** 池中真实存在的去调音节集合（校验干扰项不造假音节）。 */
+fun wgSyllableSet(pool: List<Word>): Set<String> = pool.map { wgBase(it.p) }.toSet()
+
+/**
+ * 看字选拼音干扰项（规则见 pinyin-game-rules.txt）：
+ * diff 0 声调干扰；1 声母/韵母易混；2 真实音节混合。
+ * pyAlt 读音永不做干扰项；轻声字用同音节四声。
+ */
+fun wgPinyinDistractors(c: Word, pool: List<Word>, diff: Int, rng: Mulberry32): List<String> {
+    val base = wgBase(c.p)
+    val tone = wgTone(c.p)
+    val banned = (listOf(c.p) + c.readings).toSet()
+    val syllables = wgSyllableSet(pool)
+    val out = mutableListOf<String>()
+    fun add(py: String) { if (py.isNotEmpty() && py !in banned && py !in out) out.add(py) }
+    fun toneVariants() {
+        for (t in rng.shuffled(listOf(1, 2, 3, 4))) if (t != tone) add(wgApplyTone(base, t))
+    }
+    fun initialVariants() {
+        val (ini, fin) = wgSplit(c.p)
+        for (ni in rng.shuffled(wgConfuseInitials(ini))) {
+            val nb = wgBase(wgBlend(ni, fin, tone))
+            if (nb in syllables || syllables.isEmpty()) add(wgBlend(ni, fin, tone))
+        }
+    }
+    fun finalVariants() {
+        val (ini, fin) = wgSplit(c.p)
+        for (nf in rng.shuffled(wgConfuseFinals(fin))) {
+            val nb = wgBase(wgBlend(ini, nf, tone))
+            if (nb in syllables || syllables.isEmpty()) add(wgBlend(ini, nf, tone))
+        }
+    }
+    fun realMix() {
+        val (ini, fin) = wgSplit(c.p)
+        val near = pool.filter { x ->
+            if (x.w == c.w) false else { val (xi, xf) = wgSplit(x.p); xi == ini || xf == fin }
+        }
+        for (x in rng.shuffled(near)) { if (out.size >= 6) break; add(x.p) }
+    }
+    when (diff) {
+        0 -> { toneVariants(); initialVariants(); realMix() }
+        1 -> { initialVariants(); finalVariants(); toneVariants(); realMix() }
+        else -> { realMix(); initialVariants(); finalVariants(); toneVariants() }
+    }
+    if (out.size < 3) for (x in rng.shuffled(pool)) { if (out.size >= 3) break; add(x.p) }
+    return out.take(3)
+}
+
+/* ---------- 外国人常用词测验 ---------- */
+
+/** 四题型：py 看字选拼音 / char 看拼音选字 / en 看英文选字 / group 组词选词。 */
+fun wgQuiz(c: Word, data: WaiguoData, pool: List<Word>, type: String, diff: Int, rng: Mulberry32): ZhQuiz? {
+    if (pool.size < 4) return null
+    fun pickChars(filter: (Word) -> Boolean, n: Int): List<Word> {
+        val seen = mutableSetOf(c.w); val out = mutableListOf<Word>()
+        for (x in rng.shuffled(pool.filter(filter))) { if (out.size >= n) break; if (seen.add(x.w)) out.add(x) }
+        if (out.size < n) for (x in rng.shuffled(pool)) { if (out.size >= n) break; if (seen.add(x.w)) out.add(x) }
+        return out
+    }
+    return when (type) {
+        "py" -> {
+            val d = wgPinyinDistractors(c, pool, diff, rng)
+            if (d.size < 3) null
+            else ZhQuiz("汉字「${c.w}」的拼音是？", rng.shuffled(d + c.p), c.p,
+                "「${c.w}」读 ${c.readings.joinToString(" / ")}，英文：${c.m}" +
+                    if (c.readings.size > 1) "（多音字）" else "")
+        }
+        "char" -> {
+            val base = wgBase(c.p)
+            val d = pickChars({ wgBase(it.p) == base || wgSplit(it.p).first == wgSplit(c.p).first }, 3)
+            if (d.size < 3) null
+            else ZhQuiz("拼音「${c.p}」是哪个字？", rng.shuffled(d.map { it.w } + c.w), c.w,
+                "「${c.w}」${c.p}：${c.m}")
+        }
+        "en" -> {
+            if (c.m.isEmpty()) return null
+            val d = pickChars({ it.m.isNotEmpty() && it.m != c.m }, 3)
+            if (d.size < 3) null
+            else ZhQuiz("Which character means “${c.m}”?", rng.shuffled(d.map { it.w } + c.w), c.w,
+                "「${c.w}」${c.p}：${c.m}")
+        }
+        "group" -> {
+            val gs = data.groupsOf(c.w)
+            if (gs.isEmpty()) return null
+            val ans = gs[rng.nextInt(gs.size)]
+            val seen = mutableSetOf(ans.w); val d = mutableListOf<String>()
+            for (x in rng.shuffled(pool)) {
+                if (d.size >= 3) break
+                if (x.w == c.w) continue
+                for (g in data.groupsOf(x.w)) {
+                    if (d.size >= 3) break
+                    if (!g.w.contains(c.w) && seen.add(g.w)) d.add(g.w)
+                }
+            }
+            if (d.size < 3) null
+            else ZhQuiz("「${c.w}」可以组哪个词？", rng.shuffled(d + ans.w), ans.w,
+                "${ans.w} ${ans.py}：${ans.en}")
+        }
+        else -> null
+    }
+}
+
+fun wgSearch(chars: List<Word>, q: String, limit: Int = 40): List<Word> {
+    val query = q.trim(); if (query.isEmpty()) return emptyList()
+    val ql = query.lowercase()
+    val out = mutableListOf<Word>()
+    for (w in chars) {
+        if (out.size >= limit) break
+        val hit = w.w.contains(query) ||
+            w.readings.any { toneless(it).replace(" ", "").startsWith(ql.replace(" ", "")) } ||
+            w.m.lowercase().contains(ql)
+        if (hit) out.add(w)
+    }
+    return out
+}
+
+/* ---------- 拼音学习区：声母/韵母/声调表 ---------- */
+
+val WG_FINALS: List<String> = listOf(
+    "a", "o", "e", "i", "u", "ü", "ai", "ei", "ui", "ao", "ou", "iu",
+    "ie", "üe", "er", "an", "en", "in", "un", "ün", "ang", "eng", "ing", "ong",
+    "ia", "iao", "ian", "iang", "iong", "ua", "uo", "uai", "uan", "uang", "ueng", "üan"
+)
+
+fun wgInitialExamples(chars: List<Word>): Map<String, Word> {
+    val out = linkedMapOf<String, Word>()
+    for (ini in WG_INITIALS) chars.firstOrNull { wgSplit(it.p).first == ini }?.let { out[ini] = it }
+    chars.firstOrNull { wgSplit(it.p).first.isEmpty() }?.let { out[""] = it }
+    return out
+}
+
+fun wgFinalExamples(chars: List<Word>): Map<String, Word> {
+    val out = linkedMapOf<String, Word>()
+    for (fin in WG_FINALS) chars.firstOrNull { wgSplit(it.p).second == fin }?.let { out[fin] = it }
+    return out
+}
+
+/** 声调例字：优先 ma 音节四声+轻声（妈麻马骂吗），缺则任意同调字。 */
+fun wgToneExamples(chars: List<Word>): Map<Int, Word> {
+    val out = linkedMapOf<Int, Word>()
+    for (t in listOf(1, 2, 3, 4, 0)) {
+        val w = chars.firstOrNull { wgBase(it.p) == "ma" && wgTone(it.p) == t }
+            ?: chars.firstOrNull { wgTone(it.p) == t }
+        if (w != null) out[t] = w
+    }
+    return out
+}
+
+/** 拼读练习例字：拼出的音节在 5000 字里找同音字（任意声调优先同调）。 */
+fun wgBlendExample(chars: List<Word>, initial: String, final: String, tone: Int): Word? {
+    val target = wgBlend(initial, final, tone)
+    val base = wgBase(target)
+    return chars.firstOrNull { it.p == target } ?: chars.firstOrNull { wgBase(it.p) == base }
+}
+
+/* ---------- 场景短语测验 ---------- */
+
+data class ScnQuiz(val q: String, val opts: List<String>, val ans: String, val speak: String, val speakZh: Boolean)
+
+/** 中文场景三题型：en2zh 看英文选中文 / listen 听音选句 / fill 补词成句。 */
+fun wgScnQuizZh(ph: WgPhrase, scn: WgScenario, type: String, rng: Mulberry32): ScnQuiz? {
+    fun others(n: Int): List<WgPhrase> {
+        val seen = mutableSetOf(ph.zh); val out = mutableListOf<WgPhrase>()
+        for (x in rng.shuffled(scn.phrases)) { if (out.size >= n) break; if (seen.add(x.zh)) out.add(x) }
+        return out
+    }
+    return when (type) {
+        "en2zh" -> {
+            val d = others(3); if (d.size < 3) null
+            else ScnQuiz("“${ph.en}”用中文怎么说？", rng.shuffled(d.map { it.zh } + ph.zh), ph.zh, ph.zh, true)
+        }
+        "listen" -> {
+            val d = others(3); if (d.size < 3) null
+            else ScnQuiz("听一听，选出听到的句子", rng.shuffled(d.map { it.zh } + ph.zh), ph.zh, ph.zh, true)
+        }
+        "fill" -> {
+            val key = ph.keys.firstOrNull { ph.zh.contains(it) } ?: return null
+            val blanked = ph.zh.replaceFirst(key, "＿＿")
+            val seen = mutableSetOf(key); val d = mutableListOf<String>()
+            for (x in rng.shuffled(scn.phrases)) {
+                if (d.size >= 3) break
+                for (k in x.keys) { if (d.size >= 3) break; if (seen.add(k)) d.add(k) }
+            }
+            if (d.size < 3) null
+            else ScnQuiz("补词成句：$blanked", rng.shuffled(d + key), key, ph.zh, true)
+        }
+        else -> null
+    }
+}
+
+/** 英文场景三题型：zh2en 看中文选英文 / listen 听音选句 / fill 补词成句。 */
+fun wgScnQuizEn(ph: EnPhrase, scn: EnScenario, type: String, rng: Mulberry32): ScnQuiz? {
+    fun others(n: Int): List<EnPhrase> {
+        val seen = mutableSetOf(ph.en); val out = mutableListOf<EnPhrase>()
+        for (x in rng.shuffled(scn.phrases)) { if (out.size >= n) break; if (seen.add(x.en)) out.add(x) }
+        return out
+    }
+    return when (type) {
+        "zh2en" -> {
+            val d = others(3); if (d.size < 3) null
+            else ScnQuiz("「${ph.zh}」用英文怎么说？", rng.shuffled(d.map { it.en } + ph.en), ph.en, ph.en, false)
+        }
+        "listen" -> {
+            val d = others(3); if (d.size < 3) null
+            else ScnQuiz("Listen and choose the sentence you hear", rng.shuffled(d.map { it.en } + ph.en), ph.en, ph.en, false)
+        }
+        "fill" -> {
+            val key = ph.keys.firstOrNull { k -> ph.en.contains(k.w, ignoreCase = true) } ?: return null
+            val idx = ph.en.indexOf(key.w, ignoreCase = true)
+            val blanked = ph.en.substring(0, idx) + "____" + ph.en.substring(idx + key.w.length)
+            val seen = mutableSetOf(key.w.lowercase()); val d = mutableListOf<String>()
+            for (x in rng.shuffled(scn.phrases)) {
+                if (d.size >= 3) break
+                for (k in x.keys) { if (d.size >= 3) break; if (seen.add(k.w.lowercase())) d.add(k.w) }
+            }
+            if (d.size < 3) null
+            else ScnQuiz("Fill in the blank: $blanked", rng.shuffled(d + key.w), key.w, ph.en, false)
+        }
+        else -> null
+    }
+}
+
+/* ---------- 新游戏出题：拼音大闯关 / 组词大作战 ---------- */
+
+data class PyRound(val word: Word, val mode: String, val options: List<String>, val answer: String)
+
+/** 拼音大闯关：mode py 看字选拼音 / listen 听音选字（同音字+近音字）。 */
+fun wgPinyinRound(pool: List<Word>, diff: Int, rng: Mulberry32): PyRound? {
+    if (pool.size < 4) return null
+    val c = pool[rng.nextInt(pool.size)]
+    return if (rng.nextDouble() < 0.5) {
+        val d = wgPinyinDistractors(c, pool, diff, rng)
+        if (d.size < 3) null else PyRound(c, "py", rng.shuffled(d + c.p), c.p)
+    } else {
+        val homophones = pool.filter { it.w != c.w && it.p == c.p }
+        val (ini, fin) = wgSplit(c.p)
+        val near = pool.filter { x ->
+            if (x.w == c.w || x.p == c.p) false else { val (xi, xf) = wgSplit(x.p); xi == ini || xf == fin }
+        }
+        val seen = mutableSetOf(c.w); val d = mutableListOf<String>()
+        for (x in rng.shuffled(homophones)) { if (d.size >= 2) break; if (seen.add(x.w)) d.add(x.w) }
+        for (x in rng.shuffled(near)) { if (d.size >= 3) break; if (seen.add(x.w)) d.add(x.w) }
+        for (x in rng.shuffled(pool)) { if (d.size >= 3) break; if (seen.add(x.w)) d.add(x.w) }
+        if (d.size < 3) null else PyRound(c, "listen", rng.shuffled(d + c.w), c.w)
+    }
+}
+
+data class ZuRound(val mode: String, val prompt: String, val speak: String, val options: List<String>, val answer: String, val word: Word, val why: String)
+
+/** 组词大作战：pick 给字选组词 / fill 补字成词（同部首干扰） / match 组词配英文。无组词字自动跳过。 */
+fun wgZuciRound(data: WaiguoData, pool: List<Word>, rng: Mulberry32): ZuRound? {
+    val withG = data.withGroups(pool)
+    if (withG.size < 4) return null
+    val c = withG[rng.nextInt(withG.size)]
+    val gs = data.groupsOf(c.w)
+    val g = gs[rng.nextInt(gs.size)]
+    return when (rng.nextInt(3)) {
+        0 -> {
+            val seen = mutableSetOf(g.w); val d = mutableListOf<String>()
+            for (x in rng.shuffled(withG)) {
+                if (d.size >= 3) break
+                if (x.w == c.w) continue
+                for (og in data.groupsOf(x.w)) { if (d.size >= 3) break; if (!og.w.contains(c.w) && seen.add(og.w)) d.add(og.w) }
+            }
+            if (d.size < 3) null
+            else ZuRound("pick", "「${c.w}」${c.p} 可以组哪个词？", c.w, rng.shuffled(d + g.w), g.w, c, "${g.w} ${g.py}：${g.en}")
+        }
+        1 -> {
+            if (!g.w.contains(c.w)) return null
+            val blanked = g.w.replaceFirst(c.w, "＿")
+            val seen = mutableSetOf(c.w); val d = mutableListOf<String>()
+            val sameRad = pool.filter { it.w != c.w && it.rad.isNotEmpty() && it.rad == c.rad }
+            val samePy = pool.filter { it.w != c.w && wgBase(it.p) == wgBase(c.p) }
+            for (x in rng.shuffled(sameRad)) { if (d.size >= 3) break; if (seen.add(x.w)) d.add(x.w) }
+            for (x in rng.shuffled(samePy)) { if (d.size >= 3) break; if (seen.add(x.w)) d.add(x.w) }
+            for (x in rng.shuffled(pool)) { if (d.size >= 3) break; if (seen.add(x.w)) d.add(x.w) }
+            if (d.size < 3) null
+            else ZuRound("fill", "补字成词：$blanked（${g.py}）", g.w, rng.shuffled(d + c.w), c.w, c, "${g.w} ${g.py}：${g.en}")
+        }
+        else -> {
+            val seen = mutableSetOf(g.en); val d = mutableListOf<String>()
+            for (x in rng.shuffled(withG)) {
+                if (d.size >= 3) break
+                for (og in data.groupsOf(x.w)) { if (d.size >= 3) break; if (seen.add(og.en)) d.add(og.en) }
+            }
+            if (d.size < 3) null
+            else ZuRound("match", "「${g.w}」${g.py} 的英文意思是？", g.w, rng.shuffled(d + g.en), g.en, c, "${g.w} ${g.py}：${g.en}")
+        }
+    }
+}
+
+/** 游戏来源解析：wg 档位/HSK 来源的汉字池（PK 同题复现）。 */
+fun wgSourceWords(data: WaiguoData, srcId: String): List<Word>? = when {
+    srcId.startsWith("wgTier") -> srcId.removePrefix("wgTier").toIntOrNull()?.let { data.tierWords(it) }
+    srcId.startsWith("wgHsk") -> srcId.removePrefix("wgHsk").toIntOrNull()?.let { data.hskWords(it) }
+    srcId == "wgAll" -> data.chars
+    else -> null
+}
+
+/* ================= v2.30 (web v38) 纯逻辑 =================
+   顶部四按钮（护眼/黑色/背景/文字透明度）、背景 12 色与渐变、
+   听音辨字/成语接龙出题、字卡上一个/下一个、分享末行拉伸。 */
+
+/* ---- 顶部四按钮状态（与设置双通道共用同一份） ---- */
+data class TopModes(val eye: Boolean = false, val dark: Boolean = false, val textOpacity: Int = 100, val titleColorId: String = "original", val titleOpacity: Int = 100, val titleFillMode: String = "solid", val titleGradPresetId: String = "bluepurple", val titleGradDir: String = "lr")
+
+/* v2.32 水晶标题字完整颜色面板：词典区打开，调四个水晶字本身（纯色/渐变/不透明度），不改背景；全部持久化 */
+data class TitleColorOpt(val id: String, val name: String, val hex: String)
+
+fun titleColorOptions(): List<TitleColorOpt> = listOf(
+    TitleColorOpt("original", "原色水晶", "#DCEEFF"),
+    TitleColorOpt("ice", "冰蓝", "#7FD4FF"),
+    TitleColorOpt("violet", "紫罗兰", "#B18CFF"),
+    TitleColorOpt("peach", "粉桃", "#FFB3C7"),
+    TitleColorOpt("emerald", "翡翠", "#3ED6A5"),
+    TitleColorOpt("amber", "琥珀金", "#FFC94D"),
+    TitleColorOpt("sakura", "樱花粉", "#FF9EC7"),
+    TitleColorOpt("sky", "天空蓝", "#63B8FF"),
+    TitleColorOpt("mint", "薄荷绿", "#7DE8C3"),
+    TitleColorOpt("lemon", "柠檬黄", "#FFE45C"),
+    TitleColorOpt("coral", "珊瑚橙", "#FF8A66"),
+    TitleColorOpt("silver", "银灰", "#C7CEDA")
+)
+fun titleColorNormalize(id: String): String =
+    titleColorOptions().firstOrNull { it.id == id }?.id ?: "original"
+fun titleColorOption(id: String): TitleColorOpt =
+    titleColorOptions().firstOrNull { it.id == titleColorNormalize(id) } ?: titleColorOptions()[0]
+
+fun clampTextOpacity(v: Int): Int = v.coerceIn(40, 100)
+fun clampTitleOpacity(v: Int): Int = v.coerceIn(20, 100)
+/* v2.35 系统字体大小：默认 130%（全界面字号约放大 5 号），设置里滑杆 80%–150% 全局缩放文字（LocalDensity fontScale） */
+const val FONT_SCALE_DEFAULT_PCT = 130
+fun clampFontScalePct(v: Int): Int = v.coerceIn(80, 150)
+fun fontScaleFactor(pct: Int): Float = clampFontScalePct(pct) / 100f
+fun fontScaleLabel(pct: Int): String = "系统字体大小：${clampFontScalePct(pct)}%（默认 ${FONT_SCALE_DEFAULT_PCT}%）"
+/* v2.35 按钮点击动画：5 种风格 + 无动画，设置里点选预览、全 App 按钮生效 */
+data class ClickAnimStyle(val id: String, val name: String, val desc: String)
+fun clickAnimStyles(): List<ClickAnimStyle> = listOf(
+    ClickAnimStyle("bounce", "弹跳缩放", "按下缩小、松开弹回"),
+    ClickAnimStyle("ripple", "波纹扩散", "按下波纹从中心扩散"),
+    ClickAnimStyle("glow", "光晕闪烁", "按下亮起一层光晕"),
+    ClickAnimStyle("elastic", "弹性回弹", "按下压扁、松开弹性 overshoot 回弹"),
+    ClickAnimStyle("flip", "翻转微动", "按下按钮微微翻转"),
+    ClickAnimStyle("none", "无动画", "点击不带动画")
+)
+fun clickAnimNormalize(id: String): String = clickAnimStyles().firstOrNull { it.id == id }?.id ?: "bounce"
+fun clickAnimStyle(id: String): ClickAnimStyle = clickAnimStyles().firstOrNull { it.id == clickAnimNormalize(id) } ?: clickAnimStyles()[0]
+/* 水晶标题渐变：6 套预设 + 4 方向与按钮/背景渐变共用同一套定义，渐变按字形遮罩混合到四个水晶字上 */
+fun titleFillModeNormalize(id: String): String = if (id == "gradient") "gradient" else "solid"
+fun titleGradPresetNormalize(id: String): String = gradPresets().firstOrNull { it.id == id }?.id ?: "bluepurple"
+fun titleGradPreset(id: String): GradPreset = gradPresets().firstOrNull { it.id == titleGradPresetNormalize(id) } ?: gradPresets()[0]
+fun titleGradDirNormalize(id: String): String = gradDirections().firstOrNull { it.id == id }?.id ?: "lr"
+fun titleGradSettings(t: TopModes): GradSettings = GradSettings(enabled = true, colors = titleGradPreset(t.titleGradPresetId).colors, direction = titleGradDirNormalize(t.titleGradDir), form = "linear", scope = "all")
+fun titleAppearanceLabel(t: TopModes): String {
+    val n = topModesNormalize(t)
+    return if (n.titleFillMode == "gradient") {
+        val dir = gradDirections().firstOrNull { it.id == n.titleGradDir }?.name ?: "左 → 右"
+        "渐变 · ${titleGradPreset(n.titleGradPresetId).name} · $dir"
+    } else "纯色 · ${titleColorOption(n.titleColorId).name}"
+}
+fun topModesNormalize(t: TopModes): TopModes = TopModes(t.eye, t.dark, clampTextOpacity(t.textOpacity), titleColorNormalize(t.titleColorId), clampTitleOpacity(t.titleOpacity), titleFillModeNormalize(t.titleFillMode), titleGradPresetNormalize(t.titleGradPresetId), titleGradDirNormalize(t.titleGradDir))
+/* v2.32 颜色恢复默认：水晶标题回纯色原色水晶 + 蓝紫渐变预设/左→右 + 100% 不透明度 */
+fun titleAppearanceDefault(t: TopModes): TopModes = topModesNormalize(t).copy(titleColorId = "original", titleOpacity = 100, titleFillMode = "solid", titleGradPresetId = "bluepurple", titleGradDir = "lr")
+/* 护眼暖色滤镜覆盖不透明度（暖橙色层，降低蓝光观感） */
+const val EYE_OVERLAY_ALPHA: Float = 0.16f
+
+fun argbWithOpacity(argb: Long, opacityPct: Int): Long {
+    val a = ((argb ushr 24) and 0xFF) * clampTextOpacity(opacityPct) / 100
+    return (a shl 24) or (argb and 0xFFFFFF)
+}
+
+/* 黑色模式：全 App 深色背景 + 浅色文字（与水晶配色/渐变兼容） */
+fun darkVars(v: ThemeVars): ThemeVars = v.copy(
+    bgArgb = argbOf(intArrayOf(38, 42, 58), 1.0),
+    onBgArgb = argbOf(intArrayOf(120, 150, 220), 1.0),
+    borderArgb = argbOf(intArrayOf(255, 255, 255), 0.28),
+    textArgb = argbOf(intArrayOf(226, 232, 248), 1.0),
+    onTextArgb = argbOf(intArrayOf(16, 20, 34), 1.0),
+    subArgb = argbOf(intArrayOf(170, 182, 205), 1.0),
+    readerArgb = argbOf(intArrayOf(22, 25, 38), v.cardAlpha),
+    inkArgb = argbOf(intArrayOf(238, 242, 255), 1.0),
+    cardBtnArgb = argbOf(intArrayOf(38, 42, 58), v.cardAlpha),
+    deep = true
+)
+
+/* 文字透明度：只作用于文字类颜色（正文/墨色/副文/按钮文字） */
+fun textOpacityVars(v: ThemeVars, opacityPct: Int): ThemeVars {
+    val o = clampTextOpacity(opacityPct)
+    if (o >= 100) return v
+    return v.copy(
+        textArgb = argbWithOpacity(v.textArgb, o),
+        inkArgb = argbWithOpacity(v.inkArgb, o),
+        subArgb = argbWithOpacity(v.subArgb, o),
+        onTextArgb = argbWithOpacity(v.onTextArgb, o)
+    )
+}
+
+/* ---- 背景颜色 12 款 + 渐变 ---- */
+data class BgColorOpt(val id: String, val name: String, val hex: String)
+
+fun rgbToHex(rgb: IntArray): String = "#" + rgb.joinToString("") { it.coerceIn(0, 255).toString(16).padStart(2, '0') }
+
+fun bgColorOptions(): List<BgColorOpt> = themeSchemes().map { BgColorOpt(it.id, it.name, rgbToHex(it.bg)) }
+
+fun hexToRgb(hex: String): IntArray {
+    val h = hex.removePrefix("#")
+    if (h.length != 6) return intArrayOf(240, 244, 250)
+    return intArrayOf(h.substring(0, 2).toInt(16), h.substring(2, 4).toInt(16), h.substring(4, 6).toInt(16))
+}
+
+/* 色相/深浅调节（HSV：色相平移 -60..60 度，明度按 -50..50% 缩放） */
+fun bgAdjustHex(hex: String, hueShift: Int, lightShift: Int): String {
+    val rgb = hexToRgb(hex)
+    val r = rgb[0] / 255.0; val g = rgb[1] / 255.0; val b = rgb[2] / 255.0
+    val mx = maxOf(r, g, b); val mn = minOf(r, g, b); val d = mx - mn
+    var h = when {
+        d == 0.0 -> 0.0
+        mx == r -> 60 * (((g - b) / d) % 6)
+        mx == g -> 60 * ((b - r) / d + 2)
+        else -> 60 * ((r - g) / d + 4)
+    }
+    if (h < 0) h += 360
+    val s = if (mx == 0.0) 0.0 else d / mx
+    val v = (mx * (1 + lightShift.coerceIn(-50, 50) / 100.0)).coerceIn(0.0, 1.0)
+    h = (h + hueShift.coerceIn(-60, 60) + 360) % 360
+    val c = v * s; val x = c * (1 - kotlin.math.abs((h / 60) % 2 - 1)); val m = v - c
+    val (rr, gg, bb) = when {
+        h < 60 -> Triple(c, x, 0.0); h < 120 -> Triple(x, c, 0.0); h < 180 -> Triple(0.0, c, x)
+        h < 240 -> Triple(0.0, x, c); h < 300 -> Triple(x, 0.0, c); else -> Triple(c, 0.0, x)
+    }
+    return rgbToHex(intArrayOf(
+        Math.round((rr + m) * 255).toInt(), Math.round((gg + m) * 255).toInt(), Math.round((bb + m) * 255).toInt()
+    ))
+}
+
+/* 当前背景颜色（自定义色值优先，否则 12 款所选；再叠加色相/深浅） */
+fun bgEffectiveHex(s: BgSettings): String {
+    val n = bgNormalize(s)
+    val base = when {
+        n.colorHex.isNotEmpty() -> n.colorHex
+        n.colorId.isNotEmpty() -> bgColorOptions().firstOrNull { it.id == n.colorId }?.hex ?: "#eef4fa"
+        else -> "#eef4fa"
+    }
+    return bgAdjustHex(base, n.hue, n.light)
+}
+
+fun bgGradSettings(s: BgSettings): GradSettings {
+    val n = bgNormalize(s)
+    return GradSettings(enabled = n.gradOn, colors = n.gradColors, direction = n.gradDir, form = n.gradForm, scope = "all")
+}
+
+/* v2.32 颜色恢复默认：背景 12 色清所选色+色相/深浅归零；背景渐变关并回出厂蓝紫 */
+fun bgColorDefault(s: BgSettings): BgSettings {
+    val n = bgNormalize(s)
+    return bgNormalize(n.copy(type = if (n.type == "color") "none" else n.type, colorId = "", colorHex = "", hue = 0, light = 0))
+}
+fun bgGradientDefault(s: BgSettings): BgSettings {
+    val n = bgNormalize(s)
+    val d = gradDefaults()
+    return bgNormalize(n.copy(type = if (n.type == "gradient") "none" else n.type, gradOn = false, gradColors = d.colors, gradDir = d.direction, gradForm = d.form))
+}
+
+/* 背景平均亮度（遮罩计算）：颜色用有效色，渐变用渐变平均亮度 */
+fun bgLuminanceOf(s: BgSettings): Double {
+    val n = bgNormalize(s)
+    return when (n.type) {
+        "color" -> { val rgb = hexToRgb(bgEffectiveHex(n)); (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) / 255.0 }
+        "gradient" -> gradLuminance(bgGradSettings(n))
+        "preset" -> bgPresetsMeta().firstOrNull { it.id == n.preset }?.lum ?: 0.5
+        else -> n.lum
+    }
+}
+
+/* ---- 字卡上一个/下一个（到头循环） ---- */
+fun wgPrevIndex(idx: Int, size: Int): Int = if (size <= 0) 0 else (idx - 1 + size) % size
+fun wgNextIndex(idx: Int, size: Int): Int = if (size <= 0) 0 else (idx + 1) % size
+
+/* ---- 一键分享行：网盘组 6 个时 115网盘 单独拉伸整行（3+2+1） ---- */
+fun shareRowSizes(group: String, count: Int): List<Int> =
+    if (group == "网盘" && count == 6) listOf(3, 2, 1) else symCardRowSizes(count, 4)
+
+fun <T> List<T>.shareRows(group: String): List<List<T>> {
+    val out = mutableListOf<List<T>>()
+    var idx = 0
+    for (size in shareRowSizes(group, this.size)) {
+        out.add(subList(idx, idx + size)); idx += size
+    }
+    return out
+}
+
+/* ---- 听音辨字 ---- */
+val LISTEN_MODES: List<Pair<String, String>> = listOf(
+    "zh" to "汉字听音", "en" to "英文听音", "py" to "拼音听音"
+)
+
+data class ListenRound(
+    val mode: String, val word: Word, val options: List<String>, val answer: String,
+    val hintText: String, val hintSpeak: String
+)
+
+/* 汉字听音干扰：近音优先——同音节异声调 → 声母易混（zh/z、ch/c、sh/s、
+   n/l、f/h、j/q/x）同韵母 → 韵母易混（an/ang、en/eng、in/ing、ü/u）
+   同声母 → 同声母/同韵母 → 任意；完全同音字至多 1 个（避免听音歧义）。 */
+fun listenZhDistractors(c: Word, pool: List<Word>, rng: Mulberry32): List<String> {
+    val (ini, fin) = wgSplit(c.p)
+    val base = wgBase(c.p)
+    val seen = mutableSetOf(c.w)
+    val out = mutableListOf<String>()
+    var exactUsed = 0
+    fun add(w: Word, exact: Boolean) {
+        if (out.size >= 3) return
+        if (exact && exactUsed >= 1) return
+        if (seen.add(w.w)) { out.add(w.w); if (exact) exactUsed++ }
+    }
+    val others = pool.filter { it.w != c.w && it.p.isNotEmpty() }
+    for (x in rng.shuffled(others.filter { wgBase(it.p) == base && it.p != c.p })) add(x, false)
+    val confIni = wgConfuseInitials(ini)
+    for (x in rng.shuffled(others.filter { val (xi, xf) = wgSplit(it.p); xi in confIni && xf == fin })) add(x, false)
+    val confFin = wgConfuseFinals(fin)
+    for (x in rng.shuffled(others.filter { val (xi, xf) = wgSplit(it.p); xi == ini && xf in confFin })) add(x, false)
+    for (x in rng.shuffled(others.filter { val (xi, xf) = wgSplit(it.p); xi == ini || xf == fin })) add(x, false)
+    for (x in rng.shuffled(others.filter { it.p == c.p })) add(x, true)
+    for (x in rng.shuffled(others)) add(x, false)
+    return out.take(3)
+}
+
+fun levenshtein(a: String, b: String): Int {
+    val dp = Array(a.length + 1) { IntArray(b.length + 1) }
+    for (i in 0..a.length) dp[i][0] = i
+    for (j in 0..b.length) dp[0][j] = j
+    for (i in 1..a.length) for (j in 1..b.length) {
+        dp[i][j] = minOf(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + if (a[i - 1] == b[j - 1]) 0 else 1)
+    }
+    return dp[a.length][b.length]
+}
+
+/* 英文听音干扰：近音词——同首字母、同尾字母、拼写相近（编辑距离≤2）优先 */
+fun listenEnDistractors(c: Word, pool: List<Word>, rng: Mulberry32): List<String> {
+    val t = c.w.lowercase()
+    val seen = mutableSetOf(t)
+    val out = mutableListOf<String>()
+    fun add(w: Word) { if (out.size < 3 && seen.add(w.w.lowercase())) out.add(w.w) }
+    val others = pool.filter { it.w.lowercase() != t && it.w.all { ch -> ch.isLetter() || ch == '-' || ch == '\'' } }
+    for (x in rng.shuffled(others.filter { levenshtein(it.w.lowercase(), t) <= 2 })) add(x)
+    for (x in rng.shuffled(others.filter { it.w.firstOrNull()?.lowercaseChar() == t.firstOrNull() })) add(x)
+    for (x in rng.shuffled(others.filter { it.w.lastOrNull()?.lowercaseChar() == t.lastOrNull() })) add(x)
+    for (x in rng.shuffled(others.filter { kotlin.math.abs(it.w.length - t.length) <= 1 })) add(x)
+    for (x in rng.shuffled(others)) add(x)
+    return out.take(3)
+}
+
+fun listenRound(mode: String, pool: List<Word>, diff: Int, rng: Mulberry32): ListenRound? {
+    if (pool.size < 4) return null
+    val c = pool[rng.nextInt(pool.size)]
+    return when (mode) {
+        "en" -> {
+            val d = listenEnDistractors(c, pool, rng)
+            if (d.size < 3) null
+            else ListenRound("en", c, rng.shuffled(d + c.w), c.w,
+                "💡 提示：这个单词以字母「${c.w.firstOrNull()?.uppercaseChar() ?: ' '}」开头（starts with ${c.w.firstOrNull()?.uppercaseChar() ?: ""}）",
+                "starts with ${c.w.firstOrNull()?.uppercaseChar() ?: ""}")
+        }
+        "py" -> {
+            val d = wgPinyinDistractors(c, pool, diff, rng)
+            if (d.size < 3) null
+            else {
+                val (ini, _) = wgSplit(c.p)
+                ListenRound("py", c, rng.shuffled(d + c.p), c.p,
+                    "💡 提示：声母是「${if (ini.isEmpty()) "零声母" else ini}」，已朗读目标字。", c.w)
+            }
+        }
+        else -> {
+            val d = listenZhDistractors(c, pool, rng)
+            if (d.size < 3) null
+            else ListenRound("zh", c, rng.shuffled(d + c.w), c.w,
+                "💡 提示：这个字读「${c.p}」，已朗读目标字。", c.w)
+        }
+    }
+}
+
+/* ---- 成语接龙 / 单词接龙 ---- */
+const val CHAIN_TARGET: Int = 10
+val CHAIN_MODES: List<Pair<String, String>> = listOf("idiom" to "成语接龙", "word" to "单词接龙")
+
+fun chainHead(text: String, mode: String): String =
+    if (mode == "word") text.lowercase().firstOrNull { it.isLetter() }?.toString() ?: ""
+    else text.firstOrNull()?.toString() ?: ""
+
+fun chainTail(text: String, mode: String): String =
+    if (mode == "word") text.lowercase().lastOrNull { it.isLetter() }?.toString() ?: ""
+    else text.lastOrNull()?.toString() ?: ""
+
+/* 建一条长度 len 的接龙链（DFS 回溯，种子随机保证 PK 同题一致） */
+fun chainBuildPath(items: List<String>, mode: String, rng: Mulberry32, len: Int = CHAIN_TARGET): List<String>? {
+    val pool = items.distinct().filter { chainHead(it, mode).isNotEmpty() && chainTail(it, mode).isNotEmpty() }
+    if (pool.size < len) return null
+    val byHead = pool.groupBy { chainHead(it, mode) }
+    var steps = 0
+    fun dfs(path: MutableList<String>, used: MutableSet<String>): List<String>? {
+        if (path.size >= len) return path.toList()
+        if (++steps > 6000) return null
+        val tail = chainTail(path.last(), mode)
+        val cands = rng.shuffled(byHead[tail] ?: emptyList()).filter { it !in used }
+        for (nxt in cands) {
+            path.add(nxt); used.add(nxt)
+            val r = dfs(path, used)
+            if (r != null) return r
+            path.removeAt(path.lastIndex); used.remove(nxt)
+            if (steps > 6000) return null
+        }
+        return null
+    }
+    val starts = rng.shuffled(pool).take(80)
+    for (st in starts) {
+        steps = 0
+        val r = dfs(mutableListOf(st), mutableSetOf(st))
+        if (r != null) return r
+    }
+    return null
+}
+
+/* 本题选项：只有 answer 能接（首字/首字母=当前尾），其余 3 个接不上 */
+fun chainOptions(path: List<String>, idx: Int, pool: List<String>, mode: String, rng: Mulberry32): List<String>? {
+    if (idx < 1 || idx >= path.size) return null
+    val tail = chainTail(path[idx - 1], mode)
+    val answer = path[idx]
+    val used = path.subList(0, idx).toSet()
+    val seen = mutableSetOf(answer)
+    val d = mutableListOf<String>()
+    for (x in rng.shuffled(pool)) {
+        if (d.size >= 3) break
+        if (x in used || chainHead(x, mode) == tail) continue
+        if (seen.add(x)) d.add(x)
+    }
+    if (d.size < 3) return null
+    return rng.shuffled(d + answer)
 }
