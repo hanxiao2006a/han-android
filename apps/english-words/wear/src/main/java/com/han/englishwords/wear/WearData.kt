@@ -37,7 +37,7 @@ class WearStore(ctx: Context) {
         get() = sp.getInt("todayIndex", 0)
         set(v) = sp.edit().putInt("todayIndex", v).apply()
 
-    fun todayIndex(size: Int): Int = if (size <= 0) 0 else todayIndex % size
+    fun todayIndexFor(size: Int): Int = if (size <= 0) 0 else todayIndex % size
 
     var reviewQueue: List<String>
         get() = sp.getString("reviewQueue", "")!!.split(",").filter { it.isNotBlank() }

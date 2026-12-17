@@ -63,7 +63,7 @@ fun WearApp() {
     var fontPct by remember { mutableIntStateOf(store.fontPct) }
     var clickAnim by remember { mutableStateOf(store.clickAnim) }
     val words = remember { WearData.loadWords(ctx) }
-    var idx by remember { mutableIntStateOf(store.todayIndex(words.size)) }
+    var idx by remember { mutableIntStateOf(store.todayIndexFor(words.size)) }
     var reviewQueue by remember { mutableStateOf(store.reviewQueue) }
 
     val tts = remember {
