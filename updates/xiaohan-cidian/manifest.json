@@ -1,9 +1,10 @@
 {
-  "appVersion": "2.38",
-  "versionCode": 40,
+  "appVersion": "2.39",
+  "versionCode": 41,
   "contentVersion": 1,
   "releaseDate": "2026-12-17",
   "changelog": [
+    "云构建编译修复：修复v2.38云端打包的Kotlin编译错误（MG注释嵌套未闭合、游戏页重复导入与注解、设置数值按钮参数顺序、缺失导入等），功能与界面不变；版本号升v2.39（versionCode 41）",
     "手表版（Wear OS 手表伴侣骨架）：新增手表模块——表盘主页今日单词+朗读、单词卡认识/不认识、听音辨字、快速复习、设置（字体大小/点击动画）；手表内置60个样本单词，与手机同步走Wear Data Layer（手表侧已接好、手机推送待接入，接入前用样本子集）；手机功能不变；帮助新增「手表版」条（安卓15章102条）",
     "字体调节全覆盖 + MG全屏修复：系统字体大小滑杆现在真正覆盖全部文字——闹钟响铃页跟随设置字号，复制/导出/分享等提示改为应用内提示条随字号缩放（不再用系统小字提示）；MG动画全屏播放修复：缓冲/拖动进度不误判暂停，旋转屏幕不丢进度、不退出全屏，切换全屏旧播放器及时释放；帮助「系统字体大小与按钮点击动画」「MG动画讲解」条目同步（安卓15章101条）",
     "筛选标签分散对齐与点击动画等宽网格：首页分类标签（全部/英文/中文/古典）等宽铺满整行、边缘对齐、同高、文字居中，成语/汉字分级、频率分档、HSK筛选等同类标签行同步分散对齐；设置「按钮点击动画」6个选项改为等宽3×2网格（每行3个、两行同高），设置内布局/音效/配色/渐变等选项组统一等宽等高对齐；设置行右侧数值按钮统一为固定宽64dp小按钮（开/关/蓝紫/检查/打开/100%居中、右对齐成列）；帮助「按钮左右对称与说明位置」条目同步（安卓15章101条）",
@@ -68,7 +69,7 @@
   ],
   "downloads": {
     "htmlUrl": "",
-    "apkUrl": "https://github.com/hanxiao2006a/han-android/releases/download/fenji-v2.38/xiaohan-cidian-v2.38.apk",
+    "apkUrl": "https://github.com/hanxiao2006a/han-android/releases/download/fenji-v2.39/xiaohan-cidian-v2.39.apk",
     "apkSha256": "",
     "apkSize": 0,
     "webUrl": "https://muse.ai/s/fen-ji-bei-dan-ci-exv79xl4xvxnxg2xe/tRk332PoJPEsM28fcY4v6TQiXmbwGgow1ezUpkY0En0"
