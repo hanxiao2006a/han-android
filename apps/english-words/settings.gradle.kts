@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "EnglishWords"
-include(":app")
+include(":app", ":wear")
