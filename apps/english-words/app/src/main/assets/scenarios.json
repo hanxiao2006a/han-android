@@ -1,0 +1,7276 @@
+{
+ "name": "外国人常用词学习 · 场景短语",
+ "sources": [
+  {
+   "repo": "CC-CEDICT (MDBG)",
+   "license": "CC BY-SA 4.0",
+   "use": "词条拼音与英文释义拼合"
+  },
+  {
+   "repo": "https://github.com/argb/hanzi-data",
+   "file": "hsk/hsk-level-1..6.json",
+   "license": "MIT (repo)",
+   "use": "HSK 词表用词范围"
+  },
+  {
+   "repo": "本地 waiguo5000.json",
+   "use": "5000 字覆盖校验与单字拼音"
+  }
+ ],
+ "scenarios": [
+  {
+   "id": "dazhaohu",
+   "name": "打招呼",
+   "en": "Greetings",
+   "phrases": [
+    {
+     "zh": "你好",
+     "py": "nǐ hǎo",
+     "en": "Hello",
+     "keys": [
+      "你好"
+     ]
+    },
+    {
+     "zh": "您好",
+     "py": "nín hǎo",
+     "en": "Hello (polite)",
+     "keys": [
+      "您好"
+     ]
+    },
+    {
+     "zh": "早上好",
+     "py": "zǎo shang hǎo",
+     "en": "Good morning",
+     "keys": [
+      "早上"
+     ]
+    },
+    {
+     "zh": "下午好",
+     "py": "xià wǔ hǎo",
+     "en": "Good afternoon",
+     "keys": [
+      "下午"
+     ]
+    },
+    {
+     "zh": "晚上好",
+     "py": "wǎn shang hǎo",
+     "en": "Good evening",
+     "keys": [
+      "晚上"
+     ]
+    },
+    {
+     "zh": "晚安",
+     "py": "wǎn ān",
+     "en": "Good night",
+     "keys": [
+      "晚安"
+     ]
+    },
+    {
+     "zh": "再见",
+     "py": "zài jiàn",
+     "en": "Goodbye",
+     "keys": [
+      "再见"
+     ]
+    },
+    {
+     "zh": "明天见",
+     "py": "míng tiān jiàn",
+     "en": "See you tomorrow",
+     "keys": [
+      "明天"
+     ]
+    },
+    {
+     "zh": "谢谢",
+     "py": "xiè xie",
+     "en": "Thank you",
+     "keys": [
+      "谢谢"
+     ]
+    },
+    {
+     "zh": "非常感谢",
+     "py": "fēi cháng gǎn xiè",
+     "en": "Thank you very much",
+     "keys": [
+      "感谢"
+     ]
+    },
+    {
+     "zh": "不客气",
+     "py": "bú kè qi",
+     "en": "You are welcome",
+     "keys": [
+      "不客气"
+     ]
+    },
+    {
+     "zh": "对不起",
+     "py": "duì bu qǐ",
+     "en": "Sorry",
+     "keys": [
+      "对不起"
+     ]
+    },
+    {
+     "zh": "不好意思",
+     "py": "bù hǎo yì si",
+     "en": "Excuse me / sorry to bother you",
+     "keys": [
+      "不好意思"
+     ]
+    },
+    {
+     "zh": "没关系",
+     "py": "méi guān xi",
+     "en": "It does not matter",
+     "keys": [
+      "没关系"
+     ]
+    },
+    {
+     "zh": "请问",
+     "py": "qǐng wèn",
+     "en": "Excuse me, may I ask...",
+     "keys": [
+      "请问"
+     ]
+    },
+    {
+     "zh": "打扰一下",
+     "py": "dǎ rǎo yí xià",
+     "en": "Sorry to disturb you",
+     "keys": [
+      "打扰"
+     ]
+    },
+    {
+     "zh": "请进",
+     "py": "qǐng jìn",
+     "en": "Please come in",
+     "keys": [
+      "请进"
+     ]
+    },
+    {
+     "zh": "请坐",
+     "py": "qǐng zuò",
+     "en": "Please sit down",
+     "keys": [
+      "请坐"
+     ]
+    },
+    {
+     "zh": "欢迎",
+     "py": "huān yíng",
+     "en": "Welcome",
+     "keys": [
+      "欢迎"
+     ]
+    },
+    {
+     "zh": "欢迎来到中国",
+     "py": "huān yíng lái dào zhōng guó",
+     "en": "Welcome to China",
+     "keys": [
+      "欢迎",
+      "中国"
+     ]
+    },
+    {
+     "zh": "很高兴认识你",
+     "py": "hěn gāo xìng rèn shi nǐ",
+     "en": "Nice to meet you",
+     "keys": [
+      "认识"
+     ]
+    },
+    {
+     "zh": "你叫什么名字",
+     "py": "nǐ jiào shén me míng zi",
+     "en": "What is your name?",
+     "keys": [
+      "名字"
+     ]
+    },
+    {
+     "zh": "我叫大卫",
+     "py": "wǒ jiào dà wèi",
+     "en": "My name is David",
+     "keys": [
+      "叫"
+     ]
+    },
+    {
+     "zh": "你是哪国人",
+     "py": "nǐ shì nǎ guó rén",
+     "en": "Where are you from?",
+     "keys": [
+      "国人"
+     ]
+    },
+    {
+     "zh": "我是美国人",
+     "py": "wǒ shì měi guó rén",
+     "en": "I am American",
+     "keys": [
+      "美国人"
+     ]
+    },
+    {
+     "zh": "你好吗",
+     "py": "nǐ hǎo ma",
+     "en": "How are you?",
+     "keys": [
+      "你好"
+     ]
+    },
+    {
+     "zh": "我很好",
+     "py": "wǒ hěn hǎo",
+     "en": "I am fine",
+     "keys": [
+      "很好"
+     ]
+    },
+    {
+     "zh": "最近怎么样",
+     "py": "zuì jìn zěn me yàng",
+     "en": "How have you been lately?",
+     "keys": [
+      "最近"
+     ]
+    },
+    {
+     "zh": "吃了吗",
+     "py": "chī le ma",
+     "en": "Have you eaten? (friendly greeting)",
+     "keys": [
+      "吃了"
+     ]
+    },
+    {
+     "zh": "你忙吗",
+     "py": "nǐ máng ma",
+     "en": "Are you busy?",
+     "keys": [
+      "忙"
+     ]
+    },
+    {
+     "zh": "保重",
+     "py": "bǎo zhòng",
+     "en": "Take care",
+     "keys": [
+      "保重"
+     ]
+    },
+    {
+     "zh": "慢走",
+     "py": "màn zǒu",
+     "en": "Take care (to someone leaving)",
+     "keys": [
+      "慢走"
+     ]
+    },
+    {
+     "zh": "生日快乐",
+     "py": "shēng rì kuài lè",
+     "en": "Happy birthday",
+     "keys": [
+      "生日",
+      "快乐"
+     ]
+    },
+    {
+     "zh": "新年快乐",
+     "py": "xīn nián kuài lè",
+     "en": "Happy New Year",
+     "keys": [
+      "新年",
+      "快乐"
+     ]
+    },
+    {
+     "zh": "恭喜你",
+     "py": "gōng xǐ nǐ",
+     "en": "Congratulations",
+     "keys": [
+      "恭喜"
+     ]
+    },
+    {
+     "zh": "祝你好运",
+     "py": "zhù nǐ hǎo yùn",
+     "en": "Good luck to you",
+     "keys": [
+      "好运"
+     ]
+    },
+    {
+     "zh": "加油",
+     "py": "jiā yóu",
+     "en": "Come on / you can do it",
+     "keys": [
+      "加油"
+     ]
+    },
+    {
+     "zh": "别客气",
+     "py": "bié kè qi",
+     "en": "Do not be polite / help yourself",
+     "keys": [
+      "客气"
+     ]
+    },
+    {
+     "zh": "辛苦了",
+     "py": "xīn kǔ le",
+     "en": "Thanks for your hard work",
+     "keys": [
+      "辛苦"
+     ]
+    },
+    {
+     "zh": "麻烦你了",
+     "py": "má fan nǐ le",
+     "en": "Sorry to trouble you",
+     "keys": [
+      "麻烦"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "zuofan",
+   "name": "做饭",
+   "en": "Cooking",
+   "phrases": [
+    {
+     "zh": "我来做饭",
+     "py": "wǒ lái zuò fàn",
+     "en": "I will cook",
+     "keys": [
+      "做饭"
+     ]
+    },
+    {
+     "zh": "今天吃什么",
+     "py": "jīn tiān chī shén me",
+     "en": "What shall we eat today?",
+     "keys": [
+      "吃"
+     ]
+    },
+    {
+     "zh": "我想做炒饭",
+     "py": "wǒ xiǎng zuò chǎo fàn",
+     "en": "I want to make fried rice",
+     "keys": [
+      "炒饭"
+     ]
+    },
+    {
+     "zh": "怎么做这道菜",
+     "py": "zěn me zuò zhè dào cài",
+     "en": "How do I make this dish?",
+     "keys": [
+      "做",
+      "菜"
+     ]
+    },
+    {
+     "zh": "需要什么材料",
+     "py": "xū yào shén me cái liào",
+     "en": "What ingredients do I need?",
+     "keys": [
+      "材料"
+     ]
+    },
+    {
+     "zh": "请帮我切菜",
+     "py": "qǐng bāng wǒ qiē cài",
+     "en": "Please help me chop the vegetables",
+     "keys": [
+      "切菜"
+     ]
+    },
+    {
+     "zh": "盐放多少",
+     "py": "yán fàng duō shao",
+     "en": "How much salt should I add?",
+     "keys": [
+      "盐"
+     ]
+    },
+    {
+     "zh": "少放一点盐",
+     "py": "shǎo fàng yì diǎn yán",
+     "en": "Add a little less salt",
+     "keys": [
+      "盐"
+     ]
+    },
+    {
+     "zh": "多放一点糖",
+     "py": "duō fàng yì diǎn táng",
+     "en": "Add a little more sugar",
+     "keys": [
+      "糖"
+     ]
+    },
+    {
+     "zh": "不要太辣",
+     "py": "bú yào tài là",
+     "en": "Not too spicy, please",
+     "keys": [
+      "辣"
+     ]
+    },
+    {
+     "zh": "多放辣椒",
+     "py": "duō fàng là jiāo",
+     "en": "Add more chili peppers",
+     "keys": [
+      "辣椒"
+     ]
+    },
+    {
+     "zh": "油热了",
+     "py": "yóu rè le",
+     "en": "The oil is hot now",
+     "keys": [
+      "油"
+     ]
+    },
+    {
+     "zh": "水开了",
+     "py": "shuǐ kāi le",
+     "en": "The water is boiling",
+     "keys": [
+      "水开"
+     ]
+    },
+    {
+     "zh": "米饭好了",
+     "py": "mǐ fàn hǎo le",
+     "en": "The rice is ready",
+     "keys": [
+      "米饭"
+     ]
+    },
+    {
+     "zh": "菜炒好了",
+     "py": "cài chǎo hǎo le",
+     "en": "The dish is ready",
+     "keys": [
+      "炒好"
+     ]
+    },
+    {
+     "zh": "尝一下",
+     "py": "cháng yí xià",
+     "en": "Have a taste",
+     "keys": [
+      "尝"
+     ]
+    },
+    {
+     "zh": "味道怎么样",
+     "py": "wèi dao zěn me yàng",
+     "en": "How does it taste?",
+     "keys": [
+      "味道"
+     ]
+    },
+    {
+     "zh": "太咸了",
+     "py": "tài xián le",
+     "en": "It is too salty",
+     "keys": [
+      "咸"
+     ]
+    },
+    {
+     "zh": "有点淡",
+     "py": "yǒu diǎn dàn",
+     "en": "It is a bit bland",
+     "keys": [
+      "淡"
+     ]
+    },
+    {
+     "zh": "真好吃",
+     "py": "zhēn hǎo chī",
+     "en": "It is really delicious",
+     "keys": [
+      "好吃"
+     ]
+    },
+    {
+     "zh": "再来一点",
+     "py": "zài lái yì diǎn",
+     "en": "A little more, please",
+     "keys": [
+      "再来"
+     ]
+    },
+    {
+     "zh": "我吃饱了",
+     "py": "wǒ chī bǎo le",
+     "en": "I am full",
+     "keys": [
+      "吃饱"
+     ]
+    },
+    {
+     "zh": "洗碗吧",
+     "py": "xǐ wǎn ba",
+     "en": "Let us wash the dishes",
+     "keys": [
+      "洗碗"
+     ]
+    },
+    {
+     "zh": "厨房在哪儿",
+     "py": "chú fáng zài nǎr",
+     "en": "Where is the kitchen?",
+     "keys": [
+      "厨房"
+     ]
+    },
+    {
+     "zh": "有刀吗",
+     "py": "yǒu dāo ma",
+     "en": "Do you have a knife?",
+     "keys": [
+      "刀"
+     ]
+    },
+    {
+     "zh": "有锅吗",
+     "py": "yǒu guō ma",
+     "en": "Do you have a wok / pot?",
+     "keys": [
+      "锅"
+     ]
+    },
+    {
+     "zh": "买点鸡蛋",
+     "py": "mǎi diǎn jī dàn",
+     "en": "Buy some eggs",
+     "keys": [
+      "鸡蛋"
+     ]
+    },
+    {
+     "zh": "买点蔬菜",
+     "py": "mǎi diǎn shū cài",
+     "en": "Buy some vegetables",
+     "keys": [
+      "蔬菜"
+     ]
+    },
+    {
+     "zh": "买点肉",
+     "py": "mǎi diǎn ròu",
+     "en": "Buy some meat",
+     "keys": [
+      "肉"
+     ]
+    },
+    {
+     "zh": "冰箱里有牛奶",
+     "py": "bīng xiāng lǐ yǒu niú nǎi",
+     "en": "There is milk in the fridge",
+     "keys": [
+      "冰箱",
+      "牛奶"
+     ]
+    },
+    {
+     "zh": "这个怎么切",
+     "py": "zhè gè zěn me qiē",
+     "en": "How do I cut this?",
+     "keys": [
+      "切"
+     ]
+    },
+    {
+     "zh": "切成小块",
+     "py": "qiē chéng xiǎo kuài",
+     "en": "Cut it into small pieces",
+     "keys": [
+      "小块"
+     ]
+    },
+    {
+     "zh": "煮十分钟",
+     "py": "zhǔ shí fēn zhōng",
+     "en": "Boil it for ten minutes",
+     "keys": [
+      "煮"
+     ]
+    },
+    {
+     "zh": "炒三分钟",
+     "py": "chǎo sān fēn zhōng",
+     "en": "Stir-fry for three minutes",
+     "keys": [
+      "炒"
+     ]
+    },
+    {
+     "zh": "蒸鱼好吃",
+     "py": "zhēng yú hǎo chī",
+     "en": "Steamed fish is delicious",
+     "keys": [
+      "蒸鱼"
+     ]
+    },
+    {
+     "zh": "我不会做饭",
+     "py": "wǒ bú huì zuò fàn",
+     "en": "I cannot cook",
+     "keys": [
+      "做饭"
+     ]
+    },
+    {
+     "zh": "你教我做菜吧",
+     "py": "nǐ jiāo wǒ zuò cài ba",
+     "en": "Please teach me to cook",
+     "keys": [
+      "教",
+      "做菜"
+     ]
+    },
+    {
+     "zh": "这道菜叫什么",
+     "py": "zhè dào cài jiào shén me",
+     "en": "What is this dish called?",
+     "keys": [
+      "菜"
+     ]
+    },
+    {
+     "zh": "慢慢吃",
+     "py": "màn màn chī",
+     "en": "Eat slowly / enjoy your meal",
+     "keys": [
+      "慢"
+     ]
+    },
+    {
+     "zh": "干杯",
+     "py": "gān bēi",
+     "en": "Cheers",
+     "keys": [
+      "干杯"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lvyou",
+   "name": "旅游",
+   "en": "Travel & Sightseeing",
+   "phrases": [
+    {
+     "zh": "我想去旅游",
+     "py": "wǒ xiǎng qù lǚ yóu",
+     "en": "I want to go travelling",
+     "keys": [
+      "旅游"
+     ]
+    },
+    {
+     "zh": "这里有什么景点",
+     "py": "zhè lǐ yǒu shén me jǐng diǎn",
+     "en": "What sights are there here?",
+     "keys": [
+      "景点"
+     ]
+    },
+    {
+     "zh": "门票多少钱",
+     "py": "mén piào duō shao qián",
+     "en": "How much is the ticket?",
+     "keys": [
+      "门票"
+     ]
+    },
+    {
+     "zh": "两张门票",
+     "py": "liǎng zhāng mén piào",
+     "en": "Two tickets, please",
+     "keys": [
+      "门票"
+     ]
+    },
+    {
+     "zh": "几点开门",
+     "py": "jǐ diǎn kāi mén",
+     "en": "What time does it open?",
+     "keys": [
+      "开门"
+     ]
+    },
+    {
+     "zh": "几点关门",
+     "py": "jǐ diǎn guān mén",
+     "en": "What time does it close?",
+     "keys": [
+      "关门"
+     ]
+    },
+    {
+     "zh": "可以拍照吗",
+     "py": "kě yǐ pāi zhào ma",
+     "en": "May I take photos?",
+     "keys": [
+      "拍照"
+     ]
+    },
+    {
+     "zh": "帮我拍张照",
+     "py": "bāng wǒ pāi zhāng zhào",
+     "en": "Please take a photo for me",
+     "keys": [
+      "拍张照"
+     ]
+    },
+    {
+     "zh": "这里真漂亮",
+     "py": "zhè lǐ zhēn piào liang",
+     "en": "It is really beautiful here",
+     "keys": [
+      "漂亮"
+     ]
+    },
+    {
+     "zh": "风景真好",
+     "py": "fēng jǐng zhēn hǎo",
+     "en": "The scenery is wonderful",
+     "keys": [
+      "风景"
+     ]
+    },
+    {
+     "zh": "我想去长城",
+     "py": "wǒ xiǎng qù cháng chéng",
+     "en": "I want to go to the Great Wall",
+     "keys": [
+      "长城"
+     ]
+    },
+    {
+     "zh": "故宫在哪儿",
+     "py": "gù gōng zài nǎr",
+     "en": "Where is the Forbidden City?",
+     "keys": [
+      "故宫"
+     ]
+    },
+    {
+     "zh": "怎么去西湖",
+     "py": "zěn me qù xī hú",
+     "en": "How do I get to West Lake?",
+     "keys": [
+      "西湖"
+     ]
+    },
+    {
+     "zh": "有导游吗",
+     "py": "yǒu dǎo yóu ma",
+     "en": "Is there a tour guide?",
+     "keys": [
+      "导游"
+     ]
+    },
+    {
+     "zh": "有地图吗",
+     "py": "yǒu dì tú ma",
+     "en": "Do you have a map?",
+     "keys": [
+      "地图"
+     ]
+    },
+    {
+     "zh": "这个地方叫什么",
+     "py": "zhè gè dì fang jiào shén me",
+     "en": "What is this place called?",
+     "keys": [
+      "地方"
+     ]
+    },
+    {
+     "zh": "这里有什么历史",
+     "py": "zhè lǐ yǒu shén me lì shǐ",
+     "en": "What is the history of this place?",
+     "keys": [
+      "历史"
+     ]
+    },
+    {
+     "zh": "人太多了",
+     "py": "rén tài duō le",
+     "en": "There are too many people",
+     "keys": [
+      "太多了"
+     ]
+    },
+    {
+     "zh": "排队要多久",
+     "py": "pái duì yào duō jiǔ",
+     "en": "How long is the queue?",
+     "keys": [
+      "排队"
+     ]
+    },
+    {
+     "zh": "走累了",
+     "py": "zǒu lèi le",
+     "en": "I am tired from walking",
+     "keys": [
+      "累"
+     ]
+    },
+    {
+     "zh": "休息一下",
+     "py": "xiū xi yí xià",
+     "en": "Let us take a rest",
+     "keys": [
+      "休息"
+     ]
+    },
+    {
+     "zh": "买点纪念品",
+     "py": "mǎi diǎn jì niàn pǐn",
+     "en": "Buy some souvenirs",
+     "keys": [
+      "纪念品"
+     ]
+    },
+    {
+     "zh": "这个多少钱",
+     "py": "zhè gè duō shao qián",
+     "en": "How much is this?",
+     "keys": [
+      "多少钱"
+     ]
+    },
+    {
+     "zh": "我想去海边",
+     "py": "wǒ xiǎng qù hǎi biān",
+     "en": "I want to go to the seaside",
+     "keys": [
+      "海边"
+     ]
+    },
+    {
+     "zh": "我想爬山",
+     "py": "wǒ xiǎng pá shān",
+     "en": "I want to climb a mountain",
+     "keys": [
+      "爬山"
+     ]
+    },
+    {
+     "zh": "日出真美",
+     "py": "rì chū zhēn měi",
+     "en": "The sunrise is beautiful",
+     "keys": [
+      "日出"
+     ]
+    },
+    {
+     "zh": "日落真美",
+     "py": "rì luò zhēn měi",
+     "en": "The sunset is beautiful",
+     "keys": [
+      "日落"
+     ]
+    },
+    {
+     "zh": "今天天气真好",
+     "py": "jīn tiān tiān qì zhēn hǎo",
+     "en": "The weather is great today",
+     "keys": [
+      "天气"
+     ]
+    },
+    {
+     "zh": "明天会下雨吗",
+     "py": "míng tiān huì xià yǔ ma",
+     "en": "Will it rain tomorrow?",
+     "keys": [
+      "下雨"
+     ]
+    },
+    {
+     "zh": "带伞了吗",
+     "py": "dài sǎn le ma",
+     "en": "Did you bring an umbrella?",
+     "keys": [
+      "伞"
+     ]
+    },
+    {
+     "zh": "订酒店了吗",
+     "py": "dìng jiǔ diàn le ma",
+     "en": "Have you booked a hotel?",
+     "keys": [
+      "订",
+      "酒店"
+     ]
+    },
+    {
+     "zh": "行李太重了",
+     "py": "xíng li tài zhòng le",
+     "en": "The luggage is too heavy",
+     "keys": [
+      "行李"
+     ]
+    },
+    {
+     "zh": "护照带了吗",
+     "py": "hù zhào dài le ma",
+     "en": "Did you bring your passport?",
+     "keys": [
+      "护照"
+     ]
+    },
+    {
+     "zh": "签证办好了",
+     "py": "qiān zhèng bàn hǎo le",
+     "en": "The visa is ready",
+     "keys": [
+      "签证"
+     ]
+    },
+    {
+     "zh": "玩得开心吗",
+     "py": "wán de kāi xīn ma",
+     "en": "Did you have fun?",
+     "keys": [
+      "开心"
+     ]
+    },
+    {
+     "zh": "玩得很开心",
+     "py": "wán de hěn kāi xīn",
+     "en": "I had a great time",
+     "keys": [
+      "开心"
+     ]
+    },
+    {
+     "zh": "下次还想来",
+     "py": "xià cì hái xiǎng lái",
+     "en": "I want to come again next time",
+     "keys": [
+      "下次"
+     ]
+    },
+    {
+     "zh": "一路平安",
+     "py": "yī lù píng ān",
+     "en": "Have a safe trip",
+     "keys": [
+      "平安"
+     ]
+    },
+    {
+     "zh": "旅途愉快",
+     "py": "lǚ tú yú kuài",
+     "en": "Have a pleasant trip",
+     "keys": [
+      "愉快"
+     ]
+    },
+    {
+     "zh": "到家告诉我",
+     "py": "dào jiā gào su wǒ",
+     "en": "Tell me when you get home",
+     "keys": [
+      "到家"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "bangongshi",
+   "name": "办公室",
+   "en": "Office",
+   "phrases": [
+    {
+     "zh": "早上好",
+     "py": "zǎo shang hǎo",
+     "en": "Good morning",
+     "keys": [
+      "早上"
+     ]
+    },
+    {
+     "zh": "开会了",
+     "py": "kāi huì le",
+     "en": "Time for the meeting",
+     "keys": [
+      "开会"
+     ]
+    },
+    {
+     "zh": "会议几点开始",
+     "py": "huì yì jǐ diǎn kāi shǐ",
+     "en": "What time does the meeting start?",
+     "keys": [
+      "会议"
+     ]
+    },
+    {
+     "zh": "会议室在哪儿",
+     "py": "huì yì shì zài nǎr",
+     "en": "Where is the meeting room?",
+     "keys": [
+      "会议室"
+     ]
+    },
+    {
+     "zh": "请把文件给我",
+     "py": "qǐng bǎ wén jiàn gěi wǒ",
+     "en": "Please give me the documents",
+     "keys": [
+      "文件"
+     ]
+    },
+    {
+     "zh": "文件准备好了",
+     "py": "wén jiàn zhǔn bèi hǎo le",
+     "en": "The documents are ready",
+     "keys": [
+      "文件"
+     ]
+    },
+    {
+     "zh": "请发邮件给我",
+     "py": "qǐng fā yóu jiàn gěi wǒ",
+     "en": "Please email it to me",
+     "keys": [
+      "邮件"
+     ]
+    },
+    {
+     "zh": "邮件收到了",
+     "py": "yóu jiàn shōu dào le",
+     "en": "I received the email",
+     "keys": [
+      "邮件"
+     ]
+    },
+    {
+     "zh": "请打印一下",
+     "py": "qǐng dǎ yìn yí xià",
+     "en": "Please print this",
+     "keys": [
+      "打印"
+     ]
+    },
+    {
+     "zh": "打印机坏了",
+     "py": "dǎ yìn jī huài le",
+     "en": "The printer is broken",
+     "keys": [
+      "打印机"
+     ]
+    },
+    {
+     "zh": "电脑没电了",
+     "py": "diàn nǎo méi diàn le",
+     "en": "My computer is out of power",
+     "keys": [
+      "电脑"
+     ]
+    },
+    {
+     "zh": "网络断了",
+     "py": "wǎng luò duàn le",
+     "en": "The internet is down",
+     "keys": [
+      "网络"
+     ]
+    },
+    {
+     "zh": "今天加班吗",
+     "py": "jīn tiān jiā bān ma",
+     "en": "Are we working overtime today?",
+     "keys": [
+      "加班"
+     ]
+    },
+    {
+     "zh": "我今天请假",
+     "py": "wǒ jīn tiān qǐng jià",
+     "en": "I am taking leave today",
+     "keys": [
+      "请假"
+     ]
+    },
+    {
+     "zh": "老板在吗",
+     "py": "lǎo bǎn zài ma",
+     "en": "Is the boss in?",
+     "keys": [
+      "老板"
+     ]
+    },
+    {
+     "zh": "经理找你",
+     "py": "jīng lǐ zhǎo nǐ",
+     "en": "The manager is looking for you",
+     "keys": [
+      "经理"
+     ]
+    },
+    {
+     "zh": "请等一下",
+     "py": "qǐng děng yí xià",
+     "en": "Please wait a moment",
+     "keys": [
+      "等"
+     ]
+    },
+    {
+     "zh": "我马上就来",
+     "py": "wǒ mǎ shàng jiù lái",
+     "en": "I will be right there",
+     "keys": [
+      "马上"
+     ]
+    },
+    {
+     "zh": "这个问题怎么解决",
+     "py": "zhè gè wèn tí zěn me jiě jué",
+     "en": "How do we solve this problem?",
+     "keys": [
+      "问题",
+      "解决"
+     ]
+    },
+    {
+     "zh": "我需要帮助",
+     "py": "wǒ xū yào bāng zhù",
+     "en": "I need help",
+     "keys": [
+      "帮助"
+     ]
+    },
+    {
+     "zh": "请帮我看一下",
+     "py": "qǐng bāng wǒ kàn yí xià",
+     "en": "Please take a look for me",
+     "keys": [
+      "帮"
+     ]
+    },
+    {
+     "zh": "报告写好了",
+     "py": "bào gào xiě hǎo le",
+     "en": "The report is finished",
+     "keys": [
+      "报告"
+     ]
+    },
+    {
+     "zh": "方案通过了",
+     "py": "fāng àn tōng guò le",
+     "en": "The plan was approved",
+     "keys": [
+      "方案"
+     ]
+    },
+    {
+     "zh": "需要修改吗",
+     "py": "xū yào xiū gǎi ma",
+     "en": "Does it need changes?",
+     "keys": [
+      "修改"
+     ]
+    },
+    {
+     "zh": "截止时间是明天",
+     "py": "jié zhǐ shí jiān shì míng tiān",
+     "en": "The deadline is tomorrow",
+     "keys": [
+      "截止"
+     ]
+    },
+    {
+     "zh": "来不及了",
+     "py": "lái bu jí le",
+     "en": "There is not enough time",
+     "keys": [
+      "来不及"
+     ]
+    },
+    {
+     "zh": "别着急",
+     "py": "bié zháo jí",
+     "en": "Do not worry / take your time",
+     "keys": [
+      "着急"
+     ]
+    },
+    {
+     "zh": "慢慢来",
+     "py": "màn màn lái",
+     "en": "Take it slowly",
+     "keys": [
+      "慢慢"
+     ]
+    },
+    {
+     "zh": "做得很好",
+     "py": "zuò de hěn hǎo",
+     "en": "Well done",
+     "keys": [
+      "很好"
+     ]
+    },
+    {
+     "zh": "辛苦了",
+     "py": "xīn kǔ le",
+     "en": "Thanks for your hard work",
+     "keys": [
+      "辛苦"
+     ]
+    },
+    {
+     "zh": "下班了",
+     "py": "xià bān le",
+     "en": "Time to get off work",
+     "keys": [
+      "下班"
+     ]
+    },
+    {
+     "zh": "一起吃午饭吧",
+     "py": "yì qǐ chī wǔ fàn ba",
+     "en": "Let us have lunch together",
+     "keys": [
+      "午饭"
+     ]
+    },
+    {
+     "zh": "喝杯咖啡吧",
+     "py": "hē bēi kā fēi ba",
+     "en": "Let us have a cup of coffee",
+     "keys": [
+      "咖啡"
+     ]
+    },
+    {
+     "zh": "茶还是咖啡",
+     "py": "chá hái shi kā fēi",
+     "en": "Tea or coffee?",
+     "keys": [
+      "茶",
+      "咖啡"
+     ]
+    },
+    {
+     "zh": "我去倒水",
+     "py": "wǒ qù dào shuǐ",
+     "en": "I will get some water",
+     "keys": [
+      "倒水"
+     ]
+    },
+    {
+     "zh": "空调太冷了",
+     "py": "kōng tiáo tài lěng le",
+     "en": "The air conditioning is too cold",
+     "keys": [
+      "空调"
+     ]
+    },
+    {
+     "zh": "把空调开高一点",
+     "py": "bǎ kōng tiáo kāi gāo yì diǎn",
+     "en": "Turn the air conditioning up a bit",
+     "keys": [
+      "空调"
+     ]
+    },
+    {
+     "zh": "窗户关一下",
+     "py": "chuāng hu guān yí xià",
+     "en": "Please close the window",
+     "keys": [
+      "窗户"
+     ]
+    },
+    {
+     "zh": "灯关一下",
+     "py": "dēng guān yí xià",
+     "en": "Please turn off the light",
+     "keys": [
+      "灯"
+     ]
+    },
+    {
+     "zh": "明天见",
+     "py": "míng tiān jiàn",
+     "en": "See you tomorrow",
+     "keys": [
+      "明天"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "yiyuan",
+   "name": "医院",
+   "en": "Hospital",
+   "phrases": [
+    {
+     "zh": "我不舒服",
+     "py": "wǒ bù shū fu",
+     "en": "I do not feel well",
+     "keys": [
+      "不舒服"
+     ]
+    },
+    {
+     "zh": "我生病了",
+     "py": "wǒ shēng bìng le",
+     "en": "I am ill",
+     "keys": [
+      "生病"
+     ]
+    },
+    {
+     "zh": "我头疼",
+     "py": "wǒ tóu téng",
+     "en": "I have a headache",
+     "keys": [
+      "头疼"
+     ]
+    },
+    {
+     "zh": "我肚子疼",
+     "py": "wǒ dù zi téng",
+     "en": "I have a stomachache",
+     "keys": [
+      "肚子疼"
+     ]
+    },
+    {
+     "zh": "我发烧了",
+     "py": "wǒ fā shāo le",
+     "en": "I have a fever",
+     "keys": [
+      "发烧"
+     ]
+    },
+    {
+     "zh": "我感冒了",
+     "py": "wǒ gǎn mào le",
+     "en": "I have a cold",
+     "keys": [
+      "感冒"
+     ]
+    },
+    {
+     "zh": "我咳嗽",
+     "py": "wǒ ké sou",
+     "en": "I have a cough",
+     "keys": [
+      "咳嗽"
+     ]
+    },
+    {
+     "zh": "我牙疼",
+     "py": "wǒ yá téng",
+     "en": "I have a toothache",
+     "keys": [
+      "牙疼"
+     ]
+    },
+    {
+     "zh": "我喉咙疼",
+     "py": "wǒ hóu lóng téng",
+     "en": "I have a sore throat",
+     "keys": [
+      "喉咙疼"
+     ]
+    },
+    {
+     "zh": "我头晕",
+     "py": "wǒ tóu yūn",
+     "en": "I feel dizzy",
+     "keys": [
+      "头晕"
+     ]
+    },
+    {
+     "zh": "我想吐",
+     "py": "wǒ xiǎng tù",
+     "en": "I feel like vomiting",
+     "keys": [
+      "吐"
+     ]
+    },
+    {
+     "zh": "我拉肚子了",
+     "py": "wǒ lā dù zi le",
+     "en": "I have diarrhea",
+     "keys": [
+      "拉肚子"
+     ]
+    },
+    {
+     "zh": "我睡不着",
+     "py": "wǒ shuì bu zháo",
+     "en": "I cannot sleep",
+     "keys": [
+      "睡不着"
+     ]
+    },
+    {
+     "zh": "我过敏了",
+     "py": "wǒ guò mǐn le",
+     "en": "I have an allergy",
+     "keys": [
+      "过敏"
+     ]
+    },
+    {
+     "zh": "我受伤了",
+     "py": "wǒ shòu shāng le",
+     "en": "I am injured",
+     "keys": [
+      "受伤"
+     ]
+    },
+    {
+     "zh": "需要看医生",
+     "py": "xū yào kàn yī shēng",
+     "en": "I need to see a doctor",
+     "keys": [
+      "医生"
+     ]
+    },
+    {
+     "zh": "挂号在哪儿",
+     "py": "guà hào zài nǎr",
+     "en": "Where do I register?",
+     "keys": [
+      "挂号"
+     ]
+    },
+    {
+     "zh": "请帮我挂号",
+     "py": "qǐng bāng wǒ guà hào",
+     "en": "Please help me register",
+     "keys": [
+      "挂号"
+     ]
+    },
+    {
+     "zh": "医生在哪儿",
+     "py": "yī shēng zài nǎr",
+     "en": "Where is the doctor?",
+     "keys": [
+      "医生"
+     ]
+    },
+    {
+     "zh": "药房在哪儿",
+     "py": "yào fáng zài nǎr",
+     "en": "Where is the pharmacy?",
+     "keys": [
+      "药房"
+     ]
+    },
+    {
+     "zh": "这个药怎么吃",
+     "py": "zhè gè yào zěn me chī",
+     "en": "How do I take this medicine?",
+     "keys": [
+      "药"
+     ]
+    },
+    {
+     "zh": "一天吃三次",
+     "py": "yì tiān chī sān cì",
+     "en": "Take it three times a day",
+     "keys": [
+      "三次"
+     ]
+    },
+    {
+     "zh": "饭后吃药",
+     "py": "fàn hòu chī yào",
+     "en": "Take the medicine after meals",
+     "keys": [
+      "饭后"
+     ]
+    },
+    {
+     "zh": "需要打针吗",
+     "py": "xū yào dǎ zhēn ma",
+     "en": "Do I need an injection?",
+     "keys": [
+      "打针"
+     ]
+    },
+    {
+     "zh": "需要住院吗",
+     "py": "xū yào zhù yuàn ma",
+     "en": "Do I need to stay in hospital?",
+     "keys": [
+      "住院"
+     ]
+    },
+    {
+     "zh": "疼得厉害",
+     "py": "téng de lì hai",
+     "en": "It hurts a lot",
+     "keys": [
+      "疼"
+     ]
+    },
+    {
+     "zh": "好一点了",
+     "py": "hǎo yì diǎn le",
+     "en": "I feel a bit better",
+     "keys": [
+      "好一点"
+     ]
+    },
+    {
+     "zh": "好多了",
+     "py": "hǎo duō le",
+     "en": "Much better now",
+     "keys": [
+      "好多"
+     ]
+    },
+    {
+     "zh": "多喝水",
+     "py": "duō hē shuǐ",
+     "en": "Drink more water",
+     "keys": [
+      "喝水"
+     ]
+    },
+    {
+     "zh": "多休息",
+     "py": "duō xiū xi",
+     "en": "Get more rest",
+     "keys": [
+      "休息"
+     ]
+    },
+    {
+     "zh": "别熬夜",
+     "py": "bié áo yè",
+     "en": "Do not stay up late",
+     "keys": [
+      "熬夜"
+     ]
+    },
+    {
+     "zh": "量一下体温",
+     "py": "liáng yí xià tǐ wēn",
+     "en": "Please take my temperature",
+     "keys": [
+      "体温"
+     ]
+    },
+    {
+     "zh": "量一下血压",
+     "py": "liáng yí xià xuè yā",
+     "en": "Please check my blood pressure",
+     "keys": [
+      "血压"
+     ]
+    },
+    {
+     "zh": "需要做检查吗",
+     "py": "xū yào zuò jiǎn chá ma",
+     "en": "Do I need any tests?",
+     "keys": [
+      "检查"
+     ]
+    },
+    {
+     "zh": "结果出来了",
+     "py": "jié guǒ chū lái le",
+     "en": "The results are out",
+     "keys": [
+      "结果"
+     ]
+    },
+    {
+     "zh": "没什么大问题",
+     "py": "méi shén me dà wèn tí",
+     "en": "Nothing serious",
+     "keys": [
+      "问题"
+     ]
+    },
+    {
+     "zh": "早日康复",
+     "py": "zǎo rì kāng fù",
+     "en": "Get well soon",
+     "keys": [
+      "康复"
+     ]
+    },
+    {
+     "zh": "谢谢医生",
+     "py": "xiè xie yī shēng",
+     "en": "Thank you, doctor",
+     "keys": [
+      "谢谢",
+      "医生"
+     ]
+    },
+    {
+     "zh": "医药费多少钱",
+     "py": "yī yào fèi duō shao qián",
+     "en": "How much is the medical bill?",
+     "keys": [
+      "医药费"
+     ]
+    },
+    {
+     "zh": "可以刷医保吗",
+     "py": "kě yǐ shuā yī bǎo ma",
+     "en": "Can I use medical insurance?",
+     "keys": [
+      "医保"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lvshi",
+   "name": "律师",
+   "en": "Lawyer & Legal",
+   "phrases": [
+    {
+     "zh": "我想咨询法律问题",
+     "py": "wǒ xiǎng zī xún fǎ lǜ wèn tí",
+     "en": "I would like to consult on a legal matter",
+     "keys": [
+      "咨询",
+      "法律"
+     ]
+    },
+    {
+     "zh": "我需要律师",
+     "py": "wǒ xū yào lǜ shī",
+     "en": "I need a lawyer",
+     "keys": [
+      "律师"
+     ]
+    },
+    {
+     "zh": "您是律师吗",
+     "py": "nín shì lǜ shī ma",
+     "en": "Are you a lawyer?",
+     "keys": [
+      "律师"
+     ]
+    },
+    {
+     "zh": "咨询费多少钱",
+     "py": "zī xún fèi duō shao qián",
+     "en": "How much is the consultation fee?",
+     "keys": [
+      "咨询费"
+     ]
+    },
+    {
+     "zh": "可以预约吗",
+     "py": "kě yǐ yù yuē ma",
+     "en": "Can I make an appointment?",
+     "keys": [
+      "预约"
+     ]
+    },
+    {
+     "zh": "请帮我看看合同",
+     "py": "qǐng bāng wǒ kàn kan hé tong",
+     "en": "Please review this contract for me",
+     "keys": [
+      "合同"
+     ]
+    },
+    {
+     "zh": "合同有问题吗",
+     "py": "hé tong yǒu wèn tí ma",
+     "en": "Is there any problem with the contract?",
+     "keys": [
+      "合同"
+     ]
+    },
+    {
+     "zh": "需要签合同吗",
+     "py": "xū yào qiān hé tong ma",
+     "en": "Do I need to sign a contract?",
+     "keys": [
+      "签",
+      "合同"
+     ]
+    },
+    {
+     "zh": "合同什么时候到期",
+     "py": "hé tong shén me shí hou dào qī",
+     "en": "When does the contract expire?",
+     "keys": [
+      "到期"
+     ]
+    },
+    {
+     "zh": "这合法吗",
+     "py": "zhè hé fǎ ma",
+     "en": "Is this legal?",
+     "keys": [
+      "合法"
+     ]
+    },
+    {
+     "zh": "这违法吗",
+     "py": "zhè wéi fǎ ma",
+     "en": "Is this against the law?",
+     "keys": [
+      "违法"
+     ]
+    },
+    {
+     "zh": "我的权利是什么",
+     "py": "wǒ de quán lì shì shén me",
+     "en": "What are my rights?",
+     "keys": [
+      "权利"
+     ]
+    },
+    {
+     "zh": "我有什么义务",
+     "py": "wǒ yǒu shén me yì wù",
+     "en": "What are my obligations?",
+     "keys": [
+      "义务"
+     ]
+    },
+    {
+     "zh": "可以起诉吗",
+     "py": "kě yǐ qǐ sù ma",
+     "en": "Can I sue?",
+     "keys": [
+      "起诉"
+     ]
+    },
+    {
+     "zh": "我想报警",
+     "py": "wǒ xiǎng bào jǐng",
+     "en": "I want to call the police",
+     "keys": [
+      "报警"
+     ]
+    },
+    {
+     "zh": "警察局在哪儿",
+     "py": "jǐng chá jú zài nǎr",
+     "en": "Where is the police station?",
+     "keys": [
+      "警察局"
+     ]
+    },
+    {
+     "zh": "我的护照丢了",
+     "py": "wǒ de hù zhào diū le",
+     "en": "I lost my passport",
+     "keys": [
+      "护照",
+      "丢"
+     ]
+    },
+    {
+     "zh": "签证过期了",
+     "py": "qiān zhèng guò qī le",
+     "en": "My visa has expired",
+     "keys": [
+      "签证",
+      "过期"
+     ]
+    },
+    {
+     "zh": "签证怎么延期",
+     "py": "qiān zhèng zěn me yán qī",
+     "en": "How do I extend my visa?",
+     "keys": [
+      "签证",
+      "延期"
+     ]
+    },
+    {
+     "zh": "工作签证怎么办",
+     "py": "gōng zuò qiān zhèng zěn me bàn",
+     "en": "How do I get a work visa?",
+     "keys": [
+      "工作签证"
+     ]
+    },
+    {
+     "zh": "居留许可怎么办",
+     "py": "jū liú xǔ kě zěn me bàn",
+     "en": "How do I get a residence permit?",
+     "keys": [
+      "居留许可"
+     ]
+    },
+    {
+     "zh": "房东不退押金",
+     "py": "fáng dōng bù tuì yā jīn",
+     "en": "The landlord will not return my deposit",
+     "keys": [
+      "房东",
+      "押金"
+     ]
+    },
+    {
+     "zh": "公司欠我工资",
+     "py": "gōng sī qiàn wǒ gōng zī",
+     "en": "The company owes me wages",
+     "keys": [
+      "工资"
+     ]
+    },
+    {
+     "zh": "我被解雇了",
+     "py": "wǒ bèi jiě gù le",
+     "en": "I was fired",
+     "keys": [
+      "解雇"
+     ]
+    },
+    {
+     "zh": "可以赔偿吗",
+     "py": "kě yǐ péi cháng ma",
+     "en": "Can I get compensation?",
+     "keys": [
+      "赔偿"
+     ]
+    },
+    {
+     "zh": "需要哪些材料",
+     "py": "xū yào nǎ xiē cái liào",
+     "en": "What documents do I need?",
+     "keys": [
+      "材料"
+     ]
+    },
+    {
+     "zh": "请签字",
+     "py": "qǐng qiān zì",
+     "en": "Please sign here",
+     "keys": [
+      "签字"
+     ]
+    },
+    {
+     "zh": "请盖章",
+     "py": "qǐng gài zhāng",
+     "en": "Please stamp it",
+     "keys": [
+      "盖章"
+     ]
+    },
+    {
+     "zh": "复印件可以吗",
+     "py": "fù yìn jiàn kě yǐ ma",
+     "en": "Is a copy acceptable?",
+     "keys": [
+      "复印件"
+     ]
+    },
+    {
+     "zh": "原件在这里",
+     "py": "yuán jiàn zài zhè lǐ",
+     "en": "Here is the original",
+     "keys": [
+      "原件"
+     ]
+    },
+    {
+     "zh": "需要翻译吗",
+     "py": "xū yào fān yì ma",
+     "en": "Does it need translation?",
+     "keys": [
+      "翻译"
+     ]
+    },
+    {
+     "zh": "需要公证吗",
+     "py": "xū yào gōng zhèng ma",
+     "en": "Does it need notarization?",
+     "keys": [
+      "公证"
+     ]
+    },
+    {
+     "zh": "开庭时间是什么时候",
+     "py": "kāi tíng shí jiān shì shén me shí hou",
+     "en": "When is the court hearing?",
+     "keys": [
+      "开庭"
+     ]
+    },
+    {
+     "zh": "我需要翻译",
+     "py": "wǒ xū yào fān yì",
+     "en": "I need an interpreter",
+     "keys": [
+      "翻译"
+     ]
+    },
+    {
+     "zh": "请慢慢说",
+     "py": "qǐng màn màn shuō",
+     "en": "Please speak slowly",
+     "keys": [
+      "慢慢"
+     ]
+    },
+    {
+     "zh": "我不懂法律",
+     "py": "wǒ bù dǒng fǎ lǜ",
+     "en": "I do not understand the law",
+     "keys": [
+      "法律"
+     ]
+    },
+    {
+     "zh": "谢谢您的帮助",
+     "py": "xiè xie nín de bāng zhù",
+     "en": "Thank you for your help",
+     "keys": [
+      "谢谢",
+      "帮助"
+     ]
+    },
+    {
+     "zh": "下次什么时候见",
+     "py": "xià cì shén me shí hou jiàn",
+     "en": "When shall we meet next?",
+     "keys": [
+      "下次"
+     ]
+    },
+    {
+     "zh": "有问题我再联系您",
+     "py": "yǒu wèn tí wǒ zài lián xì nín",
+     "en": "I will contact you if there are questions",
+     "keys": [
+      "联系"
+     ]
+    },
+    {
+     "zh": "请保护我的隐私",
+     "py": "qǐng bǎo hù wǒ de yǐn sī",
+     "en": "Please protect my privacy",
+     "keys": [
+      "隐私"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dache",
+   "name": "打车",
+   "en": "Taxi",
+   "phrases": [
+    {
+     "zh": "请去机场",
+     "py": "qǐng qù jī chǎng",
+     "en": "To the airport, please",
+     "keys": [
+      "机场"
+     ]
+    },
+    {
+     "zh": "请去火车站",
+     "py": "qǐng qù huǒ chē zhàn",
+     "en": "To the train station, please",
+     "keys": [
+      "火车站"
+     ]
+    },
+    {
+     "zh": "去这个地址",
+     "py": "qù zhè gè dì zhǐ",
+     "en": "To this address, please",
+     "keys": [
+      "地址"
+     ]
+    },
+    {
+     "zh": "多少钱",
+     "py": "duō shao qián",
+     "en": "How much is it?",
+     "keys": [
+      "多少钱"
+     ]
+    },
+    {
+     "zh": "大概多少钱",
+     "py": "dà gài duō shao qián",
+     "en": "About how much will it cost?",
+     "keys": [
+      "大概"
+     ]
+    },
+    {
+     "zh": "打表吗",
+     "py": "dǎ biǎo ma",
+     "en": "Will you use the meter?",
+     "keys": [
+      "打表"
+     ]
+    },
+    {
+     "zh": "请打表",
+     "py": "qǐng dǎ biǎo",
+     "en": "Please use the meter",
+     "keys": [
+      "打表"
+     ]
+    },
+    {
+     "zh": "请开慢一点",
+     "py": "qǐng kāi màn yì diǎn",
+     "en": "Please drive a bit slower",
+     "keys": [
+      "慢"
+     ]
+    },
+    {
+     "zh": "请开快一点",
+     "py": "qǐng kāi kuài yì diǎn",
+     "en": "Please drive a bit faster",
+     "keys": [
+      "快"
+     ]
+    },
+    {
+     "zh": "我赶时间",
+     "py": "wǒ gǎn shí jiān",
+     "en": "I am in a hurry",
+     "keys": [
+      "赶时间"
+     ]
+    },
+    {
+     "zh": "在这里停",
+     "py": "zài zhè lǐ tíng",
+     "en": "Stop here, please",
+     "keys": [
+      "停"
+     ]
+    },
+    {
+     "zh": "前面路口停",
+     "py": "qián miàn lù kǒu tíng",
+     "en": "Stop at the next intersection",
+     "keys": [
+      "路口"
+     ]
+    },
+    {
+     "zh": "靠边停",
+     "py": "kào biān tíng",
+     "en": "Pull over, please",
+     "keys": [
+      "靠边"
+     ]
+    },
+    {
+     "zh": "请等我一下",
+     "py": "qǐng děng wǒ yí xià",
+     "en": "Please wait for me a moment",
+     "keys": [
+      "等"
+     ]
+    },
+    {
+     "zh": "我马上回来",
+     "py": "wǒ mǎ shàng huí lai",
+     "en": "I will be right back",
+     "keys": [
+      "马上"
+     ]
+    },
+    {
+     "zh": "可以刷卡吗",
+     "py": "kě yǐ shuā kǎ ma",
+     "en": "Can I pay by card?",
+     "keys": [
+      "刷卡"
+     ]
+    },
+    {
+     "zh": "可以扫码吗",
+     "py": "kě yǐ sǎo mǎ ma",
+     "en": "Can I pay by QR code?",
+     "keys": [
+      "扫码"
+     ]
+    },
+    {
+     "zh": "我付现金",
+     "py": "wǒ fù xiàn jīn",
+     "en": "I will pay in cash",
+     "keys": [
+      "现金"
+     ]
+    },
+    {
+     "zh": "请给我发票",
+     "py": "qǐng gěi wǒ fā piào",
+     "en": "Please give me a receipt",
+     "keys": [
+      "发票"
+     ]
+    },
+    {
+     "zh": "空调开一下",
+     "py": "kōng tiáo kāi yí xià",
+     "en": "Please turn on the air conditioning",
+     "keys": [
+      "空调"
+     ]
+    },
+    {
+     "zh": "空调太冷了",
+     "py": "kōng tiáo tài lěng le",
+     "en": "The air conditioning is too cold",
+     "keys": [
+      "空调"
+     ]
+    },
+    {
+     "zh": "开窗可以吗",
+     "py": "kāi chuāng kě yǐ ma",
+     "en": "May I open the window?",
+     "keys": [
+      "开窗"
+     ]
+    },
+    {
+     "zh": "堵车吗",
+     "py": "dǔ chē ma",
+     "en": "Is there traffic?",
+     "keys": [
+      "堵车"
+     ]
+    },
+    {
+     "zh": "还要多久",
+     "py": "hái yào duō jiǔ",
+     "en": "How much longer?",
+     "keys": [
+      "多久"
+     ]
+    },
+    {
+     "zh": "快到了吗",
+     "py": "kuài dào le ma",
+     "en": "Are we almost there?",
+     "keys": [
+      "快到"
+     ]
+    },
+    {
+     "zh": "到了叫我",
+     "py": "dào le jiào wǒ",
+     "en": "Please tell me when we arrive",
+     "keys": [
+      "到了"
+     ]
+    },
+    {
+     "zh": "我睡一会儿",
+     "py": "wǒ shuì yī huì r",
+     "en": "I will take a nap",
+     "keys": [
+      "睡"
+     ]
+    },
+    {
+     "zh": "东西忘在车上了",
+     "py": "dōng xi wàng zài chē shàng le",
+     "en": "I left something in the car",
+     "keys": [
+      "忘"
+     ]
+    },
+    {
+     "zh": "师傅，谢谢",
+     "py": "shī fu， xiè xie",
+     "en": "Thank you, driver",
+     "keys": [
+      "师傅"
+     ]
+    },
+    {
+     "zh": "师傅辛苦了",
+     "py": "shī fu xīn kǔ le",
+     "en": "Thanks for your hard work, driver",
+     "keys": [
+      "师傅",
+      "辛苦"
+     ]
+    },
+    {
+     "zh": "去酒店",
+     "py": "qù jiǔ diàn",
+     "en": "To the hotel, please",
+     "keys": [
+      "酒店"
+     ]
+    },
+    {
+     "zh": "去医院",
+     "py": "qù yī yuàn",
+     "en": "To the hospital, please",
+     "keys": [
+      "医院"
+     ]
+    },
+    {
+     "zh": "去学校",
+     "py": "qù xué xiào",
+     "en": "To the school, please",
+     "keys": [
+      "学校"
+     ]
+    },
+    {
+     "zh": "去市中心",
+     "py": "qù shì zhōng xīn",
+     "en": "To the city center, please",
+     "keys": [
+      "市中心"
+     ]
+    },
+    {
+     "zh": "走高速吗",
+     "py": "zǒu gāo sù ma",
+     "en": "Will we take the expressway?",
+     "keys": [
+      "高速"
+     ]
+    },
+    {
+     "zh": "走这条路近",
+     "py": "zǒu zhè tiáo lù jìn",
+     "en": "This road is shorter",
+     "keys": [
+      "近"
+     ]
+    },
+    {
+     "zh": "绕路了",
+     "py": "rào lù le",
+     "en": "We are taking a detour",
+     "keys": [
+      "绕路"
+     ]
+    },
+    {
+     "zh": "请走大路",
+     "py": "qǐng zǒu dà lù",
+     "en": "Please take the main road",
+     "keys": [
+      "大路"
+     ]
+    },
+    {
+     "zh": "后备箱开一下",
+     "py": "hòu bèi xiāng kāi yí xià",
+     "en": "Please open the trunk",
+     "keys": [
+      "后备箱"
+     ]
+    },
+    {
+     "zh": "行李放后面",
+     "py": "xíng li fàng hòu miàn",
+     "en": "Put the luggage in the back",
+     "keys": [
+      "行李"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "gouwu",
+   "name": "购物",
+   "en": "Shopping",
+   "phrases": [
+    {
+     "zh": "我想买衣服",
+     "py": "wǒ xiǎng mǎi yī fu",
+     "en": "I want to buy clothes",
+     "keys": [
+      "衣服"
+     ]
+    },
+    {
+     "zh": "这个多少钱",
+     "py": "zhè gè duō shao qián",
+     "en": "How much is this?",
+     "keys": [
+      "多少钱"
+     ]
+    },
+    {
+     "zh": "太贵了",
+     "py": "tài guì le",
+     "en": "That is too expensive",
+     "keys": [
+      "贵"
+     ]
+    },
+    {
+     "zh": "便宜一点",
+     "py": "pián yi yì diǎn",
+     "en": "A bit cheaper, please",
+     "keys": [
+      "便宜"
+     ]
+    },
+    {
+     "zh": "能打折吗",
+     "py": "néng dǎ zhé ma",
+     "en": "Can you give a discount?",
+     "keys": [
+      "打折"
+     ]
+    },
+    {
+     "zh": "有折扣吗",
+     "py": "yǒu zhé kòu ma",
+     "en": "Is there a discount?",
+     "keys": [
+      "折扣"
+     ]
+    },
+    {
+     "zh": "最低多少钱",
+     "py": "zuì dī duō shao qián",
+     "en": "What is your lowest price?",
+     "keys": [
+      "最低"
+     ]
+    },
+    {
+     "zh": "我再看看",
+     "py": "wǒ zài kàn kan",
+     "en": "I will look around a bit more",
+     "keys": [
+      "看看"
+     ]
+    },
+    {
+     "zh": "我要这个",
+     "py": "wǒ yào zhè gè",
+     "en": "I will take this one",
+     "keys": [
+      "这个"
+     ]
+    },
+    {
+     "zh": "我要两个",
+     "py": "wǒ yào liǎng gè",
+     "en": "I will take two",
+     "keys": [
+      "两个"
+     ]
+    },
+    {
+     "zh": "有大号吗",
+     "py": "yǒu dà hào ma",
+     "en": "Do you have a larger size?",
+     "keys": [
+      "大号"
+     ]
+    },
+    {
+     "zh": "有小号吗",
+     "py": "yǒu xiǎo hào ma",
+     "en": "Do you have a smaller size?",
+     "keys": [
+      "小号"
+     ]
+    },
+    {
+     "zh": "有别的颜色吗",
+     "py": "yǒu bié de yán sè ma",
+     "en": "Do you have other colors?",
+     "keys": [
+      "颜色"
+     ]
+    },
+    {
+     "zh": "红色的有吗",
+     "py": "hóng sè de yǒu ma",
+     "en": "Do you have it in red?",
+     "keys": [
+      "红色"
+     ]
+    },
+    {
+     "zh": "可以试穿吗",
+     "py": "kě yǐ shì chuān ma",
+     "en": "May I try it on?",
+     "keys": [
+      "试穿"
+     ]
+    },
+    {
+     "zh": "试衣间在哪儿",
+     "py": "shì yī jiān zài nǎr",
+     "en": "Where is the fitting room?",
+     "keys": [
+      "试衣间"
+     ]
+    },
+    {
+     "zh": "太大了",
+     "py": "tài dà le",
+     "en": "It is too big",
+     "keys": [
+      "大"
+     ]
+    },
+    {
+     "zh": "太小了",
+     "py": "tài xiǎo le",
+     "en": "It is too small",
+     "keys": [
+      "小"
+     ]
+    },
+    {
+     "zh": "正好",
+     "py": "zhèng hǎo",
+     "en": "It fits perfectly",
+     "keys": [
+      "正好"
+     ]
+    },
+    {
+     "zh": "很合适",
+     "py": "hěn hé shì",
+     "en": "It suits me well",
+     "keys": [
+      "合适"
+     ]
+    },
+    {
+     "zh": "我不喜欢这个颜色",
+     "py": "wǒ bù xǐ huan zhè gè yán sè",
+     "en": "I do not like this color",
+     "keys": [
+      "颜色"
+     ]
+    },
+    {
+     "zh": "有新的吗",
+     "py": "yǒu xīn de ma",
+     "en": "Do you have a new one?",
+     "keys": [
+      "新的"
+     ]
+    },
+    {
+     "zh": "这个坏了",
+     "py": "zhè gè huài le",
+     "en": "This one is broken",
+     "keys": [
+      "坏了"
+     ]
+    },
+    {
+     "zh": "可以退货吗",
+     "py": "kě yǐ tuì huò ma",
+     "en": "Can I return it?",
+     "keys": [
+      "退货"
+     ]
+    },
+    {
+     "zh": "可以换吗",
+     "py": "kě yǐ huàn ma",
+     "en": "Can I exchange it?",
+     "keys": [
+      "换"
+     ]
+    },
+    {
+     "zh": "有保修吗",
+     "py": "yǒu bǎo xiū ma",
+     "en": "Is there a warranty?",
+     "keys": [
+      "保修"
+     ]
+    },
+    {
+     "zh": "结账",
+     "py": "jié zhàng",
+     "en": "I would like to pay",
+     "keys": [
+      "结账"
+     ]
+    },
+    {
+     "zh": "刷卡还是现金",
+     "py": "shuā kǎ hái shi xiàn jīn",
+     "en": "Card or cash?",
+     "keys": [
+      "刷卡",
+      "现金"
+     ]
+    },
+    {
+     "zh": "我扫码付",
+     "py": "wǒ sǎo mǎ fù",
+     "en": "I will pay by QR code",
+     "keys": [
+      "扫码"
+     ]
+    },
+    {
+     "zh": "请给我袋子",
+     "py": "qǐng gěi wǒ dài zi",
+     "en": "Please give me a bag",
+     "keys": [
+      "袋子"
+     ]
+    },
+    {
+     "zh": "请给我发票",
+     "py": "qǐng gěi wǒ fā piào",
+     "en": "Please give me a receipt",
+     "keys": [
+      "发票"
+     ]
+    },
+    {
+     "zh": "超市在哪儿",
+     "py": "chāo shì zài nǎr",
+     "en": "Where is the supermarket?",
+     "keys": [
+      "超市"
+     ]
+    },
+    {
+     "zh": "市场在哪儿",
+     "py": "shì chǎng zài nǎr",
+     "en": "Where is the market?",
+     "keys": [
+      "市场"
+     ]
+    },
+    {
+     "zh": "几点关门",
+     "py": "jǐ diǎn guān mén",
+     "en": "What time does it close?",
+     "keys": [
+      "关门"
+     ]
+    },
+    {
+     "zh": "有卖水果的吗",
+     "py": "yǒu mài shuǐ guǒ de ma",
+     "en": "Do you sell fruit?",
+     "keys": [
+      "水果"
+     ]
+    },
+    {
+     "zh": "一斤多少钱",
+     "py": "yì jīn duō shao qián",
+     "en": "How much per jin (500g)?",
+     "keys": [
+      "一斤"
+     ]
+    },
+    {
+     "zh": "来两斤",
+     "py": "lái liǎng jīn",
+     "en": "Two jin, please",
+     "keys": [
+      "两斤"
+     ]
+    },
+    {
+     "zh": "称一下",
+     "py": "chēng yí xià",
+     "en": "Please weigh it",
+     "keys": [
+      "称"
+     ]
+    },
+    {
+     "zh": "新鲜吗",
+     "py": "xīn xiān ma",
+     "en": "Is it fresh?",
+     "keys": [
+      "新鲜"
+     ]
+    },
+    {
+     "zh": "欢迎再来",
+     "py": "huān yíng zài lái",
+     "en": "Please come again",
+     "keys": [
+      "欢迎"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "qiuzhu",
+   "name": "求助",
+   "en": "Asking for Help",
+   "phrases": [
+    {
+     "zh": "请帮帮我",
+     "py": "qǐng bāng bāng wǒ",
+     "en": "Please help me",
+     "keys": [
+      "帮"
+     ]
+    },
+    {
+     "zh": "我需要帮助",
+     "py": "wǒ xū yào bāng zhù",
+     "en": "I need help",
+     "keys": [
+      "帮助"
+     ]
+    },
+    {
+     "zh": "救命",
+     "py": "jiù mìng",
+     "en": "Help! (emergency)",
+     "keys": [
+      "救命"
+     ]
+    },
+    {
+     "zh": "有人受伤了",
+     "py": "yǒu rén shòu shāng le",
+     "en": "Someone is injured",
+     "keys": [
+      "受伤"
+     ]
+    },
+    {
+     "zh": "请叫救护车",
+     "py": "qǐng jiào jiù hù chē",
+     "en": "Please call an ambulance",
+     "keys": [
+      "救护车"
+     ]
+    },
+    {
+     "zh": "请报警",
+     "py": "qǐng bào jǐng",
+     "en": "Please call the police",
+     "keys": [
+      "报警"
+     ]
+    },
+    {
+     "zh": "我迷路了",
+     "py": "wǒ mí lù le",
+     "en": "I am lost",
+     "keys": [
+      "迷路"
+     ]
+    },
+    {
+     "zh": "我的手机丢了",
+     "py": "wǒ de shǒu jī diū le",
+     "en": "I lost my phone",
+     "keys": [
+      "手机",
+      "丢"
+     ]
+    },
+    {
+     "zh": "我的钱包丢了",
+     "py": "wǒ de qián bāo diū le",
+     "en": "I lost my wallet",
+     "keys": [
+      "钱包",
+      "丢"
+     ]
+    },
+    {
+     "zh": "我的护照丢了",
+     "py": "wǒ de hù zhào diū le",
+     "en": "I lost my passport",
+     "keys": [
+      "护照",
+      "丢"
+     ]
+    },
+    {
+     "zh": "我找不到路",
+     "py": "wǒ zhǎo bu dào lù",
+     "en": "I cannot find the way",
+     "keys": [
+      "找不到"
+     ]
+    },
+    {
+     "zh": "我听不懂",
+     "py": "wǒ tīng bu dǒng",
+     "en": "I do not understand",
+     "keys": [
+      "听不懂"
+     ]
+    },
+    {
+     "zh": "我不会说中文",
+     "py": "wǒ bú huì shuō zhòng wén",
+     "en": "I cannot speak Chinese",
+     "keys": [
+      "中文"
+     ]
+    },
+    {
+     "zh": "请说慢一点",
+     "py": "qǐng shuō màn yì diǎn",
+     "en": "Please speak more slowly",
+     "keys": [
+      "慢"
+     ]
+    },
+    {
+     "zh": "请再说一遍",
+     "py": "qǐng zài shuō yí biàn",
+     "en": "Please say it again",
+     "keys": [
+      "再说"
+     ]
+    },
+    {
+     "zh": "请写下来",
+     "py": "qǐng xiě xià lái",
+     "en": "Please write it down",
+     "keys": [
+      "写下来"
+     ]
+    },
+    {
+     "zh": "你会说英语吗",
+     "py": "nǐ huì shuō yīng yǔ ma",
+     "en": "Do you speak English?",
+     "keys": [
+      "英语"
+     ]
+    },
+    {
+     "zh": "有会英语的人吗",
+     "py": "yǒu huì yīng yǔ de rén ma",
+     "en": "Is there anyone who speaks English?",
+     "keys": [
+      "英语"
+     ]
+    },
+    {
+     "zh": "洗手间在哪儿",
+     "py": "xǐ shǒu jiān zài nǎr",
+     "en": "Where is the toilet?",
+     "keys": [
+      "洗手间"
+     ]
+    },
+    {
+     "zh": "附近有医院吗",
+     "py": "fù jìn yǒu yī yuàn ma",
+     "en": "Is there a hospital nearby?",
+     "keys": [
+      "医院"
+     ]
+    },
+    {
+     "zh": "附近有药店吗",
+     "py": "fù jìn yǒu yào diàn ma",
+     "en": "Is there a pharmacy nearby?",
+     "keys": [
+      "药店"
+     ]
+    },
+    {
+     "zh": "我的车坏了",
+     "py": "wǒ de chē huài le",
+     "en": "My car broke down",
+     "keys": [
+      "车坏"
+     ]
+    },
+    {
+     "zh": "没电了",
+     "py": "méi diàn le",
+     "en": "The battery is dead",
+     "keys": [
+      "没电"
+     ]
+    },
+    {
+     "zh": "可以借充电器吗",
+     "py": "kě yǐ jiè chōng diàn qì ma",
+     "en": "May I borrow a charger?",
+     "keys": [
+      "充电器"
+     ]
+    },
+    {
+     "zh": "可以借电话吗",
+     "py": "kě yǐ jiè diàn huà ma",
+     "en": "May I borrow your phone?",
+     "keys": [
+      "电话"
+     ]
+    },
+    {
+     "zh": "我没钱了",
+     "py": "wǒ méi qián le",
+     "en": "I have no money left",
+     "keys": [
+      "没钱"
+     ]
+    },
+    {
+     "zh": "可以借我一点钱吗",
+     "py": "kě yǐ jiè wǒ yì diǎn qián ma",
+     "en": "Could you lend me some money?",
+     "keys": [
+      "借"
+     ]
+    },
+    {
+     "zh": "小心",
+     "py": "xiǎo xīn",
+     "en": "Be careful",
+     "keys": [
+      "小心"
+     ]
+    },
+    {
+     "zh": "危险",
+     "py": "wēi xiǎn",
+     "en": "Danger",
+     "keys": [
+      "危险"
+     ]
+    },
+    {
+     "zh": "别碰",
+     "py": "bié pèng",
+     "en": "Do not touch",
+     "keys": [
+      "碰"
+     ]
+    },
+    {
+     "zh": "着火了",
+     "py": "zháo huǒ le",
+     "en": "Fire!",
+     "keys": [
+      "着火"
+     ]
+    },
+    {
+     "zh": "快跑",
+     "py": "kuài pǎo",
+     "en": "Run, quickly",
+     "keys": [
+      "快跑"
+     ]
+    },
+    {
+     "zh": "别动",
+     "py": "bié dòng",
+     "en": "Do not move",
+     "keys": [
+      "别动"
+     ]
+    },
+    {
+     "zh": "等一下",
+     "py": "děng yí xià",
+     "en": "Wait a moment",
+     "keys": [
+      "等"
+     ]
+    },
+    {
+     "zh": "别着急",
+     "py": "bié zháo jí",
+     "en": "Do not panic",
+     "keys": [
+      "着急"
+     ]
+    },
+    {
+     "zh": "没事的",
+     "py": "méi shì de",
+     "en": "It will be all right",
+     "keys": [
+      "没事"
+     ]
+    },
+    {
+     "zh": "我陪你去",
+     "py": "wǒ péi nǐ qù",
+     "en": "I will go with you",
+     "keys": [
+      "陪"
+     ]
+    },
+    {
+     "zh": "谢谢你的帮助",
+     "py": "xiè xie nǐ de bāng zhù",
+     "en": "Thank you for your help",
+     "keys": [
+      "谢谢",
+      "帮助"
+     ]
+    },
+    {
+     "zh": "你真好",
+     "py": "nǐ zhēn hǎo",
+     "en": "You are so kind",
+     "keys": [
+      "好"
+     ]
+    },
+    {
+     "zh": "好心人",
+     "py": "hǎo xīn rén",
+     "en": "Kind-hearted person",
+     "keys": [
+      "好心"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "qiuzhi",
+   "name": "求职",
+   "en": "Job Hunting",
+   "phrases": [
+    {
+     "zh": "我想找工作",
+     "py": "wǒ xiǎng zhǎo gōng zuò",
+     "en": "I am looking for a job",
+     "keys": [
+      "工作"
+     ]
+    },
+    {
+     "zh": "我想应聘这个职位",
+     "py": "wǒ xiǎng yìng pìn zhè gè zhí wèi",
+     "en": "I would like to apply for this position",
+     "keys": [
+      "应聘",
+      "职位"
+     ]
+    },
+    {
+     "zh": "你们在招聘吗",
+     "py": "nǐ men zài zhāo pìn ma",
+     "en": "Are you hiring?",
+     "keys": [
+      "招聘"
+     ]
+    },
+    {
+     "zh": "有什么职位",
+     "py": "yǒu shén me zhí wèi",
+     "en": "What positions are available?",
+     "keys": [
+      "职位"
+     ]
+    },
+    {
+     "zh": "这是我的简历",
+     "py": "zhè shì wǒ de jiǎn lì",
+     "en": "Here is my resume",
+     "keys": [
+      "简历"
+     ]
+    },
+    {
+     "zh": "我的工作经验是三年",
+     "py": "wǒ de gōng zuò jīng yàn shì sān nián",
+     "en": "I have three years of work experience",
+     "keys": [
+      "经验"
+     ]
+    },
+    {
+     "zh": "我会说中文和英语",
+     "py": "wǒ huì shuō zhòng wén hé yīng yǔ",
+     "en": "I speak Chinese and English",
+     "keys": [
+      "中文",
+      "英语"
+     ]
+    },
+    {
+     "zh": "我学过计算机",
+     "py": "wǒ xué guo jì suàn jī",
+     "en": "I studied computer science",
+     "keys": [
+      "计算机"
+     ]
+    },
+    {
+     "zh": "我的专业是经济",
+     "py": "wǒ de zhuān yè shì jīng jì",
+     "en": "My major is economics",
+     "keys": [
+      "专业",
+      "经济"
+     ]
+    },
+    {
+     "zh": "我毕业于北京大学",
+     "py": "wǒ bì yè yú běi jīng dà xué",
+     "en": "I graduated from Peking University",
+     "keys": [
+      "毕业"
+     ]
+    },
+    {
+     "zh": "工资是多少",
+     "py": "gōng zī shì duō shao",
+     "en": "What is the salary?",
+     "keys": [
+      "工资"
+     ]
+    },
+    {
+     "zh": "有五险一金吗",
+     "py": "yǒu wǔ xiǎn yī jīn ma",
+     "en": "Is there social insurance and housing fund?",
+     "keys": [
+      "五险一金"
+     ]
+    },
+    {
+     "zh": "工作时间是几点",
+     "py": "gōng zuò shí jiān shì jǐ diǎn",
+     "en": "What are the working hours?",
+     "keys": [
+      "工作时间"
+     ]
+    },
+    {
+     "zh": "周末休息吗",
+     "py": "zhōu mò xiū xi ma",
+     "en": "Are weekends off?",
+     "keys": [
+      "周末",
+      "休息"
+     ]
+    },
+    {
+     "zh": "需要加班吗",
+     "py": "xū yào jiā bān ma",
+     "en": "Is overtime required?",
+     "keys": [
+      "加班"
+     ]
+    },
+    {
+     "zh": "有年假吗",
+     "py": "yǒu nián jià ma",
+     "en": "Is there annual leave?",
+     "keys": [
+      "年假"
+     ]
+    },
+    {
+     "zh": "试用期多久",
+     "py": "shì yòng qī duō jiǔ",
+     "en": "How long is the probation period?",
+     "keys": [
+      "试用期"
+     ]
+    },
+    {
+     "zh": "什么时候入职",
+     "py": "shén me shí hou rù zhí",
+     "en": "When would I start?",
+     "keys": [
+      "入职"
+     ]
+    },
+    {
+     "zh": "需要工作签证吗",
+     "py": "xū yào gōng zuò qiān zhèng ma",
+     "en": "Do I need a work visa?",
+     "keys": [
+      "工作签证"
+     ]
+    },
+    {
+     "zh": "公司帮办签证吗",
+     "py": "gōng sī bāng bàn qiān zhèng ma",
+     "en": "Will the company help with the visa?",
+     "keys": [
+      "签证"
+     ]
+    },
+    {
+     "zh": "工作地点在哪儿",
+     "py": "gōng zuò dì diǎn zài nǎr",
+     "en": "Where is the workplace?",
+     "keys": [
+      "地点"
+     ]
+    },
+    {
+     "zh": "可以远程工作吗",
+     "py": "kě yǐ yuǎn chéng gōng zuò ma",
+     "en": "Can I work remotely?",
+     "keys": [
+      "远程"
+     ]
+    },
+    {
+     "zh": "团队有多少人",
+     "py": "tuán duì yǒu duō shao rén",
+     "en": "How many people are on the team?",
+     "keys": [
+      "团队"
+     ]
+    },
+    {
+     "zh": "我的优势是认真",
+     "py": "wǒ de yōu shì shì rèn zhēn",
+     "en": "My strength is being conscientious",
+     "keys": [
+      "优势",
+      "认真"
+     ]
+    },
+    {
+     "zh": "我学习很快",
+     "py": "wǒ xué xí hěn kuài",
+     "en": "I learn quickly",
+     "keys": [
+      "学习"
+     ]
+    },
+    {
+     "zh": "我喜欢团队合作",
+     "py": "wǒ xǐ huan tuán duì hé zuò",
+     "en": "I enjoy teamwork",
+     "keys": [
+      "团队合作"
+     ]
+    },
+    {
+     "zh": "我希望长期发展",
+     "py": "wǒ xī wàng cháng qī fā zhǎn",
+     "en": "I hope to develop long-term here",
+     "keys": [
+      "长期"
+     ]
+    },
+    {
+     "zh": "请考虑我",
+     "py": "qǐng kǎo lǜ wǒ",
+     "en": "Please consider me",
+     "keys": [
+      "考虑"
+     ]
+    },
+    {
+     "zh": "什么时候有结果",
+     "py": "shén me shí hou yǒu jié guǒ",
+     "en": "When will I hear the result?",
+     "keys": [
+      "结果"
+     ]
+    },
+    {
+     "zh": "谢谢您的考虑",
+     "py": "xiè xie nín de kǎo lǜ",
+     "en": "Thank you for your consideration",
+     "keys": [
+      "谢谢",
+      "考虑"
+     ]
+    },
+    {
+     "zh": "我等您的消息",
+     "py": "wǒ děng nín de xiāo xi",
+     "en": "I will wait for your reply",
+     "keys": [
+      "消息"
+     ]
+    },
+    {
+     "zh": "这是我的电话",
+     "py": "zhè shì wǒ de diàn huà",
+     "en": "Here is my phone number",
+     "keys": [
+      "电话"
+     ]
+    },
+    {
+     "zh": "这是我的邮箱",
+     "py": "zhè shì wǒ de yóu xiāng",
+     "en": "Here is my email",
+     "keys": [
+      "邮箱"
+     ]
+    },
+    {
+     "zh": "可以加微信吗",
+     "py": "kě yǐ jiā wēi xìn ma",
+     "en": "May I add you on WeChat?",
+     "keys": [
+      "微信"
+     ]
+    },
+    {
+     "zh": "我对贵公司很感兴趣",
+     "py": "wǒ duì guì gōng sī hěn gǎn xìng qù",
+     "en": "I am very interested in your company",
+     "keys": [
+      "感兴趣"
+     ]
+    },
+    {
+     "zh": "贵公司的文化很好",
+     "py": "guì gōng sī de wén huà hěn hǎo",
+     "en": "Your company culture is great",
+     "keys": [
+      "文化"
+     ]
+    },
+    {
+     "zh": "我有推荐信",
+     "py": "wǒ yǒu tuī jiàn xìn",
+     "en": "I have a recommendation letter",
+     "keys": [
+      "推荐信"
+     ]
+    },
+    {
+     "zh": "我可以马上入职",
+     "py": "wǒ kě yǐ mǎ shàng rù zhí",
+     "en": "I can start immediately",
+     "keys": [
+      "马上",
+      "入职"
+     ]
+    },
+    {
+     "zh": "请给我一个机会",
+     "py": "qǐng gěi wǒ yí gè jī huì",
+     "en": "Please give me a chance",
+     "keys": [
+      "机会"
+     ]
+    },
+    {
+     "zh": "期待与您合作",
+     "py": "qī dài yǔ nín hé zuò",
+     "en": "I look forward to working with you",
+     "keys": [
+      "期待",
+      "合作"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "mianshi",
+   "name": "面试",
+   "en": "Job Interview",
+   "phrases": [
+    {
+     "zh": "您好，我来面试",
+     "py": "nín hǎo， wǒ lái miàn shì",
+     "en": "Hello, I am here for the interview",
+     "keys": [
+      "面试"
+     ]
+    },
+    {
+     "zh": "请坐",
+     "py": "qǐng zuò",
+     "en": "Please sit down",
+     "keys": [
+      "请坐"
+     ]
+    },
+    {
+     "zh": "请介绍一下你自己",
+     "py": "qǐng jiè shào yí xià nǐ zì jǐ",
+     "en": "Please introduce yourself",
+     "keys": [
+      "介绍"
+     ]
+    },
+    {
+     "zh": "我叫大卫，来自美国",
+     "py": "wǒ jiào dà wèi， lái zì měi guó",
+     "en": "My name is David, from the United States",
+     "keys": [
+      "美国"
+     ]
+    },
+    {
+     "zh": "我今年二十五岁",
+     "py": "wǒ jīn nián èr shí wǔ suì",
+     "en": "I am twenty-five years old",
+     "keys": [
+      "岁"
+     ]
+    },
+    {
+     "zh": "我毕业于哈佛大学",
+     "py": "wǒ bì yè yú hā fó dà xué",
+     "en": "I graduated from Harvard University",
+     "keys": [
+      "毕业"
+     ]
+    },
+    {
+     "zh": "我的专业是计算机",
+     "py": "wǒ de zhuān yè shì jì suàn jī",
+     "en": "My major is computer science",
+     "keys": [
+      "专业",
+      "计算机"
+     ]
+    },
+    {
+     "zh": "我有三年的工作经验",
+     "py": "wǒ yǒu sān nián de gōng zuò jīng yàn",
+     "en": "I have three years of work experience",
+     "keys": [
+      "经验"
+     ]
+    },
+    {
+     "zh": "我以前在银行工作",
+     "py": "wǒ yǐ qián zài yín háng gōng zuò",
+     "en": "I used to work at a bank",
+     "keys": [
+      "银行"
+     ]
+    },
+    {
+     "zh": "我负责过这个项目",
+     "py": "wǒ fù zé guo zhè gè xiàng mù",
+     "en": "I was in charge of this project",
+     "keys": [
+      "负责",
+      "项目"
+     ]
+    },
+    {
+     "zh": "这个项目很成功",
+     "py": "zhè gè xiàng mù hěn chéng gōng",
+     "en": "The project was very successful",
+     "keys": [
+      "成功"
+     ]
+    },
+    {
+     "zh": "我的中文是自学的",
+     "py": "wǒ de zhōng wén shì zì xué de",
+     "en": "I taught myself Chinese",
+     "keys": [
+      "自学"
+     ]
+    },
+    {
+     "zh": "我通过了HSK五级",
+     "py": "wǒ tōng guò le H S K wǔ jí",
+     "en": "I passed HSK level five",
+     "keys": [
+      "通过"
+     ]
+    },
+    {
+     "zh": "为什么来中国",
+     "py": "wèi shén me lái zhōng guó",
+     "en": "Why did you come to China?",
+     "keys": [
+      "中国"
+     ]
+    },
+    {
+     "zh": "我喜欢中国文化",
+     "py": "wǒ xǐ huan zhōng guó wén huà",
+     "en": "I like Chinese culture",
+     "keys": [
+      "文化"
+     ]
+    },
+    {
+     "zh": "为什么选择我们公司",
+     "py": "wèi shén me xuǎn zé wǒ men gōng sī",
+     "en": "Why did you choose our company?",
+     "keys": [
+      "公司"
+     ]
+    },
+    {
+     "zh": "贵公司发展很快",
+     "py": "guì gōng sī fā zhǎn hěn kuài",
+     "en": "Your company is growing fast",
+     "keys": [
+      "发展"
+     ]
+    },
+    {
+     "zh": "你的优势是什么",
+     "py": "nǐ de yōu shì shì shén me",
+     "en": "What are your strengths?",
+     "keys": [
+      "优势"
+     ]
+    },
+    {
+     "zh": "我很努力，也很认真",
+     "py": "wǒ hěn nǔ lì， yě hěn rèn zhēn",
+     "en": "I am hardworking and conscientious",
+     "keys": [
+      "努力",
+      "认真"
+     ]
+    },
+    {
+     "zh": "你的缺点是什么",
+     "py": "nǐ de quē diǎn shì shén me",
+     "en": "What are your weaknesses?",
+     "keys": [
+      "缺点"
+     ]
+    },
+    {
+     "zh": "我有点紧张",
+     "py": "wǒ yǒu diǎn jǐn zhāng",
+     "en": "I am a bit nervous",
+     "keys": [
+      "紧张"
+     ]
+    },
+    {
+     "zh": "我会努力改进",
+     "py": "wǒ huì nǔ lì gǎi jìn",
+     "en": "I will work hard to improve",
+     "keys": [
+      "改进"
+     ]
+    },
+    {
+     "zh": "你能加班吗",
+     "py": "nǐ néng jiā bān ma",
+     "en": "Can you work overtime?",
+     "keys": [
+      "加班"
+     ]
+    },
+    {
+     "zh": "可以，没问题",
+     "py": "kě yǐ， méi wèn tí",
+     "en": "Yes, no problem",
+     "keys": [
+      "没问题"
+     ]
+    },
+    {
+     "zh": "你期望的工资是多少",
+     "py": "nǐ qī wàng de gōng zī shì duō shao",
+     "en": "What salary do you expect?",
+     "keys": [
+      "期望",
+      "工资"
+     ]
+    },
+    {
+     "zh": "我希望月薪一万",
+     "py": "wǒ xī wàng yuè xīn yī wàn",
+     "en": "I hope for ten thousand a month",
+     "keys": [
+      "月薪"
+     ]
+    },
+    {
+     "zh": "可以商量",
+     "py": "kě yǐ shāng liang",
+     "en": "It is negotiable",
+     "keys": [
+      "商量"
+     ]
+    },
+    {
+     "zh": "你有什么问题吗",
+     "py": "nǐ yǒu shén me wèn tí ma",
+     "en": "Do you have any questions?",
+     "keys": [
+      "问题"
+     ]
+    },
+    {
+     "zh": "团队氛围怎么样",
+     "py": "tuán duì fēn wéi zěn me yàng",
+     "en": "What is the team atmosphere like?",
+     "keys": [
+      "氛围"
+     ]
+    },
+    {
+     "zh": "有培训机会吗",
+     "py": "yǒu péi xùn jī huì ma",
+     "en": "Are there training opportunities?",
+     "keys": [
+      "培训"
+     ]
+    },
+    {
+     "zh": "晋升空间大吗",
+     "py": "jìn shēng kōng jiān dà ma",
+     "en": "Is there room for promotion?",
+     "keys": [
+      "晋升"
+     ]
+    },
+    {
+     "zh": "什么时候能入职",
+     "py": "shén me shí hou néng rù zhí",
+     "en": "When can you start?",
+     "keys": [
+      "入职"
+     ]
+    },
+    {
+     "zh": "下周就可以",
+     "py": "xià zhōu jiù kě yǐ",
+     "en": "Next week is fine",
+     "keys": [
+      "下周"
+     ]
+    },
+    {
+     "zh": "面试结果什么时候通知",
+     "py": "miàn shì jié guǒ shén me shí hou tōng zhī",
+     "en": "When will the interview result be announced?",
+     "keys": [
+      "通知"
+     ]
+    },
+    {
+     "zh": "谢谢您的时间",
+     "py": "xiè xie nín de shí jiān",
+     "en": "Thank you for your time",
+     "keys": [
+      "谢谢",
+      "时间"
+     ]
+    },
+    {
+     "zh": "很高兴见到您",
+     "py": "hěn gāo xìng jiàn dào nín",
+     "en": "It was a pleasure meeting you",
+     "keys": [
+      "高兴"
+     ]
+    },
+    {
+     "zh": "期待您的回复",
+     "py": "qī dài nín de huí fù",
+     "en": "I look forward to your reply",
+     "keys": [
+      "期待",
+      "回复"
+     ]
+    },
+    {
+     "zh": "我会等您的电话",
+     "py": "wǒ huì děng nín de diàn huà",
+     "en": "I will wait for your call",
+     "keys": [
+      "电话"
+     ]
+    },
+    {
+     "zh": "再见，祝您愉快",
+     "py": "zài jiàn， zhù nín yú kuài",
+     "en": "Goodbye, have a nice day",
+     "keys": [
+      "再见"
+     ]
+    },
+    {
+     "zh": "我表现得怎么样",
+     "py": "wǒ biǎo xiàn de zěn me yàng",
+     "en": "How did I do?",
+     "keys": [
+      "表现"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "xiuxi",
+   "name": "休息",
+   "en": "Daily Rest",
+   "phrases": [
+    {
+     "zh": "我累了",
+     "py": "wǒ lèi le",
+     "en": "I am tired",
+     "keys": [
+      "累"
+     ]
+    },
+    {
+     "zh": "我想休息",
+     "py": "wǒ xiǎng xiū xi",
+     "en": "I want to rest",
+     "keys": [
+      "休息"
+     ]
+    },
+    {
+     "zh": "休息一下",
+     "py": "xiū xi yí xià",
+     "en": "Take a break",
+     "keys": [
+      "休息"
+     ]
+    },
+    {
+     "zh": "我困了",
+     "py": "wǒ kùn le",
+     "en": "I am sleepy",
+     "keys": [
+      "困"
+     ]
+    },
+    {
+     "zh": "我想睡觉",
+     "py": "wǒ xiǎng shuì jiào",
+     "en": "I want to sleep",
+     "keys": [
+      "睡觉"
+     ]
+    },
+    {
+     "zh": "晚安",
+     "py": "wǎn ān",
+     "en": "Good night",
+     "keys": [
+      "晚安"
+     ]
+    },
+    {
+     "zh": "睡个好觉",
+     "py": "shuì gè hǎo jiào",
+     "en": "Sleep well",
+     "keys": [
+      "好觉"
+     ]
+    },
+    {
+     "zh": "早上好",
+     "py": "zǎo shang hǎo",
+     "en": "Good morning",
+     "keys": [
+      "早上"
+     ]
+    },
+    {
+     "zh": "我起床了",
+     "py": "wǒ qǐ chuáng le",
+     "en": "I am up",
+     "keys": [
+      "起床"
+     ]
+    },
+    {
+     "zh": "睡得好吗",
+     "py": "shuì de hǎo ma",
+     "en": "Did you sleep well?",
+     "keys": [
+      "睡"
+     ]
+    },
+    {
+     "zh": "睡得很好",
+     "py": "shuì de hěn hǎo",
+     "en": "I slept very well",
+     "keys": [
+      "很好"
+     ]
+    },
+    {
+     "zh": "我没睡好",
+     "py": "wǒ méi shuì hǎo",
+     "en": "I did not sleep well",
+     "keys": [
+      "睡好"
+     ]
+    },
+    {
+     "zh": "做梦了",
+     "py": "zuò mèng le",
+     "en": "I had a dream",
+     "keys": [
+      "做梦"
+     ]
+    },
+    {
+     "zh": "午休时间到了",
+     "py": "wǔ xiū shí jiān dào le",
+     "en": "It is lunch break time",
+     "keys": [
+      "午休"
+     ]
+    },
+    {
+     "zh": "睡个午觉",
+     "py": "shuì gè wǔ jiào",
+     "en": "Take a nap",
+     "keys": [
+      "午觉"
+     ]
+    },
+    {
+     "zh": "散散步吧",
+     "py": "sàn sàn bù ba",
+     "en": "Let us take a walk",
+     "keys": [
+      "散步"
+     ]
+    },
+    {
+     "zh": "出去走走",
+     "py": "chū qù zǒu zǒu",
+     "en": "Go out for a walk",
+     "keys": [
+      "走走"
+     ]
+    },
+    {
+     "zh": "呼吸新鲜空气",
+     "py": "hū xī xīn xiān kōng qì",
+     "en": "Get some fresh air",
+     "keys": [
+      "新鲜",
+      "空气"
+     ]
+    },
+    {
+     "zh": "听听音乐",
+     "py": "tīng tīng yīn yuè",
+     "en": "Listen to some music",
+     "keys": [
+      "音乐"
+     ]
+    },
+    {
+     "zh": "看看电影",
+     "py": "kàn kan diàn yǐng",
+     "en": "Watch a movie",
+     "keys": [
+      "电影"
+     ]
+    },
+    {
+     "zh": "喝杯茶",
+     "py": "hē bēi chá",
+     "en": "Have a cup of tea",
+     "keys": [
+      "茶"
+     ]
+    },
+    {
+     "zh": "喝杯咖啡",
+     "py": "hē bēi kā fēi",
+     "en": "Have a cup of coffee",
+     "keys": [
+      "咖啡"
+     ]
+    },
+    {
+     "zh": "放松一下",
+     "py": "fàng sōng yí xià",
+     "en": "Relax a bit",
+     "keys": [
+      "放松"
+     ]
+    },
+    {
+     "zh": "别太累了",
+     "py": "bié tài lèi le",
+     "en": "Do not overwork yourself",
+     "keys": [
+      "累"
+     ]
+    },
+    {
+     "zh": "注意身体",
+     "py": "zhù yì shēn tǐ",
+     "en": "Take care of your health",
+     "keys": [
+      "身体"
+     ]
+    },
+    {
+     "zh": "多喝水",
+     "py": "duō hē shuǐ",
+     "en": "Drink more water",
+     "keys": [
+      "喝水"
+     ]
+    },
+    {
+     "zh": "早点休息",
+     "py": "zǎo diǎn xiū xi",
+     "en": "Rest early tonight",
+     "keys": [
+      "早点"
+     ]
+    },
+    {
+     "zh": "别熬夜了",
+     "py": "bié áo yè le",
+     "en": "Do not stay up late",
+     "keys": [
+      "熬夜"
+     ]
+    },
+    {
+     "zh": "周末好好休息",
+     "py": "zhōu mò hǎo hǎo xiū xi",
+     "en": "Rest well this weekend",
+     "keys": [
+      "周末"
+     ]
+    },
+    {
+     "zh": "放假了",
+     "py": "fàng jià le",
+     "en": "It is the holiday",
+     "keys": [
+      "放假"
+     ]
+    },
+    {
+     "zh": "去公园走走",
+     "py": "qù gōng yuán zǒu zǒu",
+     "en": "Go for a walk in the park",
+     "keys": [
+      "公园"
+     ]
+    },
+    {
+     "zh": "晒晒太阳",
+     "py": "shài shài tài yáng",
+     "en": "Enjoy the sunshine",
+     "keys": [
+      "太阳"
+     ]
+    },
+    {
+     "zh": "做做运动",
+     "py": "zuò zuò yùn dòng",
+     "en": "Do some exercise",
+     "keys": [
+      "运动"
+     ]
+    },
+    {
+     "zh": "跑跑步",
+     "py": "pǎo pǎo bù",
+     "en": "Go for a run",
+     "keys": [
+      "跑步"
+     ]
+    },
+    {
+     "zh": "游游泳",
+     "py": "yóu yóu yǒng",
+     "en": "Go swimming",
+     "keys": [
+      "游泳"
+     ]
+    },
+    {
+     "zh": "打打球",
+     "py": "dá dǎ qiú",
+     "en": "Play ball games",
+     "keys": [
+      "打球"
+     ]
+    },
+    {
+     "zh": "聊聊天",
+     "py": "liáo liáo tiān",
+     "en": "Have a chat",
+     "keys": [
+      "聊天"
+     ]
+    },
+    {
+     "zh": "看看书",
+     "py": "kàn kan shū",
+     "en": "Read a book",
+     "keys": [
+      "看书"
+     ]
+    },
+    {
+     "zh": "写写日记",
+     "py": "xiě xiě rì jì",
+     "en": "Write a diary",
+     "keys": [
+      "日记"
+     ]
+    },
+    {
+     "zh": "什么都不做",
+     "py": "shén me dōu bù zuò",
+     "en": "Do nothing at all",
+     "keys": [
+      "什么"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "meishi",
+   "name": "美食",
+   "en": "Food & Ordering",
+   "phrases": [
+    {
+     "zh": "服务员，点菜",
+     "py": "fú wù yuán， diǎn cài",
+     "en": "Waiter, I would like to order",
+     "keys": [
+      "服务员",
+      "点菜"
+     ]
+    },
+    {
+     "zh": "请给我菜单",
+     "py": "qǐng gěi wǒ cài dān",
+     "en": "Please give me the menu",
+     "keys": [
+      "菜单"
+     ]
+    },
+    {
+     "zh": "有什么推荐吗",
+     "py": "yǒu shén me tuī jiàn ma",
+     "en": "What do you recommend?",
+     "keys": [
+      "推荐"
+     ]
+    },
+    {
+     "zh": "招牌菜是什么",
+     "py": "zhāo pái cài shì shén me",
+     "en": "What is the signature dish?",
+     "keys": [
+      "招牌菜"
+     ]
+    },
+    {
+     "zh": "我要一份炒饭",
+     "py": "wǒ yào yī fèn chǎo fàn",
+     "en": "One fried rice, please",
+     "keys": [
+      "炒饭"
+     ]
+    },
+    {
+     "zh": "我要一碗面",
+     "py": "wǒ yào yì wǎn miàn",
+     "en": "One bowl of noodles, please",
+     "keys": [
+      "面"
+     ]
+    },
+    {
+     "zh": "来一份饺子",
+     "py": "lái yī fèn jiǎo zi",
+     "en": "One serving of dumplings, please",
+     "keys": [
+      "饺子"
+     ]
+    },
+    {
+     "zh": "来一盘青菜",
+     "py": "lái yì pán qīng cài",
+     "en": "One plate of greens, please",
+     "keys": [
+      "青菜"
+     ]
+    },
+    {
+     "zh": "不要香菜",
+     "py": "bú yào xiāng cài",
+     "en": "No cilantro, please",
+     "keys": [
+      "香菜"
+     ]
+    },
+    {
+     "zh": "不要辣",
+     "py": "bú yào là",
+     "en": "Not spicy, please",
+     "keys": [
+      "辣"
+     ]
+    },
+    {
+     "zh": "少放点辣",
+     "py": "shǎo fàng diǎn là",
+     "en": "A little less spicy, please",
+     "keys": [
+      "辣"
+     ]
+    },
+    {
+     "zh": "多放点辣",
+     "py": "duō fàng diǎn là",
+     "en": "Extra spicy, please",
+     "keys": [
+      "辣"
+     ]
+    },
+    {
+     "zh": "我不吃肉",
+     "py": "wǒ bù chī ròu",
+     "en": "I do not eat meat",
+     "keys": [
+      "肉"
+     ]
+    },
+    {
+     "zh": "我是素食者",
+     "py": "wǒ shì sù shí zhě",
+     "en": "I am a vegetarian",
+     "keys": [
+      "素食者"
+     ]
+    },
+    {
+     "zh": "我对花生过敏",
+     "py": "wǒ duì huā shēng guò mǐn",
+     "en": "I am allergic to peanuts",
+     "keys": [
+      "过敏",
+      "花生"
+     ]
+    },
+    {
+     "zh": "不要放花生",
+     "py": "bú yào fàng huā shēng",
+     "en": "No peanuts, please",
+     "keys": [
+      "花生"
+     ]
+    },
+    {
+     "zh": "少油少盐",
+     "py": "shǎo yóu shǎo yán",
+     "en": "Less oil and salt, please",
+     "keys": [
+      "少油"
+     ]
+    },
+    {
+     "zh": "米饭来两碗",
+     "py": "mǐ fàn lái liǎng wǎn",
+     "en": "Two bowls of rice, please",
+     "keys": [
+      "米饭"
+     ]
+    },
+    {
+     "zh": "来一壶茶",
+     "py": "lái yì hú chá",
+     "en": "A pot of tea, please",
+     "keys": [
+      "茶"
+     ]
+    },
+    {
+     "zh": "来瓶啤酒",
+     "py": "lái píng pí jiǔ",
+     "en": "A bottle of beer, please",
+     "keys": [
+      "啤酒"
+     ]
+    },
+    {
+     "zh": "有果汁吗",
+     "py": "yǒu guǒ zhī ma",
+     "en": "Do you have juice?",
+     "keys": [
+      "果汁"
+     ]
+    },
+    {
+     "zh": "我要热水",
+     "py": "wǒ yào rè shuǐ",
+     "en": "Hot water, please",
+     "keys": [
+      "热水"
+     ]
+    },
+    {
+     "zh": "我要冰水",
+     "py": "wǒ yào bīng shuǐ",
+     "en": "Ice water, please",
+     "keys": [
+      "冰水"
+     ]
+    },
+    {
+     "zh": "真好吃",
+     "py": "zhēn hǎo chī",
+     "en": "It is delicious",
+     "keys": [
+      "好吃"
+     ]
+    },
+    {
+     "zh": "味道真好",
+     "py": "wèi dao zhēn hǎo",
+     "en": "The flavor is wonderful",
+     "keys": [
+      "味道"
+     ]
+    },
+    {
+     "zh": "太辣了",
+     "py": "tài là le",
+     "en": "It is too spicy",
+     "keys": [
+      "辣"
+     ]
+    },
+    {
+     "zh": "太咸了",
+     "py": "tài xián le",
+     "en": "It is too salty",
+     "keys": [
+      "咸"
+     ]
+    },
+    {
+     "zh": "有点凉了",
+     "py": "yǒu diǎn liáng le",
+     "en": "It has gone a bit cold",
+     "keys": [
+      "凉"
+     ]
+    },
+    {
+     "zh": "能加热吗",
+     "py": "néng jiā rè ma",
+     "en": "Can you heat it up?",
+     "keys": [
+      "加热"
+     ]
+    },
+    {
+     "zh": "再来一份",
+     "py": "zài lái yī fèn",
+     "en": "One more serving, please",
+     "keys": [
+      "再来"
+     ]
+    },
+    {
+     "zh": "我吃饱了",
+     "py": "wǒ chī bǎo le",
+     "en": "I am full",
+     "keys": [
+      "吃饱"
+     ]
+    },
+    {
+     "zh": "吃不下了",
+     "py": "chī bu xià le",
+     "en": "I cannot eat any more",
+     "keys": [
+      "吃不下"
+     ]
+    },
+    {
+     "zh": "打包带走",
+     "py": "dǎ bāo dài zǒu",
+     "en": "Pack it to go, please",
+     "keys": [
+      "打包"
+     ]
+    },
+    {
+     "zh": "买单",
+     "py": "mǎi dān",
+     "en": "The bill, please",
+     "keys": [
+      "买单"
+     ]
+    },
+    {
+     "zh": "一共多少钱",
+     "py": "yí gòng duō shao qián",
+     "en": "How much in total?",
+     "keys": [
+      "一共"
+     ]
+    },
+    {
+     "zh": "可以扫码吗",
+     "py": "kě yǐ sǎo mǎ ma",
+     "en": "Can I pay by QR code?",
+     "keys": [
+      "扫码"
+     ]
+    },
+    {
+     "zh": "我请客",
+     "py": "wǒ qǐng kè",
+     "en": "It is my treat",
+     "keys": [
+      "请"
+     ]
+    },
+    {
+     "zh": "我们AA吧",
+     "py": "wǒ men A A ba",
+     "en": "Let us split the bill",
+     "keys": [
+      "AA"
+     ]
+    },
+    {
+     "zh": "下次我请你",
+     "py": "xià cì wǒ qǐng nǐ",
+     "en": "Next time it is my treat",
+     "keys": [
+      "下次"
+     ]
+    },
+    {
+     "zh": "这家店真不错",
+     "py": "zhè jiā diàn zhēn bú cuò",
+     "en": "This restaurant is really good",
+     "keys": [
+      "店"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shuziqian",
+   "name": "数字与钱",
+   "en": "Numbers & Money",
+   "phrases": [
+    {
+     "zh": "一",
+     "py": "yī",
+     "en": "One",
+     "keys": [
+      "一"
+     ]
+    },
+    {
+     "zh": "二",
+     "py": "èr",
+     "en": "Two",
+     "keys": [
+      "二"
+     ]
+    },
+    {
+     "zh": "三",
+     "py": "sān",
+     "en": "Three",
+     "keys": [
+      "三"
+     ]
+    },
+    {
+     "zh": "四",
+     "py": "sì",
+     "en": "Four",
+     "keys": [
+      "四"
+     ]
+    },
+    {
+     "zh": "五",
+     "py": "wǔ",
+     "en": "Five",
+     "keys": [
+      "五"
+     ]
+    },
+    {
+     "zh": "六",
+     "py": "liù",
+     "en": "Six",
+     "keys": [
+      "六"
+     ]
+    },
+    {
+     "zh": "七",
+     "py": "qī",
+     "en": "Seven",
+     "keys": [
+      "七"
+     ]
+    },
+    {
+     "zh": "八",
+     "py": "bā",
+     "en": "Eight",
+     "keys": [
+      "八"
+     ]
+    },
+    {
+     "zh": "九",
+     "py": "jiǔ",
+     "en": "Nine",
+     "keys": [
+      "九"
+     ]
+    },
+    {
+     "zh": "十",
+     "py": "shí",
+     "en": "Ten",
+     "keys": [
+      "十"
+     ]
+    },
+    {
+     "zh": "十一",
+     "py": "shí yī",
+     "en": "Eleven",
+     "keys": [
+      "十一"
+     ]
+    },
+    {
+     "zh": "十二",
+     "py": "shí èr",
+     "en": "Twelve",
+     "keys": [
+      "十二"
+     ]
+    },
+    {
+     "zh": "二十",
+     "py": "èr shí",
+     "en": "Twenty",
+     "keys": [
+      "二十"
+     ]
+    },
+    {
+     "zh": "三十五",
+     "py": "sān shí wǔ",
+     "en": "Thirty-five",
+     "keys": [
+      "三十五"
+     ]
+    },
+    {
+     "zh": "一百",
+     "py": "yī bǎi",
+     "en": "One hundred",
+     "keys": [
+      "一百"
+     ]
+    },
+    {
+     "zh": "一千",
+     "py": "yī qiān",
+     "en": "One thousand",
+     "keys": [
+      "一千"
+     ]
+    },
+    {
+     "zh": "一万",
+     "py": "yī wàn",
+     "en": "Ten thousand",
+     "keys": [
+      "一万"
+     ]
+    },
+    {
+     "zh": "十万",
+     "py": "shí wàn",
+     "en": "One hundred thousand",
+     "keys": [
+      "十万"
+     ]
+    },
+    {
+     "zh": "一百万",
+     "py": "yī bǎi wàn",
+     "en": "One million",
+     "keys": [
+      "一百万"
+     ]
+    },
+    {
+     "zh": "零",
+     "py": "líng",
+     "en": "Zero",
+     "keys": [
+      "零"
+     ]
+    },
+    {
+     "zh": "一半",
+     "py": "yí bàn",
+     "en": "Half",
+     "keys": [
+      "一半"
+     ]
+    },
+    {
+     "zh": "双倍",
+     "py": "shuāng bèi",
+     "en": "Double",
+     "keys": [
+      "双倍"
+     ]
+    },
+    {
+     "zh": "第一个",
+     "py": "dì yī gè",
+     "en": "The first one",
+     "keys": [
+      "第一"
+     ]
+    },
+    {
+     "zh": "第二个",
+     "py": "dì èr gè",
+     "en": "The second one",
+     "keys": [
+      "第二"
+     ]
+    },
+    {
+     "zh": "多少钱",
+     "py": "duō shao qián",
+     "en": "How much money?",
+     "keys": [
+      "多少钱"
+     ]
+    },
+    {
+     "zh": "一共五十块",
+     "py": "yí gòng wǔ shí kuài",
+     "en": "Fifty yuan in total",
+     "keys": [
+      "五十",
+      "块"
+     ]
+    },
+    {
+     "zh": "一百块",
+     "py": "yī bǎi kuài",
+     "en": "One hundred yuan",
+     "keys": [
+      "一百",
+      "块"
+     ]
+    },
+    {
+     "zh": "五块五",
+     "py": "wǔ kuài wǔ",
+     "en": "Five yuan fifty",
+     "keys": [
+      "五块"
+     ]
+    },
+    {
+     "zh": "找你十块",
+     "py": "zhǎo nǐ shí kuài",
+     "en": "Here is ten yuan change",
+     "keys": [
+      "找"
+     ]
+    },
+    {
+     "zh": "不用找了",
+     "py": "bú yòng zhǎo le",
+     "en": "Keep the change",
+     "keys": [
+      "不用找"
+     ]
+    },
+    {
+     "zh": "太贵了",
+     "py": "tài guì le",
+     "en": "Too expensive",
+     "keys": [
+      "贵"
+     ]
+    },
+    {
+     "zh": "便宜一点",
+     "py": "pián yi yì diǎn",
+     "en": "A bit cheaper",
+     "keys": [
+      "便宜"
+     ]
+    },
+    {
+     "zh": "我付现金",
+     "py": "wǒ fù xiàn jīn",
+     "en": "I will pay in cash",
+     "keys": [
+      "现金"
+     ]
+    },
+    {
+     "zh": "我刷卡",
+     "py": "wǒ shuā kǎ",
+     "en": "I will pay by card",
+     "keys": [
+      "刷卡"
+     ]
+    },
+    {
+     "zh": "我扫码",
+     "py": "wǒ sǎo mǎ",
+     "en": "I will scan to pay",
+     "keys": [
+      "扫码"
+     ]
+    },
+    {
+     "zh": "有零钱吗",
+     "py": "yǒu líng qián ma",
+     "en": "Do you have small change?",
+     "keys": [
+      "零钱"
+     ]
+    },
+    {
+     "zh": "没有零钱",
+     "py": "méi yǒu líng qián",
+     "en": "I have no small change",
+     "keys": [
+      "零钱"
+     ]
+    },
+    {
+     "zh": "汇率是多少",
+     "py": "huì lǜ shì duō shao",
+     "en": "What is the exchange rate?",
+     "keys": [
+      "汇率"
+     ]
+    },
+    {
+     "zh": "一美元换多少人民币",
+     "py": "yī měi yuán huàn duō shao rén mín bì",
+     "en": "How many yuan for one dollar?",
+     "keys": [
+      "美元",
+      "人民币"
+     ]
+    },
+    {
+     "zh": "数一下钱",
+     "py": "shǔ yí xià qián",
+     "en": "Please count the money",
+     "keys": [
+      "数"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shijianriqi",
+   "name": "时间日期",
+   "en": "Time & Dates",
+   "phrases": [
+    {
+     "zh": "现在几点",
+     "py": "xiàn zài jǐ diǎn",
+     "en": "What time is it now?",
+     "keys": [
+      "几点"
+     ]
+    },
+    {
+     "zh": "现在三点",
+     "py": "xiàn zài sān diǎn",
+     "en": "It is three o clock now",
+     "keys": [
+      "三点"
+     ]
+    },
+    {
+     "zh": "三点半",
+     "py": "sān diǎn bàn",
+     "en": "Half past three",
+     "keys": [
+      "三点半"
+     ]
+    },
+    {
+     "zh": "三点一刻",
+     "py": "sān diǎn yí kè",
+     "en": "A quarter past three",
+     "keys": [
+      "一刻"
+     ]
+    },
+    {
+     "zh": "差十分四点",
+     "py": "chà shí fēn sì diǎn",
+     "en": "Ten to four",
+     "keys": [
+      "差"
+     ]
+    },
+    {
+     "zh": "早上八点",
+     "py": "zǎo shang bā diǎn",
+     "en": "Eight in the morning",
+     "keys": [
+      "早上"
+     ]
+    },
+    {
+     "zh": "晚上九点",
+     "py": "wǎn shang jiǔ diǎn",
+     "en": "Nine in the evening",
+     "keys": [
+      "晚上"
+     ]
+    },
+    {
+     "zh": "中午十二点",
+     "py": "zhōng wǔ shí èr diǎn",
+     "en": "Twelve noon",
+     "keys": [
+      "中午"
+     ]
+    },
+    {
+     "zh": "今天几号",
+     "py": "jīn tiān jǐ hào",
+     "en": "What is the date today?",
+     "keys": [
+      "几号"
+     ]
+    },
+    {
+     "zh": "今天十号",
+     "py": "jīn tiān shí hào",
+     "en": "Today is the tenth",
+     "keys": [
+      "十号"
+     ]
+    },
+    {
+     "zh": "今天星期几",
+     "py": "jīn tiān xīng qī jǐ",
+     "en": "What day is it today?",
+     "keys": [
+      "星期"
+     ]
+    },
+    {
+     "zh": "今天星期一",
+     "py": "jīn tiān xīng qī yī",
+     "en": "Today is Monday",
+     "keys": [
+      "星期一"
+     ]
+    },
+    {
+     "zh": "明天星期二",
+     "py": "míng tiān xīng qī èr",
+     "en": "Tomorrow is Tuesday",
+     "keys": [
+      "星期二"
+     ]
+    },
+    {
+     "zh": "昨天星期天",
+     "py": "zuó tiān xīng qī tiān",
+     "en": "Yesterday was Sunday",
+     "keys": [
+      "星期天"
+     ]
+    },
+    {
+     "zh": "这个周末",
+     "py": "zhè gè zhōu mò",
+     "en": "This weekend",
+     "keys": [
+      "周末"
+     ]
+    },
+    {
+     "zh": "下个星期",
+     "py": "xià gè xīng qī",
+     "en": "Next week",
+     "keys": [
+      "下个星期"
+     ]
+    },
+    {
+     "zh": "上个星期",
+     "py": "shàng gè xīng qī",
+     "en": "Last week",
+     "keys": [
+      "上个星期"
+     ]
+    },
+    {
+     "zh": "这个月",
+     "py": "zhè gè yuè",
+     "en": "This month",
+     "keys": [
+      "这个月"
+     ]
+    },
+    {
+     "zh": "下个月",
+     "py": "xià gè yuè",
+     "en": "Next month",
+     "keys": [
+      "下个月"
+     ]
+    },
+    {
+     "zh": "今年",
+     "py": "jīn nián",
+     "en": "This year",
+     "keys": [
+      "今年"
+     ]
+    },
+    {
+     "zh": "明年",
+     "py": "míng nián",
+     "en": "Next year",
+     "keys": [
+      "明年"
+     ]
+    },
+    {
+     "zh": "去年",
+     "py": "qù nián",
+     "en": "Last year",
+     "keys": [
+      "去年"
+     ]
+    },
+    {
+     "zh": "一月",
+     "py": "yí yuè",
+     "en": "January",
+     "keys": [
+      "一月"
+     ]
+    },
+    {
+     "zh": "十二月",
+     "py": "shí èr yuè",
+     "en": "December",
+     "keys": [
+      "十二月"
+     ]
+    },
+    {
+     "zh": "我的生日是五月六号",
+     "py": "wǒ de shēng rì shì wǔ yuè liù hào",
+     "en": "My birthday is May sixth",
+     "keys": [
+      "生日"
+     ]
+    },
+    {
+     "zh": "几分钟",
+     "py": "jǐ fēn zhōng",
+     "en": "A few minutes",
+     "keys": [
+      "分钟"
+     ]
+    },
+    {
+     "zh": "等五分钟",
+     "py": "děng wǔ fēn zhōng",
+     "en": "Wait five minutes",
+     "keys": [
+      "五分钟"
+     ]
+    },
+    {
+     "zh": "一个小时",
+     "py": "yí gè xiǎo shí",
+     "en": "One hour",
+     "keys": [
+      "小时"
+     ]
+    },
+    {
+     "zh": "半个小时",
+     "py": "bàn ge xiǎo shí",
+     "en": "Half an hour",
+     "keys": [
+      "半个小时"
+     ]
+    },
+    {
+     "zh": "两天以后",
+     "py": "liǎng tiān yǐ hòu",
+     "en": "In two days",
+     "keys": [
+      "两天"
+     ]
+    },
+    {
+     "zh": "三天以前",
+     "py": "sān tiān yǐ qián",
+     "en": "Three days ago",
+     "keys": [
+      "三天"
+     ]
+    },
+    {
+     "zh": "马上就好",
+     "py": "mǎ shàng jiù hǎo",
+     "en": "It will be ready right away",
+     "keys": [
+      "马上"
+     ]
+    },
+    {
+     "zh": "时间到了",
+     "py": "shí jiān dào le",
+     "en": "Time is up",
+     "keys": [
+      "时间"
+     ]
+    },
+    {
+     "zh": "来不及了",
+     "py": "lái bu jí le",
+     "en": "It is too late / no time",
+     "keys": [
+      "来不及"
+     ]
+    },
+    {
+     "zh": "还来得及",
+     "py": "hái lái de jí",
+     "en": "There is still time",
+     "keys": [
+      "来得及"
+     ]
+    },
+    {
+     "zh": "迟到了",
+     "py": "chí dào le",
+     "en": "I am late",
+     "keys": [
+      "迟到"
+     ]
+    },
+    {
+     "zh": "早到了",
+     "py": "zǎo dào le",
+     "en": "I arrived early",
+     "keys": [
+      "早到"
+     ]
+    },
+    {
+     "zh": "准时到达",
+     "py": "zhǔn shí dào dá",
+     "en": "Arrive on time",
+     "keys": [
+      "准时"
+     ]
+    },
+    {
+     "zh": "改天吧",
+     "py": "gǎi tiān ba",
+     "en": "Let us do it another day",
+     "keys": [
+      "改天"
+     ]
+    },
+    {
+     "zh": "有空的时候",
+     "py": "yǒu kòng de shí hou",
+     "en": "When you are free",
+     "keys": [
+      "有空"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "wenlu",
+   "name": "问路",
+   "en": "Asking Directions",
+   "phrases": [
+    {
+     "zh": "请问，地铁站怎么走",
+     "py": "qǐng wèn， dì tiě zhàn zěn me zǒu",
+     "en": "Excuse me, how do I get to the subway station?",
+     "keys": [
+      "地铁站",
+      "怎么走"
+     ]
+    },
+    {
+     "zh": "请问，医院在哪儿",
+     "py": "qǐng wèn， yī yuàn zài nǎr",
+     "en": "Excuse me, where is the hospital?",
+     "keys": [
+      "医院"
+     ]
+    },
+    {
+     "zh": "这附近有超市吗",
+     "py": "zhè fù jìn yǒu chāo shì ma",
+     "en": "Is there a supermarket nearby?",
+     "keys": [
+      "附近",
+      "超市"
+     ]
+    },
+    {
+     "zh": "往左走",
+     "py": "wǎng zuǒ zǒu",
+     "en": "Turn left",
+     "keys": [
+      "左"
+     ]
+    },
+    {
+     "zh": "往右走",
+     "py": "wǎng yòu zǒu",
+     "en": "Turn right",
+     "keys": [
+      "右"
+     ]
+    },
+    {
+     "zh": "直走",
+     "py": "zhí zǒu",
+     "en": "Go straight",
+     "keys": [
+      "直走"
+     ]
+    },
+    {
+     "zh": "一直走",
+     "py": "yì zhí zǒu",
+     "en": "Keep going straight",
+     "keys": [
+      "一直"
+     ]
+    },
+    {
+     "zh": "过马路",
+     "py": "guò mǎ lù",
+     "en": "Cross the street",
+     "keys": [
+      "马路"
+     ]
+    },
+    {
+     "zh": "在前面路口左转",
+     "py": "zài qián miàn lù kǒu zuǒ zhuǎn",
+     "en": "Turn left at the intersection ahead",
+     "keys": [
+      "路口",
+      "左转"
+     ]
+    },
+    {
+     "zh": "第二个路口右转",
+     "py": "dì èr gè lù kǒu yòu zhuǎn",
+     "en": "Turn right at the second intersection",
+     "keys": [
+      "路口",
+      "右转"
+     ]
+    },
+    {
+     "zh": "就在前面",
+     "py": "jiù zài qián miàn",
+     "en": "It is just ahead",
+     "keys": [
+      "前面"
+     ]
+    },
+    {
+     "zh": "就在对面",
+     "py": "jiù zài duì miàn",
+     "en": "It is right across the street",
+     "keys": [
+      "对面"
+     ]
+    },
+    {
+     "zh": "在你的左边",
+     "py": "zài nǐ de zuǒ biān",
+     "en": "On your left",
+     "keys": [
+      "左边"
+     ]
+    },
+    {
+     "zh": "在你的右边",
+     "py": "zài nǐ de yòu biān",
+     "en": "On your right",
+     "keys": [
+      "右边"
+     ]
+    },
+    {
+     "zh": "在银行旁边",
+     "py": "zài yín háng páng biān",
+     "en": "Next to the bank",
+     "keys": [
+      "旁边",
+      "银行"
+     ]
+    },
+    {
+     "zh": "在学校对面",
+     "py": "zài xué xiào duì miàn",
+     "en": "Across from the school",
+     "keys": [
+      "对面",
+      "学校"
+     ]
+    },
+    {
+     "zh": "离这里远吗",
+     "py": "lí zhè lǐ yuǎn ma",
+     "en": "Is it far from here?",
+     "keys": [
+      "远"
+     ]
+    },
+    {
+     "zh": "不远，走路五分钟",
+     "py": "bù yuǎn， zǒu lù wǔ fēn zhōng",
+     "en": "Not far, five minutes on foot",
+     "keys": [
+      "走路"
+     ]
+    },
+    {
+     "zh": "有点远，坐车吧",
+     "py": "yǒu diǎn yuǎn， zuò chē ba",
+     "en": "A bit far, take a bus",
+     "keys": [
+      "坐车"
+     ]
+    },
+    {
+     "zh": "坐几路车",
+     "py": "zuò jǐ lù chē",
+     "en": "Which bus should I take?",
+     "keys": [
+      "几路"
+     ]
+    },
+    {
+     "zh": "坐地铁几站",
+     "py": "zuò dì tiě jǐ zhàn",
+     "en": "How many subway stops?",
+     "keys": [
+      "地铁",
+      "几站"
+     ]
+    },
+    {
+     "zh": "在哪儿下车",
+     "py": "zài nǎr xià chē",
+     "en": "Where do I get off?",
+     "keys": [
+      "下车"
+     ]
+    },
+    {
+     "zh": "在哪儿换乘",
+     "py": "zài nǎr huàn chéng",
+     "en": "Where do I transfer?",
+     "keys": [
+      "换乘"
+     ]
+    },
+    {
+     "zh": "我走错路了",
+     "py": "wǒ zǒu cuò lù le",
+     "en": "I took the wrong road",
+     "keys": [
+      "走错"
+     ]
+    },
+    {
+     "zh": "我迷路了",
+     "py": "wǒ mí lù le",
+     "en": "I am lost",
+     "keys": [
+      "迷路"
+     ]
+    },
+    {
+     "zh": "请带我去",
+     "py": "qǐng dài wǒ qù",
+     "en": "Please take me there",
+     "keys": [
+      "带"
+     ]
+    },
+    {
+     "zh": "跟我来",
+     "py": "gēn wǒ lái",
+     "en": "Follow me",
+     "keys": [
+      "跟我"
+     ]
+    },
+    {
+     "zh": "我带你去",
+     "py": "wǒ dài nǐ qù",
+     "en": "I will take you there",
+     "keys": [
+      "带你"
+     ]
+    },
+    {
+     "zh": "这条路对吗",
+     "py": "zhè tiáo lù duì ma",
+     "en": "Is this the right road?",
+     "keys": [
+      "路"
+     ]
+    },
+    {
+     "zh": "地图上在哪儿",
+     "py": "dì tú shàng zài nǎr",
+     "en": "Where is it on the map?",
+     "keys": [
+      "地图"
+     ]
+    },
+    {
+     "zh": "入口在哪儿",
+     "py": "rù kǒu zài nǎr",
+     "en": "Where is the entrance?",
+     "keys": [
+      "入口"
+     ]
+    },
+    {
+     "zh": "出口在哪儿",
+     "py": "chū kǒu zài nǎr",
+     "en": "Where is the exit?",
+     "keys": [
+      "出口"
+     ]
+    },
+    {
+     "zh": "电梯在哪儿",
+     "py": "diàn tī zài nǎr",
+     "en": "Where is the elevator?",
+     "keys": [
+      "电梯"
+     ]
+    },
+    {
+     "zh": "楼梯在哪儿",
+     "py": "lóu tī zài nǎr",
+     "en": "Where is the stairs?",
+     "keys": [
+      "楼梯"
+     ]
+    },
+    {
+     "zh": "几楼",
+     "py": "jǐ lóu",
+     "en": "Which floor?",
+     "keys": [
+      "几楼"
+     ]
+    },
+    {
+     "zh": "三楼",
+     "py": "sān lóu",
+     "en": "The third floor",
+     "keys": [
+      "三楼"
+     ]
+    },
+    {
+     "zh": "地下二层",
+     "py": "dì xià èr céng",
+     "en": "Basement level two",
+     "keys": [
+      "地下"
+     ]
+    },
+    {
+     "zh": "停车场在哪儿",
+     "py": "tíng chē chǎng zài nǎr",
+     "en": "Where is the parking lot?",
+     "keys": [
+      "停车场"
+     ]
+    },
+    {
+     "zh": "谢谢你指路",
+     "py": "xiè xie nǐ zhǐ lù",
+     "en": "Thank you for the directions",
+     "keys": [
+      "指路"
+     ]
+    },
+    {
+     "zh": "不客气，慢走",
+     "py": "bú kè qi， màn zǒu",
+     "en": "You are welcome, take care",
+     "keys": [
+      "不客气"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "jiaotong",
+   "name": "交通出行",
+   "en": "Transport",
+   "phrases": [
+    {
+     "zh": "地铁站在哪儿",
+     "py": "dì tiě zhàn zài nǎr",
+     "en": "Where is the subway station?",
+     "keys": [
+      "地铁站"
+     ]
+    },
+    {
+     "zh": "我要坐地铁",
+     "py": "wǒ yào zuò dì tiě",
+     "en": "I want to take the subway",
+     "keys": [
+      "地铁"
+     ]
+    },
+    {
+     "zh": "几号线",
+     "py": "jǐ hào xiàn",
+     "en": "Which line?",
+     "keys": [
+      "几号线"
+     ]
+    },
+    {
+     "zh": "一号线",
+     "py": "yī hào xiàn",
+     "en": "Line one",
+     "keys": [
+      "一号线"
+     ]
+    },
+    {
+     "zh": "在哪里换乘",
+     "py": "zài nǎ lǐ huàn chéng",
+     "en": "Where do I transfer?",
+     "keys": [
+      "换乘"
+     ]
+    },
+    {
+     "zh": "坐几站",
+     "py": "zuò jǐ zhàn",
+     "en": "How many stops?",
+     "keys": [
+      "几站"
+     ]
+    },
+    {
+     "zh": "下一站下车",
+     "py": "xià yī zhàn xià chē",
+     "en": "Get off at the next stop",
+     "keys": [
+      "下车"
+     ]
+    },
+    {
+     "zh": "我坐过站了",
+     "py": "wǒ zuò guò zhàn le",
+     "en": "I missed my stop",
+     "keys": [
+      "过站"
+     ]
+    },
+    {
+     "zh": "公交车来了",
+     "py": "gōng jiāo chē lái le",
+     "en": "The bus is coming",
+     "keys": [
+      "公交车"
+     ]
+    },
+    {
+     "zh": "几路公交车",
+     "py": "jǐ lù gōng jiāo chē",
+     "en": "Which bus number?",
+     "keys": [
+      "公交车"
+     ]
+    },
+    {
+     "zh": "上车刷卡",
+     "py": "shàng chē shuā kǎ",
+     "en": "Tap your card when boarding",
+     "keys": [
+      "刷卡"
+     ]
+    },
+    {
+     "zh": "请让一下",
+     "py": "qǐng ràng yí xià",
+     "en": "Excuse me, let me pass",
+     "keys": [
+      "让"
+     ]
+    },
+    {
+     "zh": "有座位吗",
+     "py": "yǒu zuò wèi ma",
+     "en": "Are there any seats?",
+     "keys": [
+      "座位"
+     ]
+    },
+    {
+     "zh": "请坐这里",
+     "py": "qǐng zuò zhè lǐ",
+     "en": "Please sit here",
+     "keys": [
+      "坐"
+     ]
+    },
+    {
+     "zh": "我站着就行",
+     "py": "wǒ zhàn zhe jiù xíng",
+     "en": "I will stand, thanks",
+     "keys": [
+      "站"
+     ]
+    },
+    {
+     "zh": "我要买高铁票",
+     "py": "wǒ yào mǎi gāo tiě piào",
+     "en": "I want to buy a high-speed rail ticket",
+     "keys": [
+      "高铁票"
+     ]
+    },
+    {
+     "zh": "去上海的高铁",
+     "py": "qù shàng hǎi de gāo tiě",
+     "en": "High-speed train to Shanghai",
+     "keys": [
+      "高铁"
+     ]
+    },
+    {
+     "zh": "几点发车",
+     "py": "jǐ diǎn fā chē",
+     "en": "What time does it depart?",
+     "keys": [
+      "发车"
+     ]
+    },
+    {
+     "zh": "几点到达",
+     "py": "jǐ diǎn dào dá",
+     "en": "What time does it arrive?",
+     "keys": [
+      "到达"
+     ]
+    },
+    {
+     "zh": "火车晚点了",
+     "py": "huǒ chē wǎn diǎn le",
+     "en": "The train is delayed",
+     "keys": [
+      "晚点"
+     ]
+    },
+    {
+     "zh": "我的座位在哪儿",
+     "py": "wǒ de zuò wèi zài nǎr",
+     "en": "Where is my seat?",
+     "keys": [
+      "座位"
+     ]
+    },
+    {
+     "zh": "靠窗的座位",
+     "py": "kào chuāng de zuò wèi",
+     "en": "A window seat",
+     "keys": [
+      "靠窗"
+     ]
+    },
+    {
+     "zh": "靠过道的座位",
+     "py": "kào guò dào de zuò wèi",
+     "en": "An aisle seat",
+     "keys": [
+      "过道"
+     ]
+    },
+    {
+     "zh": "检票口在哪儿",
+     "py": "jiǎn piào kǒu zài nǎr",
+     "en": "Where is the ticket gate?",
+     "keys": [
+      "检票口"
+     ]
+    },
+    {
+     "zh": "请出示身份证",
+     "py": "qǐng chū shì shēn fèn zhèng",
+     "en": "Please show your ID card",
+     "keys": [
+      "身份证"
+     ]
+    },
+    {
+     "zh": "请出示护照",
+     "py": "qǐng chū shì hù zhào",
+     "en": "Please show your passport",
+     "keys": [
+      "护照"
+     ]
+    },
+    {
+     "zh": "行李放这里",
+     "py": "xíng li fàng zhè lǐ",
+     "en": "Put the luggage here",
+     "keys": [
+      "行李"
+     ]
+    },
+    {
+     "zh": "车上可以充电吗",
+     "py": "chē shàng kě yǐ chōng diàn ma",
+     "en": "Can I charge my phone on the train?",
+     "keys": [
+      "充电"
+     ]
+    },
+    {
+     "zh": "餐车在哪儿",
+     "py": "cān chē zài nǎr",
+     "en": "Where is the dining car?",
+     "keys": [
+      "餐车"
+     ]
+    },
+    {
+     "zh": "厕所在哪儿",
+     "py": "cè suǒ zài nǎr",
+     "en": "Where is the toilet?",
+     "keys": [
+      "厕所"
+     ]
+    },
+    {
+     "zh": "下一站是哪里",
+     "py": "xià yī zhàn shì nǎ lǐ",
+     "en": "What is the next stop?",
+     "keys": [
+      "下一站"
+     ]
+    },
+    {
+     "zh": "到站叫我",
+     "py": "dào zhàn jiào wǒ",
+     "en": "Please wake me at my stop",
+     "keys": [
+      "到站"
+     ]
+    },
+    {
+     "zh": "堵车了",
+     "py": "dǔ chē le",
+     "en": "There is a traffic jam",
+     "keys": [
+      "堵车"
+     ]
+    },
+    {
+     "zh": "骑自行车去",
+     "py": "qí zì xíng chē qù",
+     "en": "Go by bicycle",
+     "keys": [
+      "自行车"
+     ]
+    },
+    {
+     "zh": "扫码骑车",
+     "py": "sǎo mǎ qí chē",
+     "en": "Scan to unlock a bike",
+     "keys": [
+      "扫码"
+     ]
+    },
+    {
+     "zh": "车没电了",
+     "py": "chē méi diàn le",
+     "en": "The bike battery is dead",
+     "keys": [
+      "没电"
+     ]
+    },
+    {
+     "zh": "还车点在哪儿",
+     "py": "huán chē diǎn zài nǎr",
+     "en": "Where do I return the bike?",
+     "keys": [
+      "还车"
+     ]
+    },
+    {
+     "zh": "开车小心",
+     "py": "kāi chē xiǎo xīn",
+     "en": "Drive carefully",
+     "keys": [
+      "开车",
+      "小心"
+     ]
+    },
+    {
+     "zh": "系好安全带",
+     "py": "jì hǎo ān quán dài",
+     "en": "Fasten your seat belt",
+     "keys": [
+      "安全带"
+     ]
+    },
+    {
+     "zh": "到了，谢谢",
+     "py": "dào le， xiè xie",
+     "en": "We have arrived, thank you",
+     "keys": [
+      "到了"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "jiudian",
+   "name": "酒店住宿",
+   "en": "Hotel",
+   "phrases": [
+    {
+     "zh": "我想订房间",
+     "py": "wǒ xiǎng dìng fáng jiān",
+     "en": "I would like to book a room",
+     "keys": [
+      "订",
+      "房间"
+     ]
+    },
+    {
+     "zh": "有空房吗",
+     "py": "yǒu kòng fáng ma",
+     "en": "Do you have any rooms available?",
+     "keys": [
+      "空房"
+     ]
+    },
+    {
+     "zh": "我要一间大床房",
+     "py": "wǒ yào yì jiān dà chuáng fáng",
+     "en": "One room with a king bed, please",
+     "keys": [
+      "大床房"
+     ]
+    },
+    {
+     "zh": "我要一间双床房",
+     "py": "wǒ yào yì jiān shuāng chuáng fáng",
+     "en": "One twin room, please",
+     "keys": [
+      "双床房"
+     ]
+    },
+    {
+     "zh": "住两晚",
+     "py": "zhù liǎng wǎn",
+     "en": "Two nights, please",
+     "keys": [
+      "两晚"
+     ]
+    },
+    {
+     "zh": "多少钱一晚",
+     "py": "duō shao qián yī wǎn",
+     "en": "How much per night?",
+     "keys": [
+      "一晚"
+     ]
+    },
+    {
+     "zh": "含早餐吗",
+     "py": "hán zǎo cān ma",
+     "en": "Is breakfast included?",
+     "keys": [
+      "早餐"
+     ]
+    },
+    {
+     "zh": "早餐几点",
+     "py": "zǎo cān jǐ diǎn",
+     "en": "What time is breakfast?",
+     "keys": [
+      "早餐"
+     ]
+    },
+    {
+     "zh": "可以刷卡吗",
+     "py": "kě yǐ shuā kǎ ma",
+     "en": "Can I pay by card?",
+     "keys": [
+      "刷卡"
+     ]
+    },
+    {
+     "zh": "需要押金吗",
+     "py": "xū yào yā jīn ma",
+     "en": "Is a deposit required?",
+     "keys": [
+      "押金"
+     ]
+    },
+    {
+     "zh": "请出示护照",
+     "py": "qǐng chū shì hù zhào",
+     "en": "Please show your passport",
+     "keys": [
+      "护照"
+     ]
+    },
+    {
+     "zh": "这是我的护照",
+     "py": "zhè shì wǒ de hù zhào",
+     "en": "Here is my passport",
+     "keys": [
+      "护照"
+     ]
+    },
+    {
+     "zh": "房卡给我",
+     "py": "fáng kǎ gěi wǒ",
+     "en": "Please give me the key card",
+     "keys": [
+      "房卡"
+     ]
+    },
+    {
+     "zh": "房间在几楼",
+     "py": "fáng jiān zài jǐ lóu",
+     "en": "Which floor is the room on?",
+     "keys": [
+      "几楼"
+     ]
+    },
+    {
+     "zh": "电梯在哪儿",
+     "py": "diàn tī zài nǎr",
+     "en": "Where is the elevator?",
+     "keys": [
+      "电梯"
+     ]
+    },
+    {
+     "zh": "房间有无线网吗",
+     "py": "fáng jiān yǒu wú xiàn wǎng ma",
+     "en": "Does the room have Wi-Fi?",
+     "keys": [
+      "无线网"
+     ]
+    },
+    {
+     "zh": "无线网密码是多少",
+     "py": "wú xiàn wǎng mì mǎ shì duō shao",
+     "en": "What is the Wi-Fi password?",
+     "keys": [
+      "密码"
+     ]
+    },
+    {
+     "zh": "空调坏了",
+     "py": "kōng tiáo huài le",
+     "en": "The air conditioning is broken",
+     "keys": [
+      "空调"
+     ]
+    },
+    {
+     "zh": "没有热水",
+     "py": "méi yǒu rè shuǐ",
+     "en": "There is no hot water",
+     "keys": [
+      "热水"
+     ]
+    },
+    {
+     "zh": "房间太吵了",
+     "py": "fáng jiān tài chǎo le",
+     "en": "The room is too noisy",
+     "keys": [
+      "吵"
+     ]
+    },
+    {
+     "zh": "可以换房间吗",
+     "py": "kě yǐ huàn fáng jiān ma",
+     "en": "Can I change rooms?",
+     "keys": [
+      "换房间"
+     ]
+    },
+    {
+     "zh": "请打扫房间",
+     "py": "qǐng dǎ sǎo fáng jiān",
+     "en": "Please clean the room",
+     "keys": [
+      "打扫"
+     ]
+    },
+    {
+     "zh": "请换毛巾",
+     "py": "qǐng huàn máo jīn",
+     "en": "Please change the towels",
+     "keys": [
+      "毛巾"
+     ]
+    },
+    {
+     "zh": "有牙刷吗",
+     "py": "yǒu yá shuā ma",
+     "en": "Do you have a toothbrush?",
+     "keys": [
+      "牙刷"
+     ]
+    },
+    {
+     "zh": "多给一床被子",
+     "py": "duō gěi yī chuáng bèi zi",
+     "en": "An extra blanket, please",
+     "keys": [
+      "被子"
+     ]
+    },
+    {
+     "zh": "叫醒服务",
+     "py": "jiào xǐng fú wù",
+     "en": "Wake-up call service",
+     "keys": [
+      "叫醒"
+     ]
+    },
+    {
+     "zh": "请六点叫我",
+     "py": "qǐng liù diǎn jiào wǒ",
+     "en": "Please wake me at six",
+     "keys": [
+      "叫我"
+     ]
+    },
+    {
+     "zh": "可以寄存行李吗",
+     "py": "kě yǐ jì cún xíng li ma",
+     "en": "Can I store my luggage?",
+     "keys": [
+      "寄存",
+      "行李"
+     ]
+    },
+    {
+     "zh": "退房时间是几点",
+     "py": "tuì fáng shí jiān shì jǐ diǎn",
+     "en": "What time is check-out?",
+     "keys": [
+      "退房"
+     ]
+    },
+    {
+     "zh": "我要退房",
+     "py": "wǒ yào tuì fáng",
+     "en": "I would like to check out",
+     "keys": [
+      "退房"
+     ]
+    },
+    {
+     "zh": "可以延迟退房吗",
+     "py": "kě yǐ yán chí tuì fáng ma",
+     "en": "Can I check out late?",
+     "keys": [
+      "延迟"
+     ]
+    },
+    {
+     "zh": "请开发票",
+     "py": "qǐng kāi fā piào",
+     "en": "Please issue an invoice",
+     "keys": [
+      "发票"
+     ]
+    },
+    {
+     "zh": "附近有餐厅吗",
+     "py": "fù jìn yǒu cān tīng ma",
+     "en": "Is there a restaurant nearby?",
+     "keys": [
+      "餐厅"
+     ]
+    },
+    {
+     "zh": "附近有地铁吗",
+     "py": "fù jìn yǒu dì tiě ma",
+     "en": "Is there a subway nearby?",
+     "keys": [
+      "地铁"
+     ]
+    },
+    {
+     "zh": "可以叫出租车吗",
+     "py": "kě yǐ jiào chū zū chē ma",
+     "en": "Can you call a taxi for me?",
+     "keys": [
+      "出租车"
+     ]
+    },
+    {
+     "zh": "健身房在哪儿",
+     "py": "jiàn shēn fáng zài nǎr",
+     "en": "Where is the gym?",
+     "keys": [
+      "健身房"
+     ]
+    },
+    {
+     "zh": "游泳池开放吗",
+     "py": "yóu yǒng chí kāi fàng ma",
+     "en": "Is the pool open?",
+     "keys": [
+      "游泳池"
+     ]
+    },
+    {
+     "zh": "住得很舒服",
+     "py": "zhù de hěn shū fu",
+     "en": "I had a comfortable stay",
+     "keys": [
+      "舒服"
+     ]
+    },
+    {
+     "zh": "下次还住这里",
+     "py": "xià cì hái zhù zhè lǐ",
+     "en": "I will stay here again next time",
+     "keys": [
+      "下次"
+     ]
+    },
+    {
+     "zh": "谢谢你们的服务",
+     "py": "xiè xie nǐ men de fú wù",
+     "en": "Thank you for your service",
+     "keys": [
+      "服务"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "yinhang",
+   "name": "银行",
+   "en": "Bank",
+   "phrases": [
+    {
+     "zh": "银行在哪儿",
+     "py": "yín háng zài nǎr",
+     "en": "Where is the bank?",
+     "keys": [
+      "银行"
+     ]
+    },
+    {
+     "zh": "我想开户",
+     "py": "wǒ xiǎng kāi hù",
+     "en": "I would like to open an account",
+     "keys": [
+      "开户"
+     ]
+    },
+    {
+     "zh": "需要什么材料",
+     "py": "xū yào shén me cái liào",
+     "en": "What documents do I need?",
+     "keys": [
+      "材料"
+     ]
+    },
+    {
+     "zh": "这是我的护照",
+     "py": "zhè shì wǒ de hù zhào",
+     "en": "Here is my passport",
+     "keys": [
+      "护照"
+     ]
+    },
+    {
+     "zh": "我想存钱",
+     "py": "wǒ xiǎng cún qián",
+     "en": "I would like to deposit money",
+     "keys": [
+      "存钱"
+     ]
+    },
+    {
+     "zh": "我想取钱",
+     "py": "wǒ xiǎng qǔ qián",
+     "en": "I would like to withdraw money",
+     "keys": [
+      "取钱"
+     ]
+    },
+    {
+     "zh": "取一千块",
+     "py": "qǔ yī qiān kuài",
+     "en": "Withdraw one thousand yuan",
+     "keys": [
+      "取"
+     ]
+    },
+    {
+     "zh": "存五千块",
+     "py": "cún wǔ qiān kuài",
+     "en": "Deposit five thousand yuan",
+     "keys": [
+      "存"
+     ]
+    },
+    {
+     "zh": "我想转账",
+     "py": "wǒ xiǎng zhuǎn zhàng",
+     "en": "I would like to make a transfer",
+     "keys": [
+      "转账"
+     ]
+    },
+    {
+     "zh": "转到这个账户",
+     "py": "zhuǎn dào zhè gè zhàng hù",
+     "en": "Transfer to this account",
+     "keys": [
+      "账户"
+     ]
+    },
+    {
+     "zh": "我想换钱",
+     "py": "wǒ xiǎng huàn qián",
+     "en": "I would like to exchange money",
+     "keys": [
+      "换钱"
+     ]
+    },
+    {
+     "zh": "美元换人民币",
+     "py": "měi yuán huàn rén mín bì",
+     "en": "Exchange dollars to yuan",
+     "keys": [
+      "美元",
+      "人民币"
+     ]
+    },
+    {
+     "zh": "汇率是多少",
+     "py": "huì lǜ shì duō shao",
+     "en": "What is the exchange rate?",
+     "keys": [
+      "汇率"
+     ]
+    },
+    {
+     "zh": "手续费多少",
+     "py": "shǒu xù fèi duō shao",
+     "en": "How much is the fee?",
+     "keys": [
+      "手续费"
+     ]
+    },
+    {
+     "zh": "我的卡丢了",
+     "py": "wǒ de kǎ diū le",
+     "en": "I lost my bank card",
+     "keys": [
+      "卡",
+      "丢"
+     ]
+    },
+    {
+     "zh": "请帮我挂失",
+     "py": "qǐng bāng wǒ guà shī",
+     "en": "Please help me report it lost",
+     "keys": [
+      "挂失"
+     ]
+    },
+    {
+     "zh": "我忘了密码",
+     "py": "wǒ wàng le mì mǎ",
+     "en": "I forgot my password",
+     "keys": [
+      "密码"
+     ]
+    },
+    {
+     "zh": "密码错了",
+     "py": "mì mǎ cuò le",
+     "en": "The password is wrong",
+     "keys": [
+      "密码"
+     ]
+    },
+    {
+     "zh": "卡被吞了",
+     "py": "kǎ bèi tūn le",
+     "en": "The machine swallowed my card",
+     "keys": [
+      "吞"
+     ]
+    },
+    {
+     "zh": "取款机在哪儿",
+     "py": "qǔ kuǎn jī zài nǎr",
+     "en": "Where is the ATM?",
+     "keys": [
+      "取款机"
+     ]
+    },
+    {
+     "zh": "取款机坏了",
+     "py": "qǔ kuǎn jī huài le",
+     "en": "The ATM is broken",
+     "keys": [
+      "取款机"
+     ]
+    },
+    {
+     "zh": "请排队",
+     "py": "qǐng pái duì",
+     "en": "Please queue up",
+     "keys": [
+      "排队"
+     ]
+    },
+    {
+     "zh": "请取号",
+     "py": "qǐng qǔ hào",
+     "en": "Please take a number",
+     "keys": [
+      "取号"
+     ]
+    },
+    {
+     "zh": "几号窗口",
+     "py": "jǐ hào chuāng kǒu",
+     "en": "Which counter?",
+     "keys": [
+      "窗口"
+     ]
+    },
+    {
+     "zh": "请签字",
+     "py": "qǐng qiān zì",
+     "en": "Please sign here",
+     "keys": [
+      "签字"
+     ]
+    },
+    {
+     "zh": "请按指纹",
+     "py": "qǐng àn zhǐ wén",
+     "en": "Please press your fingerprint",
+     "keys": [
+      "指纹"
+     ]
+    },
+    {
+     "zh": "余额是多少",
+     "py": "yú é shì duō shao",
+     "en": "What is my balance?",
+     "keys": [
+      "余额"
+     ]
+    },
+    {
+     "zh": "请打印流水",
+     "py": "qǐng dǎ yìn liú shuǐ",
+     "en": "Please print my statement",
+     "keys": [
+      "流水"
+     ]
+    },
+    {
+     "zh": "利息是多少",
+     "py": "lì xī shì duō shao",
+     "en": "What is the interest rate?",
+     "keys": [
+      "利息"
+     ]
+    },
+    {
+     "zh": "我想贷款",
+     "py": "wǒ xiǎng dài kuǎn",
+     "en": "I would like a loan",
+     "keys": [
+      "贷款"
+     ]
+    },
+    {
+     "zh": "可以办信用卡吗",
+     "py": "kě yǐ bàn xìn yòng kǎ ma",
+     "en": "Can I apply for a credit card?",
+     "keys": [
+      "信用卡"
+     ]
+    },
+    {
+     "zh": "卡寄到哪里",
+     "py": "kǎ jì dào nǎ lǐ",
+     "en": "Where will the card be mailed?",
+     "keys": [
+      "寄"
+     ]
+    },
+    {
+     "zh": "几天能到",
+     "py": "jǐ tiān néng dào",
+     "en": "How many days will it take?",
+     "keys": [
+      "几天"
+     ]
+    },
+    {
+     "zh": "手机银行怎么开通",
+     "py": "shǒu jī yín háng zěn me kāi tōng",
+     "en": "How do I activate mobile banking?",
+     "keys": [
+      "手机银行"
+     ]
+    },
+    {
+     "zh": "网上银行安全吗",
+     "py": "wǎng shàng yín háng ān quán ma",
+     "en": "Is online banking safe?",
+     "keys": [
+      "安全"
+     ]
+    },
+    {
+     "zh": "转账多久到账",
+     "py": "zhuǎn zhàng duō jiǔ dào zhàng",
+     "en": "How long until the transfer arrives?",
+     "keys": [
+      "到账"
+     ]
+    },
+    {
+     "zh": "钱到账了",
+     "py": "qián dào zhàng le",
+     "en": "The money has arrived",
+     "keys": [
+      "到账"
+     ]
+    },
+    {
+     "zh": "没到账",
+     "py": "méi dào zhàng",
+     "en": "It has not arrived yet",
+     "keys": [
+      "到账"
+     ]
+    },
+    {
+     "zh": "请帮我查一下",
+     "py": "qǐng bāng wǒ chá yí xià",
+     "en": "Please check for me",
+     "keys": [
+      "查"
+     ]
+    },
+    {
+     "zh": "谢谢您的服务",
+     "py": "xiè xie nín de fú wù",
+     "en": "Thank you for your service",
+     "keys": [
+      "服务"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shoujiwangluo",
+   "name": "手机网络",
+   "en": "Phone & Internet",
+   "phrases": [
+    {
+     "zh": "我的手机没电了",
+     "py": "wǒ de shǒu jī méi diàn le",
+     "en": "My phone is out of battery",
+     "keys": [
+      "手机",
+      "没电"
+     ]
+    },
+    {
+     "zh": "有充电器吗",
+     "py": "yǒu chōng diàn qì ma",
+     "en": "Do you have a charger?",
+     "keys": [
+      "充电器"
+     ]
+    },
+    {
+     "zh": "可以借充电器吗",
+     "py": "kě yǐ jiè chōng diàn qì ma",
+     "en": "May I borrow a charger?",
+     "keys": [
+      "充电器"
+     ]
+    },
+    {
+     "zh": "哪里可以充电",
+     "py": "nǎ lǐ kě yǐ chōng diàn",
+     "en": "Where can I charge my phone?",
+     "keys": [
+      "充电"
+     ]
+    },
+    {
+     "zh": "无线网密码是多少",
+     "py": "wú xiàn wǎng mì mǎ shì duō shao",
+     "en": "What is the Wi-Fi password?",
+     "keys": [
+      "无线网",
+      "密码"
+     ]
+    },
+    {
+     "zh": "网速太慢了",
+     "py": "wǎng sù tài màn le",
+     "en": "The internet is too slow",
+     "keys": [
+      "网速"
+     ]
+    },
+    {
+     "zh": "没信号",
+     "py": "méi xìn hào",
+     "en": "There is no signal",
+     "keys": [
+      "信号"
+     ]
+    },
+    {
+     "zh": "信号不好",
+     "py": "xìn hào bù hǎo",
+     "en": "The signal is poor",
+     "keys": [
+      "信号"
+     ]
+    },
+    {
+     "zh": "我想办手机卡",
+     "py": "wǒ xiǎng bàn shǒu jī kǎ",
+     "en": "I want to get a SIM card",
+     "keys": [
+      "手机卡"
+     ]
+    },
+    {
+     "zh": "流量多少钱",
+     "py": "liú liàng duō shao qián",
+     "en": "How much is the data plan?",
+     "keys": [
+      "流量"
+     ]
+    },
+    {
+     "zh": "流量用完了",
+     "py": "liú liàng yòng wán le",
+     "en": "I have used up my data",
+     "keys": [
+      "流量"
+     ]
+    },
+    {
+     "zh": "我要充话费",
+     "py": "wǒ yào chōng huà fèi",
+     "en": "I want to top up my phone credit",
+     "keys": [
+      "话费"
+     ]
+    },
+    {
+     "zh": "充一百块",
+     "py": "chōng yī bǎi kuài",
+     "en": "Top up one hundred yuan",
+     "keys": [
+      "一百"
+     ]
+    },
+    {
+     "zh": "你的电话号码是多少",
+     "py": "nǐ de diàn huà hào mǎ shì duō shao",
+     "en": "What is your phone number?",
+     "keys": [
+      "号码"
+     ]
+    },
+    {
+     "zh": "我的号码是",
+     "py": "wǒ de hào mǎ shì",
+     "en": "My number is...",
+     "keys": [
+      "号码"
+     ]
+    },
+    {
+     "zh": "加个微信吧",
+     "py": "jiā gè wēi xìn ba",
+     "en": "Let us add each other on WeChat",
+     "keys": [
+      "微信"
+     ]
+    },
+    {
+     "zh": "扫我的二维码",
+     "py": "sǎo wǒ de èr wéi mǎ",
+     "en": "Scan my QR code",
+     "keys": [
+      "二维码"
+     ]
+    },
+    {
+     "zh": "我扫你",
+     "py": "wǒ sǎo nǐ",
+     "en": "I will scan yours",
+     "keys": [
+      "扫"
+     ]
+    },
+    {
+     "zh": "发个定位给我",
+     "py": "fā gè dìng wèi gěi wǒ",
+     "en": "Send me your location",
+     "keys": [
+      "定位"
+     ]
+    },
+    {
+     "zh": "我发消息给你",
+     "py": "wǒ fā xiāo xi gěi nǐ",
+     "en": "I will message you",
+     "keys": [
+      "消息"
+     ]
+    },
+    {
+     "zh": "你收到消息了吗",
+     "py": "nǐ shōu dào xiāo xi le ma",
+     "en": "Did you get my message?",
+     "keys": [
+      "消息"
+     ]
+    },
+    {
+     "zh": "手机坏了",
+     "py": "shǒu jī huài le",
+     "en": "My phone is broken",
+     "keys": [
+      "手机",
+      "坏"
+     ]
+    },
+    {
+     "zh": "屏幕碎了",
+     "py": "píng mù suì le",
+     "en": "The screen is cracked",
+     "keys": [
+      "屏幕"
+     ]
+    },
+    {
+     "zh": "哪里修手机",
+     "py": "nǎ lǐ xiū shǒu jī",
+     "en": "Where can I repair my phone?",
+     "keys": [
+      "修"
+     ]
+    },
+    {
+     "zh": "修手机多少钱",
+     "py": "xiū shǒu jī duō shao qián",
+     "en": "How much is the repair?",
+     "keys": [
+      "修"
+     ]
+    },
+    {
+     "zh": "下载这个软件",
+     "py": "xià zài zhè gè ruǎn jiàn",
+     "en": "Download this app",
+     "keys": [
+      "下载",
+      "软件"
+     ]
+    },
+    {
+     "zh": "这个软件好用吗",
+     "py": "zhè gè ruǎn jiàn hǎo yòng ma",
+     "en": "Is this app good to use?",
+     "keys": [
+      "软件"
+     ]
+    },
+    {
+     "zh": "怎么付款",
+     "py": "zěn me fù kuǎn",
+     "en": "How do I pay?",
+     "keys": [
+      "付款"
+     ]
+    },
+    {
+     "zh": "扫码付款",
+     "py": "sǎo mǎ fù kuǎn",
+     "en": "Pay by scanning the code",
+     "keys": [
+      "扫码",
+      "付款"
+     ]
+    },
+    {
+     "zh": "付款成功",
+     "py": "fù kuǎn chéng gōng",
+     "en": "Payment successful",
+     "keys": [
+      "付款"
+     ]
+    },
+    {
+     "zh": "付款失败",
+     "py": "fù kuǎn shī bài",
+     "en": "Payment failed",
+     "keys": [
+      "付款"
+     ]
+    },
+    {
+     "zh": "网络断了",
+     "py": "wǎng luò duàn le",
+     "en": "The network is down",
+     "keys": [
+      "网络"
+     ]
+    },
+    {
+     "zh": "重启一下手机",
+     "py": "chóng qǐ yí xià shǒu jī",
+     "en": "Restart your phone",
+     "keys": [
+      "重启"
+     ]
+    },
+    {
+     "zh": "关机了",
+     "py": "guān jī le",
+     "en": "The phone is off",
+     "keys": [
+      "关机"
+     ]
+    },
+    {
+     "zh": "开机密码是多少",
+     "py": "kāi jī mì mǎ shì duō shao",
+     "en": "What is the unlock password?",
+     "keys": [
+      "开机"
+     ]
+    },
+    {
+     "zh": "照片发给我",
+     "py": "zhào piàn fā gěi wǒ",
+     "en": "Send me the photos",
+     "keys": [
+      "照片"
+     ]
+    },
+    {
+     "zh": "视频打不开了",
+     "py": "shì pín dá bù kāi le",
+     "en": "The video will not play",
+     "keys": [
+      "视频"
+     ]
+    },
+    {
+     "zh": "声音太小了",
+     "py": "shēng yīn tài xiǎo le",
+     "en": "The sound is too quiet",
+     "keys": [
+      "声音"
+     ]
+    },
+    {
+     "zh": "调大一点",
+     "py": "diào dà yì diǎn",
+     "en": "Turn it up a bit",
+     "keys": [
+      "调大"
+     ]
+    },
+    {
+     "zh": "静音了",
+     "py": "jìng yīn le",
+     "en": "It is on silent",
+     "keys": [
+      "静音"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "xuexiaoxuexi",
+   "name": "学校学习",
+   "en": "School & Study",
+   "phrases": [
+    {
+     "zh": "我学中文",
+     "py": "wǒ xué zhōng wén",
+     "en": "I study Chinese",
+     "keys": [
+      "中文"
+     ]
+    },
+    {
+     "zh": "我在学校学习",
+     "py": "wǒ zài xué xiào xué xí",
+     "en": "I study at school",
+     "keys": [
+      "学校"
+     ]
+    },
+    {
+     "zh": "老师好",
+     "py": "lǎo shī hǎo",
+     "en": "Hello, teacher",
+     "keys": [
+      "老师"
+     ]
+    },
+    {
+     "zh": "老师，我有个问题",
+     "py": "lǎo shī， wǒ yǒu gè wèn tí",
+     "en": "Teacher, I have a question",
+     "keys": [
+      "问题"
+     ]
+    },
+    {
+     "zh": "这个问题我不懂",
+     "py": "zhè gè wèn tí wǒ bù dǒng",
+     "en": "I do not understand this question",
+     "keys": [
+      "不懂"
+     ]
+    },
+    {
+     "zh": "请再讲一遍",
+     "py": "qǐng zài jiǎng yí biàn",
+     "en": "Please explain it again",
+     "keys": [
+      "讲"
+     ]
+    },
+    {
+     "zh": "请说慢一点",
+     "py": "qǐng shuō màn yì diǎn",
+     "en": "Please speak more slowly",
+     "keys": [
+      "慢"
+     ]
+    },
+    {
+     "zh": "这个字怎么读",
+     "py": "zhè gè zì zěn me dú",
+     "en": "How do I pronounce this character?",
+     "keys": [
+      "读"
+     ]
+    },
+    {
+     "zh": "这个词什么意思",
+     "py": "zhè gè cí shén me yì si",
+     "en": "What does this word mean?",
+     "keys": [
+      "意思"
+     ]
+    },
+    {
+     "zh": "这个字怎么写",
+     "py": "zhè gè zì zěn me xiě",
+     "en": "How do I write this character?",
+     "keys": [
+      "写"
+     ]
+    },
+    {
+     "zh": "拼音怎么拼",
+     "py": "pīn yīn zěn me pīn",
+     "en": "How do I spell it in pinyin?",
+     "keys": [
+      "拼音"
+     ]
+    },
+    {
+     "zh": "声调是几声",
+     "py": "shēng diào shì jǐ shēng",
+     "en": "Which tone is it?",
+     "keys": [
+      "声调"
+     ]
+    },
+    {
+     "zh": "我读错了",
+     "py": "wǒ dú cuò le",
+     "en": "I read it wrong",
+     "keys": [
+      "读错"
+     ]
+    },
+    {
+     "zh": "我写错了",
+     "py": "wǒ xiě cuò le",
+     "en": "I wrote it wrong",
+     "keys": [
+      "写错"
+     ]
+    },
+    {
+     "zh": "作业太多了",
+     "py": "zuò yè tài duō le",
+     "en": "There is too much homework",
+     "keys": [
+      "作业"
+     ]
+    },
+    {
+     "zh": "作业写完了",
+     "py": "zuò yè xiě wán le",
+     "en": "I finished my homework",
+     "keys": [
+      "作业"
+     ]
+    },
+    {
+     "zh": "明天考试",
+     "py": "míng tiān kǎo shì",
+     "en": "There is an exam tomorrow",
+     "keys": [
+      "考试"
+     ]
+    },
+    {
+     "zh": "考试难吗",
+     "py": "kǎo shì nán ma",
+     "en": "Is the exam difficult?",
+     "keys": [
+      "考试"
+     ]
+    },
+    {
+     "zh": "我考得很好",
+     "py": "wǒ kǎo de hěn hǎo",
+     "en": "I did well on the exam",
+     "keys": [
+      "考"
+     ]
+    },
+    {
+     "zh": "我没考好",
+     "py": "wǒ méi kǎo hǎo",
+     "en": "I did not do well on the exam",
+     "keys": [
+      "考"
+     ]
+    },
+    {
+     "zh": "我要复习",
+     "py": "wǒ yào fù xí",
+     "en": "I need to review",
+     "keys": [
+      "复习"
+     ]
+    },
+    {
+     "zh": "一起学习吧",
+     "py": "yì qǐ xué xí ba",
+     "en": "Let us study together",
+     "keys": [
+      "学习"
+     ]
+    },
+    {
+     "zh": "图书馆在哪儿",
+     "py": "tú shū guǎn zài nǎr",
+     "en": "Where is the library?",
+     "keys": [
+      "图书馆"
+     ]
+    },
+    {
+     "zh": "我想借这本书",
+     "py": "wǒ xiǎng jiè zhè běn shū",
+     "en": "I would like to borrow this book",
+     "keys": [
+      "借"
+     ]
+    },
+    {
+     "zh": "这本书要还了",
+     "py": "zhè běn shū yào hái le",
+     "en": "This book is due back",
+     "keys": [
+      "还"
+     ]
+    },
+    {
+     "zh": "教室在哪儿",
+     "py": "jiào shì zài nǎr",
+     "en": "Where is the classroom?",
+     "keys": [
+      "教室"
+     ]
+    },
+    {
+     "zh": "几点上课",
+     "py": "jǐ diǎn shàng kè",
+     "en": "What time does class start?",
+     "keys": [
+      "上课"
+     ]
+    },
+    {
+     "zh": "几点下课",
+     "py": "jǐ diǎn xià kè",
+     "en": "What time does class end?",
+     "keys": [
+      "下课"
+     ]
+    },
+    {
+     "zh": "下课了",
+     "py": "xià kè le",
+     "en": "Class is over",
+     "keys": [
+      "下课"
+     ]
+    },
+    {
+     "zh": "食堂在哪儿",
+     "py": "shí táng zài nǎr",
+     "en": "Where is the cafeteria?",
+     "keys": [
+      "食堂"
+     ]
+    },
+    {
+     "zh": "宿舍在哪儿",
+     "py": "sù shè zài nǎr",
+     "en": "Where is the dormitory?",
+     "keys": [
+      "宿舍"
+     ]
+    },
+    {
+     "zh": "我的同学很好",
+     "py": "wǒ de tóng xué hěn hǎo",
+     "en": "My classmates are nice",
+     "keys": [
+      "同学"
+     ]
+    },
+    {
+     "zh": "我喜欢我的老师",
+     "py": "wǒ xǐ huan wǒ de lǎo shī",
+     "en": "I like my teacher",
+     "keys": [
+      "老师"
+     ]
+    },
+    {
+     "zh": "中文很难",
+     "py": "zhōng wén hěn nán",
+     "en": "Chinese is difficult",
+     "keys": [
+      "中文"
+     ]
+    },
+    {
+     "zh": "中文很有趣",
+     "py": "zhōng wén hěn yǒu qù",
+     "en": "Chinese is interesting",
+     "keys": [
+      "有趣"
+     ]
+    },
+    {
+     "zh": "汉字真漂亮",
+     "py": "hàn zì zhēn piào liang",
+     "en": "Chinese characters are beautiful",
+     "keys": [
+      "汉字"
+     ]
+    },
+    {
+     "zh": "我要努力学习",
+     "py": "wǒ yào nǔ lì xué xí",
+     "en": "I will study hard",
+     "keys": [
+      "努力"
+     ]
+    },
+    {
+     "zh": "每天练习",
+     "py": "měi tiān liàn xí",
+     "en": "Practice every day",
+     "keys": [
+      "练习"
+     ]
+    },
+    {
+     "zh": "进步很大",
+     "py": "jìn bù hěn dà",
+     "en": "Great progress",
+     "keys": [
+      "进步"
+     ]
+    },
+    {
+     "zh": "继续加油",
+     "py": "jì xù jiā yóu",
+     "en": "Keep it up",
+     "keys": [
+      "加油"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "jiaopengyou",
+   "name": "交朋友",
+   "en": "Making Friends",
+   "phrases": [
+    {
+     "zh": "你好，我叫大卫",
+     "py": "nǐ hǎo， wǒ jiào dà wèi",
+     "en": "Hello, my name is David",
+     "keys": [
+      "叫"
+     ]
+    },
+    {
+     "zh": "你叫什么名字",
+     "py": "nǐ jiào shén me míng zi",
+     "en": "What is your name?",
+     "keys": [
+      "名字"
+     ]
+    },
+    {
+     "zh": "很高兴认识你",
+     "py": "hěn gāo xìng rèn shi nǐ",
+     "en": "Nice to meet you",
+     "keys": [
+      "认识"
+     ]
+    },
+    {
+     "zh": "认识你很高兴",
+     "py": "rèn shi nǐ hěn gāo xìng",
+     "en": "Pleased to meet you",
+     "keys": [
+      "认识"
+     ]
+    },
+    {
+     "zh": "你是哪国人",
+     "py": "nǐ shì nǎ guó rén",
+     "en": "Where are you from?",
+     "keys": [
+      "国人"
+     ]
+    },
+    {
+     "zh": "我是美国人",
+     "py": "wǒ shì měi guó rén",
+     "en": "I am American",
+     "keys": [
+      "美国人"
+     ]
+    },
+    {
+     "zh": "我来自英国",
+     "py": "wǒ lái zì yīng guó",
+     "en": "I come from the United Kingdom",
+     "keys": [
+      "英国"
+     ]
+    },
+    {
+     "zh": "你住在哪儿",
+     "py": "nǐ zhù zài nǎr",
+     "en": "Where do you live?",
+     "keys": [
+      "住"
+     ]
+    },
+    {
+     "zh": "我住在北京",
+     "py": "wǒ zhù zài běi jīng",
+     "en": "I live in Beijing",
+     "keys": [
+      "北京"
+     ]
+    },
+    {
+     "zh": "你来中国多久了",
+     "py": "nǐ lái zhōng guó duō jiǔ le",
+     "en": "How long have you been in China?",
+     "keys": [
+      "多久"
+     ]
+    },
+    {
+     "zh": "我来中国一年了",
+     "py": "wǒ lái zhōng guó yì nián le",
+     "en": "I have been in China for a year",
+     "keys": [
+      "一年"
+     ]
+    },
+    {
+     "zh": "你做什么工作",
+     "py": "nǐ zuò shén me gōng zuò",
+     "en": "What do you do for work?",
+     "keys": [
+      "工作"
+     ]
+    },
+    {
+     "zh": "我是老师",
+     "py": "wǒ shì lǎo shī",
+     "en": "I am a teacher",
+     "keys": [
+      "老师"
+     ]
+    },
+    {
+     "zh": "我是学生",
+     "py": "wǒ shì xué sheng",
+     "en": "I am a student",
+     "keys": [
+      "学生"
+     ]
+    },
+    {
+     "zh": "你的中文很好",
+     "py": "nǐ de zhōng wén hěn hǎo",
+     "en": "Your Chinese is very good",
+     "keys": [
+      "中文"
+     ]
+    },
+    {
+     "zh": "谢谢，我还在学习",
+     "py": "xiè xie， wǒ hái zài xué xí",
+     "en": "Thank you, I am still learning",
+     "keys": [
+      "学习"
+     ]
+    },
+    {
+     "zh": "你喜欢什么",
+     "py": "nǐ xǐ huan shén me",
+     "en": "What do you like?",
+     "keys": [
+      "喜欢"
+     ]
+    },
+    {
+     "zh": "我喜欢音乐",
+     "py": "wǒ xǐ huan yīn yuè",
+     "en": "I like music",
+     "keys": [
+      "音乐"
+     ]
+    },
+    {
+     "zh": "我喜欢打篮球",
+     "py": "wǒ xǐ huan dá lán qiú",
+     "en": "I like playing basketball",
+     "keys": [
+      "篮球"
+     ]
+    },
+    {
+     "zh": "我喜欢看电影",
+     "py": "wǒ xǐ huan kàn diàn yǐng",
+     "en": "I like watching movies",
+     "keys": [
+      "电影"
+     ]
+    },
+    {
+     "zh": "周末有空吗",
+     "py": "zhōu mò yǒu kòng ma",
+     "en": "Are you free this weekend?",
+     "keys": [
+      "周末"
+     ]
+    },
+    {
+     "zh": "一起去玩吧",
+     "py": "yì qǐ qù wán ba",
+     "en": "Let us go out together",
+     "keys": [
+      "一起"
+     ]
+    },
+    {
+     "zh": "一起吃饭吧",
+     "py": "yì qǐ chī fàn ba",
+     "en": "Let us eat together",
+     "keys": [
+      "吃饭"
+     ]
+    },
+    {
+     "zh": "我请你吃饭",
+     "py": "wǒ qǐng nǐ chī fàn",
+     "en": "Dinner is on me",
+     "keys": [
+      "请"
+     ]
+    },
+    {
+     "zh": "下次我请你",
+     "py": "xià cì wǒ qǐng nǐ",
+     "en": "Next time it is my treat",
+     "keys": [
+      "下次"
+     ]
+    },
+    {
+     "zh": "加个微信吧",
+     "py": "jiā gè wēi xìn ba",
+     "en": "Let us add each other on WeChat",
+     "keys": [
+      "微信"
+     ]
+    },
+    {
+     "zh": "你的电话是多少",
+     "py": "nǐ de diàn huà shì duō shao",
+     "en": "What is your phone number?",
+     "keys": [
+      "电话"
+     ]
+    },
+    {
+     "zh": "保持联系",
+     "py": "bǎo chí lián xì",
+     "en": "Let us keep in touch",
+     "keys": [
+      "联系"
+     ]
+    },
+    {
+     "zh": "常联系",
+     "py": "cháng lián xì",
+     "en": "Keep in touch often",
+     "keys": [
+      "联系"
+     ]
+    },
+    {
+     "zh": "你人真好",
+     "py": "nǐ rén zhēn hǎo",
+     "en": "You are really kind",
+     "keys": [
+      "好"
+     ]
+    },
+    {
+     "zh": "你真有趣",
+     "py": "nǐ zhēn yǒu qù",
+     "en": "You are really fun",
+     "keys": [
+      "有趣"
+     ]
+    },
+    {
+     "zh": "我们是朋友了",
+     "py": "wǒ men shì péng you le",
+     "en": "We are friends now",
+     "keys": [
+      "朋友"
+     ]
+    },
+    {
+     "zh": "有事找我",
+     "py": "yǒu shì zhǎo wǒ",
+     "en": "Call me if you need anything",
+     "keys": [
+      "找我"
+     ]
+    },
+    {
+     "zh": "我帮你",
+     "py": "wǒ bāng nǐ",
+     "en": "I will help you",
+     "keys": [
+      "帮"
+     ]
+    },
+    {
+     "zh": "别客气",
+     "py": "bié kè qi",
+     "en": "Do not be shy / help yourself",
+     "keys": [
+      "客气"
+     ]
+    },
+    {
+     "zh": "祝你生日快乐",
+     "py": "zhù nǐ shēng rì kuài lè",
+     "en": "Happy birthday to you",
+     "keys": [
+      "生日"
+     ]
+    },
+    {
+     "zh": "新年快乐",
+     "py": "xīn nián kuài lè",
+     "en": "Happy New Year",
+     "keys": [
+      "新年"
+     ]
+    },
+    {
+     "zh": "干杯",
+     "py": "gān bēi",
+     "en": "Cheers",
+     "keys": [
+      "干杯"
+     ]
+    },
+    {
+     "zh": "为我们的友谊干杯",
+     "py": "wèi wǒ men de yǒu yì gān bēi",
+     "en": "Cheers to our friendship",
+     "keys": [
+      "友谊"
+     ]
+    },
+    {
+     "zh": "再见，下次见",
+     "py": "zài jiàn， xià cì jiàn",
+     "en": "Goodbye, see you next time",
+     "keys": [
+      "再见"
+     ]
+    }
+   ]
+  }
+ ]
+}
