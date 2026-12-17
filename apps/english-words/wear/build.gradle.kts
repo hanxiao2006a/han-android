@@ -10,14 +10,14 @@ plugins {
    与手机同步走 Wear Data Layer（见 WearDataSync.kt，当前为骨架，待手机端接入后启用）。 */
 android {
     namespace = "com.han.englishwords.wear"
-    compileSdk = 34
+    compileSdk = 35
 
     defaultConfig {
         applicationId = "com.han.englishwords"
         minSdk = 30
-        targetSdk = 34
-        versionCode = 42
-        versionName = "2.40"
+        targetSdk = 35
+        versionCode = 43
+        versionName = "2.41"
     }
 
     signingConfigs {
