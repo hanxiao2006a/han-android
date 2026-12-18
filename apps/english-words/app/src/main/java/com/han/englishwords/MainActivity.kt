@@ -5,7 +5,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.AudioAttributes
+import android.media.AudioFocusRequest
 import android.media.AudioFormat
+import android.media.AudioManager
 import android.media.AudioTrack
 import android.media.MediaPlayer
 import android.media.MediaRecorder
@@ -2233,11 +2235,150 @@ class AppState(val data: AppData, val store: Store) {
 fun App(data: AppData) {
     val context = LocalContext.current
     val state = remember { AppState(data, Store(context)) }
+    /* v2.44 发音修复：真机「所有发音按钮不出声」根因——旧实现不查语言可用性、不等初始化完成、
+       speak 返回值与错误回调全吞。国产手机默认 TTS 引擎常缺英文语音数据（LANG_MISSING_DATA），
+       setLanguage 静默失败后 speak 无声。新实现：初始化完成前排队待播；逐语言查可用性并回退；
+       缺语音数据时明确提示并引导安装；引擎初始化失败时换系统已装引擎重试；错误回调给提示。 */
     var tts by remember { mutableStateOf<TextToSpeech?>(null) }
+    var ttsReady by remember { mutableStateOf(false) }
+    var ttsEnOk by remember { mutableStateOf(false) }
+    var ttsZhOk by remember { mutableStateOf(false) }
+    val ttsPending = remember { mutableStateOf<Pair<String, Locale>?>(null) }
+    fun ttsToast(msg: String) { AppToast.show(msg) }
+    fun ttsInstallGuide() {
+        try {
+            val i = Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA)
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(i)
+        } catch (e: Exception) {
+            try {
+                val i2 = Intent(Settings.ACTION_SETTINGS)
+                i2.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                context.startActivity(i2)
+            } catch (e2: Exception) { }
+        }
+    }
+    fun ttsLangAvailable(t: TextToSpeech, loc: Locale): Boolean =
+        try { t.isLanguageAvailable(loc) >= TextToSpeech.LANG_AVAILABLE } catch (e: Exception) { false }
+    fun ttsPickLocale(t: TextToSpeech, want: Locale): Locale? {
+        if (ttsLangAvailable(t, want)) return want
+        val cands = when (want.language) {
+            "en" -> listOf(Locale.US, Locale.UK, Locale.ENGLISH)
+            "zh" -> listOf(Locale.CHINA, Locale.SIMPLIFIED_CHINESE, Locale("zh"), Locale.TAIWAN)
+            else -> listOf(want)
+        }
+        return cands.firstOrNull { ttsLangAvailable(t, it) }
+    }
+    fun ttsSpeakNow(text: String, want: Locale, uttId: String) {
+        val t = tts ?: return
+        val loc = ttsPickLocale(t, want)
+        if (loc == null) {
+            val langName = if (want.language == "zh") "中文" else "英文"
+            ttsToast("手机缺少${langName}语音数据，无法发音。正在打开语音数据安装…")
+            ttsInstallGuide()
+            return
+        }
+        val setRes = try { t.setLanguage(loc) } catch (e: Exception) { TextToSpeech.LANG_NOT_SUPPORTED }
+        if (setRes < TextToSpeech.LANG_AVAILABLE) {
+            ttsToast("语音引擎切换语言失败，正在打开语音数据安装…")
+            ttsInstallGuide()
+            return
+        }
+        try {
+            val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+            if (am != null && am.getStreamVolume(AudioManager.STREAM_MUSIC) == 0) {
+                ttsToast("媒体音量为 0，请调高音量后再点发音。")
+            }
+            if (am != null && Build.VERSION.SDK_INT >= 26) {
+                val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+                    .setAudioAttributes(
+                        AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
+                    ).build()
+                am.requestAudioFocus(req)
+            }
+        } catch (e: Exception) { }
+        val res = t.speak(text, TextToSpeech.QUEUE_FLUSH, null, uttId)
+        if (res == TextToSpeech.ERROR) ttsToast("发音失败：语音引擎返回错误，可在系统设置里检查文字转语音。")
+    }
+    fun ttsSpeak(text: String, want: Locale, uttId: String) {
+        if (text.isBlank()) return
+        if (!ttsReady || tts == null) {
+            ttsPending.value = text to want
+            ttsToast("语音引擎正在初始化，稍等一下自动发音…")
+            return
+        }
+        ttsSpeakNow(text, want, uttId)
+    }
     DisposableEffect(Unit) {
-        val t = TextToSpeech(context) { status -> if (status == TextToSpeech.SUCCESS) tts?.language = Locale.US }
-        tts = t
-        onDispose { t.shutdown() }
+        var engineTried = 0
+        lateinit var create: (String?) -> Unit
+        create = { engine: String? ->
+            val t = if (engine == null) {
+                TextToSpeech(context) { status ->
+                    if (status == TextToSpeech.SUCCESS) {
+                        val cur = tts
+                        if (cur != null) {
+                            try {
+                                cur.setAudioAttributes(
+                                    AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
+                                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
+                                )
+                            } catch (e: Exception) { }
+                            ttsEnOk = ttsPickLocale(cur, Locale.US) != null
+                            ttsZhOk = ttsPickLocale(cur, Locale.CHINA) != null
+                            val def = ttsPickLocale(cur, Locale.US) ?: ttsPickLocale(cur, Locale.CHINA)
+                            if (def != null) cur.language = def
+                            ttsReady = true
+                            if (!ttsEnOk && !ttsZhOk) {
+                                ttsToast("手机语音引擎缺少中英文语音数据，发音不可用。正在打开安装…")
+                                ttsInstallGuide()
+                            }
+                            val p = ttsPending.value
+                            if (p != null) { ttsPending.value = null; ttsSpeakNow(p.first, p.second, p.first.take(40)) }
+                        }
+                    } else {
+                        /* 默认引擎初始化失败：换系统已装的其他引擎重试一次 */
+                        if (engineTried == 0) {
+                            engineTried++
+                            val alt = try {
+                                tts?.engines?.firstOrNull { it.name != tts?.defaultEngine }?.name
+                            } catch (e: Exception) { null }
+                            if (alt != null) create(alt)
+                            else ttsToast("手机语音引擎初始化失败，发音不可用。可在系统设置「文字转语音」里检查。")
+                        } else {
+                            ttsToast("手机语音引擎初始化失败，发音不可用。可在系统设置「文字转语音」里检查。")
+                        }
+                    }
+                }
+            } else {
+                TextToSpeech(context, { status ->
+                    if (status == TextToSpeech.SUCCESS) {
+                        val cur = tts
+                        if (cur != null) {
+                            try {
+                                cur.setAudioAttributes(
+                                    AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
+                                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
+                                )
+                            } catch (e: Exception) { }
+                            ttsEnOk = ttsPickLocale(cur, Locale.US) != null
+                            ttsZhOk = ttsPickLocale(cur, Locale.CHINA) != null
+                            val def = ttsPickLocale(cur, Locale.US) ?: ttsPickLocale(cur, Locale.CHINA)
+                            if (def != null) cur.language = def
+                            ttsReady = true
+                            val p = ttsPending.value
+                            if (p != null) { ttsPending.value = null; ttsSpeakNow(p.first, p.second, p.first.take(40)) }
+                        }
+                    } else {
+                        ttsToast("手机语音引擎初始化失败，发音不可用。可在系统设置「文字转语音」里检查。")
+                    }
+                }, engine)
+            }
+            tts = t
+        }
+        create(null)
+        onDispose { tts?.shutdown() }
     }
     var rateIdx by remember { mutableIntStateOf(state.store.loadRateIdx()) }
     fun setRate(i: Int) { rateIdx = i; state.store.saveRateIdx(i) }
@@ -2270,12 +2411,10 @@ fun App(data: AppData) {
     val rateIdxState = rememberUpdatedState(rateIdx)
     val loopModeState = rememberUpdatedState(loopMode)
     fun raSpeakCurrent() {
-        val t = tts ?: return
         val item = ra.queue.getOrNull(ra.idx) ?: return
-        t.language = Locale.CHINA
-        t.setSpeechRate(rates[rateIdxState.value])
+        tts?.setSpeechRate(rates[rateIdxState.value])
         ra.playing = true; ra.paused = false
-        t.speak(item.text, TextToSpeech.QUEUE_FLUSH, null, "ra:${ra.gen}:${ra.idx}")
+        ttsSpeak(item.text, Locale.CHINA, "ra:${ra.gen}:${ra.idx}")
     }
     fun raStart(poem: Poem, fromIdx: Int, tab: String = "orig") {
         ra.poem = poem; ra.tab = tab
@@ -2320,19 +2459,24 @@ fun App(data: AppData) {
                     if (g == ra.gen && ra.playing && !ra.paused && !ra.suspended) raAdvance()
                 }
             }
-            @Deprecated("deprecated") override fun onError(utteranceId: String?) {}
+            @Deprecated("deprecated") override fun onError(utteranceId: String?) {
+                AppToast.show("发音失败：语音引擎出错，可在系统设置「文字转语音」里检查语音数据。")
+                if (utteranceId == "lk" && ra.suspended) { ra.suspended = false; raSpeakCurrent() }
+            }
+            override fun onError(utteranceId: String?, errorCode: Int) {
+                AppToast.show("发音失败（错误码 $errorCode）：语音引擎出错，可在系统设置「文字转语音」里检查语音数据。")
+                if (utteranceId == "lk" && ra.suspended) { ra.suspended = false; raSpeakCurrent() }
+            }
         })
     }
     fun speakText(text: String) {
-        tts?.language = if (usAccent) Locale.US else Locale.UK
         tts?.setSpeechRate(rates[rateIdx])
-        tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, text.take(40))
+        ttsSpeak(text, if (usAccent) Locale.US else Locale.UK, text.take(40))
     }
     fun speakZh(text: String) {
         if (ra.playing) { ra.suspended = true; tts?.stop() }
-        tts?.language = Locale.CHINA
         tts?.setSpeechRate(rates[rateIdx])
-        tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, if (ra.suspended) "lk" else text.take(40))
+        ttsSpeak(text, Locale.CHINA, if (ra.suspended) "lk" else text.take(40))
     }
     fun speakWord(w: Word) { if (isZh(w)) speakZh(w.w) else speakText(w.w) }
 
@@ -2773,10 +2917,7 @@ fun App(data: AppData) {
                     back = { screen = Screen.HOME })
             }
 
-            Text(
-                "英语词表来自 GitHub 开源项目 lilinji/English（人教版教材同步），考试词库含 mahavivo/english-wordlists 与 ECDICT 补充词，查词详情来自 ECDICT。成语与汉字数据来自 GitHub 开源项目 mapull/chinese-dictionary 与 pwxcoo/chinese-xinhua（MIT 许可证）；汉字分级按《现代汉语常用字表》一级 2500 + 二级 1000，成语分级按部编版小学/初中课内成语汇总与高中课本成语名单，高频档按《现代汉语常用词表（第2版）》频次。古典文学：唐诗三百首与宋词三百首来自 chinese-poetry/huajianji，道德经来自 kwezdj123/DAODEJING，论语与孟子来自 chinese-poetry/chinese-poetry（MIT 许可证），春秋经文来自 Kanripo（KR1e0001），山海经原文据中华书局译注本 EPUB 提取并以 Kanripo 四库本/道藏本校补缺字，聊斋志异来自 hunterhug/china-literary。外国人常用词学习：汉字频率排序来自 GitHub argb/hanzi-data（现代汉语语料库频率表），拼音/部首/笔画来自 pwxcoo/chinese-xinhua 与 mapull/chinese-dictionary，英文释义与组词词组来自 CC-CEDICT（MDBG 导出，CC BY-SA 4.0 许可证），HSK 级别标注来自 argb/hanzi-data 的 HSK 词表。发音使用手机自带 TTS，收藏、笔记、进度、导入的电子书、词库与文集都保存在本机。",
-                fontSize = 12.sp, modifier = Modifier.padding(top = spec.gapLgDp.dp)
-            )
+            /* v2.44: 数据来源长段说明已按作者要求删除(全端删除);署名压缩清单保留在开发者文档技术说明 */
         }
         }
         WaterdropOverlay(enabled = theme.waterdrop)

@@ -332,9 +332,13 @@ fun readDataText(ctx: Context, assetName: String): String {
     return ctx.assets.open(assetName).bufferedReader().use { it.readText() }
 }
 
+/* v2.44 热更新修复：清单里 url 为空/非 https 或缺 SHA256 的包视为「未发布」，静默跳过不报拒绝警告；
+   返回 (消息列表, 成功应用数)，结果弹窗只在确有内容包应用成功时才给「重启 App 生效」。 */
+fun packPublished(pack: ContentPackInfo): Boolean = isHttpsUrl(pack.url) && pack.sha256.isNotEmpty()
+
 suspend fun applyContentPacks(
     ctx: Context, m: UpdateManifest, onProgress: (String) -> Unit
-): List<String> {
+): Pair<List<String>, Int> {
     val msgs = mutableListOf<String>()
     var failures = 0
     var applied = 0
@@ -343,8 +347,7 @@ suspend fun applyContentPacks(
         if (fileName == null) { msgs.add("⚠️ 未知内容包 ${pack.id}，已跳过。"); continue }
         val cur = UpdatePrefs.packVersion(ctx, pack.id)
         if (pack.version <= cur) { msgs.add("内容包「${pack.id}」已是 v$cur，无需更新。"); continue }
-        if (!isHttpsUrl(pack.url)) { msgs.add("⚠️ 内容包「${pack.id}」地址不是 https，已拒绝。"); failures++; continue }
-        if (pack.sha256.isEmpty()) { msgs.add("⚠️ 内容包「${pack.id}」清单未提供 SHA256 校验值，已跳过（不应用未校验内容）。"); failures++; continue }
+        if (!packPublished(pack)) { msgs.add("内容包「${pack.id}」尚未发布，已跳过（内置内容照常可用）。"); continue }
         onProgress("正在下载内容包「${pack.id}」v${pack.version}…")
         val dir = contentDir(ctx).apply { mkdirs() }
         val tmp = File(dir, "$fileName.tmp")
@@ -386,9 +389,9 @@ suspend fun applyContentPacks(
     if (failures == 0 && m.contentVersion > UpdatePrefs.contentVersion(ctx)) {
         UpdatePrefs.setContentVersion(ctx, m.contentVersion)
     }
-    if (applied == 0 && failures == 0 && m.contentPacks.isNotEmpty()) msgs.add("内容已是最新（内容版本 v${UpdatePrefs.contentVersion(ctx)}）。")
+    if (applied == 0 && failures == 0) msgs.add("暂无内容更新（内容已是最新，内容版本 v${UpdatePrefs.contentVersion(ctx)}）。")
     if (m.contentPacks.isEmpty()) msgs.add("清单里暂无内容包（内容版本 v${m.contentVersion}）。")
-    return msgs
+    return msgs to applied
 }
 
 fun restoreBundledContent(ctx: Context) {
@@ -575,6 +578,7 @@ fun UpdateDialogHost(state: AppState) {
     var cancelled by remember { mutableStateOf(false) }
     var apkFile by remember { mutableStateOf<File?>(null) }
     var contentMsgs by remember { mutableStateOf<List<String>>(emptyList()) }
+    var contentApplied by remember { mutableIntStateOf(0) }
     var force by remember { mutableStateOf(false) }
 
     fun evaluate(m: UpdateManifest, manual: Boolean) {
@@ -583,7 +587,7 @@ fun UpdateDialogHost(state: AppState) {
         val curVn = currentVersionName(ctx)
         force = m.forceUpdate || (m.minSupportedVersion.isNotEmpty() && compareVersionNames(curVn, m.minSupportedVersion) < 0)
         val hasApk = m.versionCode > curVc
-        val hasContent = m.contentPacks.any { it.version > UpdatePrefs.packVersion(ctx, it.id) }
+        val hasContent = m.contentPacks.any { it.version > UpdatePrefs.packVersion(ctx, it.id) && packPublished(it) }
         when {
             hasApk && (force || m.versionCode != UpdatePrefs.ignoredVc(ctx) || manual) -> {
                 manifest = m; phase = "available"
@@ -687,7 +691,7 @@ fun UpdateDialogHost(state: AppState) {
                     text = {
                         Column(Modifier.verticalScroll(rememberScrollState())) {
                             Text("词库/成语汉字/古典译文注解/帮助等内容有新版（内容版本 v${m.contentVersion}），不用重装 App。下载后校验通过才启用，失败自动保留旧内容。", fontSize = 13.sp)
-                            m.contentPacks.filter { it.version > UpdatePrefs.packVersion(ctx, it.id) }.forEach {
+                            m.contentPacks.filter { it.version > UpdatePrefs.packVersion(ctx, it.id) && packPublished(it) }.forEach {
                                 Text("• ${it.id} v${it.version}（${fmtBytes(it.size)}）${if (it.desc.isNotEmpty()) "：" + it.desc else ""}", fontSize = 13.sp)
                             }
                             contentMsgs.forEach { Text(it, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp)) }
@@ -696,7 +700,9 @@ fun UpdateDialogHost(state: AppState) {
                     confirmButton = {
                         AppButton(onClick = {
                             scope.launch {
-                                contentMsgs = applyContentPacks(ctx, m) { }
+                                val (msgs, appliedN) = applyContentPacks(ctx, m) { }
+                                contentMsgs = msgs
+                                contentApplied = appliedN
                                 phase = "contentDone"
                             }
                         }) { Text("⬇️ 更新内容") }
@@ -712,12 +718,20 @@ fun UpdateDialogHost(state: AppState) {
                         }
                     },
                     confirmButton = {
-                        AppButton(onClick = {
-                            manifest = null; phase = "idle"; contentMsgs = emptyList()
-                            (ctx as? Activity)?.recreate()
-                        }) { Text("重启 App 生效") }
+                        if (contentApplied > 0) {
+                            AppButton(onClick = {
+                                manifest = null; phase = "idle"; contentMsgs = emptyList(); contentApplied = 0
+                                (ctx as? Activity)?.recreate()
+                            }) { Text("重启 App 生效") }
+                        } else {
+                            AppButton(onClick = { manifest = null; phase = "idle"; contentMsgs = emptyList() }) { BiText("知道了") }
+                        }
                     },
-                    dismissButton = { AppButton(onClick = { manifest = null; phase = "idle"; contentMsgs = emptyList() }) { Text("稍后重启") } })
+                    dismissButton = {
+                        if (contentApplied > 0) {
+                            AppButton(onClick = { manifest = null; phase = "idle"; contentMsgs = emptyList(); contentApplied = 0 }) { Text("稍后重启") }
+                        }
+                    })
             }
             "downloading" -> {
                 AlertDialog(onDismissRequest = { },
@@ -835,7 +849,7 @@ fun UpdateSettingsSection(state: AppState) {
             }
             AppOutlinedButton(onClick = {
                 scope.launch {
-                    val msgs = applyContentPacks(ctx, cached) { }
+                    val (msgs, _) = applyContentPacks(ctx, cached) { }
                     msg = msgs.joinToString("\n")
                 }
             }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) { Text("📦 应用内容更新（按上次清单）") }

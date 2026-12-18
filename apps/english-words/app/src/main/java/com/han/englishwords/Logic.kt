@@ -2952,6 +2952,14 @@ const val DEV_DOC_APP = "晓寒词典"
 const val DEV_DOC_RULE = "每增加新功能，本文件同步更新（开发进度实时追加，最新版本在最上面）。"
 
 val DEV_DOC_PROGRESS: List<DevProgress> = listOf(
+    DevProgress("v2.44", "2026-12-18", "来源长文删除 + 发音修复 + 拍照真实相机 + 热更新修复", listOf(
+        "来源长文删除（全端删除）：删除主界面底部的数据来源长段说明（英语词表来自 GitHub 开源项目 lilinji/English…整段），页面上不再显示；署名按许可证要求压缩成清单移入本开发者文档技术说明保留（CC-CEDICT CC BY-SA 4.0、mapull/chinese-dictionary 与 pwxcoo/chinese-xinhua MIT、chinese-poetry MIT 等）。",
+        "BUG 修复（全部发音按钮不出声）：原因——旧实现创建 TextToSpeech 后不查语言可用性（国产手机默认引擎常缺英文语音数据，setLanguage 返回 LANG_MISSING_DATA 后 speak 静默无声）、初始化完成前点按的 speak 被引擎丢弃且返回值无人看、UtteranceProgressListener.onError 为空实现，全部失败无声无提示。修法：初始化完成标志 + 待播队列（初始化前点按排队、就绪后自动播）；逐语言 isLanguageAvailable 检查与回退（美音→英音→英文，中文→简体→繁体）；缺语音数据明确提示并打开系统语音数据安装（ACTION_INSTALL_TTS_DATA）；默认引擎初始化失败时换系统已装其他引擎重试；setAudioAttributes 媒体语音通道 + 音频焦点；媒体音量为 0 时提示；speak 返回 ERROR 与 onError 回调都给可见提示；美音/英音与语速设置真正生效到原生 TTS。全部发音入口（单词发音/朗读/三五十遍/听音类/点读/古典朗读）统一走 ttsSpeak 链路。",
+        "BUG 修复（拍照翻译真实相机）：原因——此前拍照走 TakePicture+FileProvider，但照片全尺寸解码（大图易内存不足）且不处理 EXIF 方向，竖拍照片文字横躺导致 ML Kit 识别不出，看起来像没拍上；取消拍照也无提示。修法：运行时 CAMERA 权限申请（拒绝时明确提示并给「去系统设置开启相机权限」按钮）；每次拍照用时间戳新文件；解码降采样到最长边 2048 并按 EXIF 校正方向后再识别（相册选图同）；取消拍照平稳返回并提示；相机打不开时明确提示并引导选图。",
+        "BUG 修复（热更新 waiguo 拒绝警告）：原因——线上 manifest 的 waiguo 内容包 url/sha256 为空（文件从未发布），App 的 https 校验因此弹「地址不是 https，已拒绝」，且内容更新结果弹窗无条件给「重启 App 生效」。修法：真实发布 waiguo5000.json（5000 字，2,719,549 字节，SHA256 9fde64e2559074f3677ed2692d9d5f15b801ca2e250cea6c8e29c18d00db74eb）到仓库 updates/xiaohan-cidian/packs/，manifest 填实 url/sha256/size；App 侧未发布包（url 空/非 https/缺校验值）按「未发布」静默跳过、不计失败、不弹拒绝警告；内容更新判断只统计已发布包；结果弹窗只在确有内容包应用成功时才出现「重启 App 生效」，无更新时明确提示「暂无内容更新」。",
+        "本轮范围：网页 v50 的手机端改动（教材/年级一行+父子层级、继续学习卡取消、今日卡三连点关闭、左右滑动切页、按钮对齐与变形修复、游戏按钮移入战绩、设置长条父子子集）不进安卓，安卓后续等作者再说；安卓本版含来源长文删除、发音修复、拍照真实相机、热更新修复四项。",
+        "版本号升 v2.44（versionCode 47，高于 v2.43 的 46，可覆盖安装、数据保留）；「我的」页标题版本号同步 v2.44；热更新清单同步 2.44/47（发布后回填 APK 的 SHA256 与大小）。"
+    )),
     DevProgress("v2.43", "2026-12-17", "BUG 修复清单：全部按钮 + 左右滑动（真机复测未过后重做）", listOf(
         "BUG 1「我的」页整行点不开（搜索/设置/收藏/笔记/错题复习等 10 行点按无反应）：原因——水滴动画层是覆盖全屏的 pointerInput 层且组合在内容之上（水滴默认开启），挡住了其下内容区的触摸命中，「我的」行位于内容区内故全灭；修复——水滴层改纯 Canvas 绘制（落点由根部点击观察器经 WaterdropBus 上报，水滴效果不变），「我的」10 行与首页苹果风列表行改用与底部导航相同的 AppOutlinedButton 标准按钮（整行最小 56dp、左标题右箭头），「我的」页标题加版本号（👤 我的 · v2.43）可确认已更新。",
         "BUG 2 所有内容按钮全灭（首页英文/中文板块、游戏、设置等全部点不开，只有底部导航能点）：原因——同 BUG 1 的水滴覆盖层，底部导航组合在水滴层之上故独活、内容区全部在其下被挡；修复——水滴层去触摸拦截（全屏不再有触摸覆盖层）+ 全部按钮统一审计：AppButton/AppOutlinedButton/AppFilterChip/Card 行/芯片/点读均走标准 clickable/按钮路径；其余覆盖层逐个核查（浮动记事折叠态只占气泡本身、展开态空白收起层仅展开时存在、护眼层无触摸命中、分享/开发者文档/更新弹窗关闭时不组合、提示条不拦截、查词浮层仅打开时组合、背景层在内容之下）均不覆盖内容触摸；游戏画布、截图圈选、诗词点字、记事气泡拖动为正当手势面保留，开发者文档隐藏手势观察器改 Final pass。",
@@ -3124,7 +3132,7 @@ val DEV_DOC_PROGRESS: List<DevProgress> = listOf(
 
 val DEV_DOC_TECH: List<String> = listOf(
     "形态：安卓版（Kotlin/Compose）+ 网页版同步；安卓数据在 assets/（words.json 等），热更新内容包下载后优先于内置数据。",
-    "数据来源：内置词库/成语/汉字/古典文学均为打包数据；发音用设备 TTS；OCR 用 ML Kit 本机识别。",
+    "数据来源署名（原页面长段说明已按作者要求删除，署名压缩保留于此）：英语词表 lilinji/English（GitHub 开源项目，人教版教材同步）；考试词库补充词 mahavivo/english-wordlists 与 ECDICT（skywind3000/ECDICT），查词详情 ECDICT；成语与汉字数据 mapull/chinese-dictionary、pwxcoo/chinese-xinhua（MIT 许可证）；汉字分级按《现代汉语常用字表》一级 2500 + 二级 1000，成语分级按部编版小学/初中课内成语汇总与高中课本成语名单，高频档按《现代汉语常用词表（第2版）》频次；唐诗三百首与宋词三百首 chinese-poetry/huajianji；道德经 kwezdj123/DAODEJING；论语与孟子 chinese-poetry/chinese-poetry（MIT 许可证）；春秋经文 Kanripo KR1e0001；山海经原文据中华书局译注本 EPUB 提取并以 Kanripo 四库本/道藏本校补缺字；聊斋志异 hunterhug/china-literary；外国人常用词频率排序 argb/hanzi-data，拼音/部首/笔画 pwxcoo/chinese-xinhua 与 mapull/chinese-dictionary，英文释义与组词 CC-CEDICT（MDBG 导出，CC BY-SA 4.0 许可证），HSK 级别标注 argb/hanzi-data 的 HSK 词表。发音用设备 TTS；OCR 用 ML Kit 本机识别；收藏、笔记、进度、导入内容保存在本机。",
     "本地存储：设置、收藏、笔记、错题、战绩、备忘录等保存在本机（SharedPreferences / 应用私有文件），无账号服务器；换机靠导出/导入与数据备份。",
     "热更新：清单 manifest.json 发布在 GitHub 仓库 hanxiao2006a/han-android 的 updates/xiaohan-cidian/manifest.json（与网页版共用格式）；内容包下载后校验 SHA256 与大小，只升不降，内置数据兜底。清单地址：https://raw.githubusercontent.com/hanxiao2006a/han-android/main/updates/xiaohan-cidian/manifest.json",
     "分享：统一一键分享面板（13 个平台 + 系统分享/复制文本/导出文件）；安卓用 Intent 调起对应 App 分享，网盘类导出文件经 FileProvider 调起，未安装对应 App 时回退系统分享并提示，面板内小字如实说明。",

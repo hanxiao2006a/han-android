@@ -1,8 +1,15 @@
 package com.han.englishwords
 
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.media.ExifInterface
 import android.net.Uri
+import android.provider.Settings
+import androidx.core.content.ContextCompat
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -267,10 +274,41 @@ fun OcrScreen(
         }
     }
 
+    /* v2.44 拍照修复：真机拍照翻译必须真实调用系统相机。此前失败点：整图全尺寸解码（大图易内存不足）
+       且不处理 EXIF 方向（竖拍照片文字横躺，ML Kit 识别不出，看起来像没拍上）。现：运行时相机权限、
+       按时间戳新文件、降采样解码（最长边 2048）+ EXIF 方向校正、取消/无相机/权限拒绝都有明确提示。 */
+    fun decodePhotoDownscaled(uri: Uri): Bitmap? {
+        val cr = context.contentResolver
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        cr.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        var sample = 1
+        var w = bounds.outWidth
+        var h = bounds.outHeight
+        while (maxOf(w, h) > 2048) { sample *= 2; w /= 2; h /= 2 }
+        val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+        var b = cr.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) } ?: return null
+        val deg = try {
+            cr.openInputStream(uri)?.use { input ->
+                when (ExifInterface(input).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
+                    ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+                    ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+                    ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+                    else -> 0f
+                }
+            } ?: 0f
+        } catch (e: Exception) { 0f }
+        if (deg != 0f) {
+            val m = Matrix().apply { postRotate(deg) }
+            b = Bitmap.createBitmap(b, 0, 0, b.width, b.height, m, true)
+        }
+        return b
+    }
+
     val pickLauncher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         try {
-            val b = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+            val b = decodePhotoDownscaled(uri)
             if (b == null) { msg = "⚠️ 这张图片读不出来，换一张试试。"; return@rememberLauncherForActivityResult }
             bmp = b
             recognize(b)
@@ -280,17 +318,42 @@ fun OcrScreen(
     }
 
     var photoUri by remember { mutableStateOf<Uri?>(null) }
+    var camDenied by remember { mutableStateOf(false) }
     val photoLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
         val uri = photoUri
-        if (!ok || uri == null) return@rememberLauncherForActivityResult
+        if (!ok || uri == null) {
+            msg = "已取消拍照。也可以点「🖼 选择图片」从相册选一张识别。"
+            return@rememberLauncherForActivityResult
+        }
         try {
-            val b = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+            val b = decodePhotoDownscaled(uri)
             if (b == null) { msg = "⚠️ 照片读不出来，再拍一次试试。"; return@rememberLauncherForActivityResult }
             bmp = b
             recognize(b)
         } catch (e: Exception) {
-            msg = "⚠️ 照片读取失败：${e.message}"
+            msg = "⚠️ 照片读取失败：${e.message}。可点「🖼 选择图片」从相册选。"
         }
+    }
+    fun launchCamera() {
+        try {
+            val f = File(context.cacheDir, "ocr_photo_${System.currentTimeMillis()}.jpg")
+            val uri = FileProvider.getUriForFile(context, context.packageName + ".fileprovider", f)
+            photoUri = uri
+            photoLauncher.launch(uri)
+        } catch (e: Exception) {
+            msg = "⚠️ 打不开系统相机（${e.message}）。可点「🖼 选择图片」从相册选一张识别。"
+        }
+    }
+    val camPermLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) { camDenied = false; launchCamera() }
+        else {
+            camDenied = true
+            msg = "⚠️ 相机权限被拒绝，无法拍照。请点下方按钮去系统设置开启相机权限，或改用「🖼 选择图片」。"
+        }
+    }
+    fun onTakePhoto() {
+        val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+        if (granted) { camDenied = false; launchCamera() } else camPermLauncher.launch(Manifest.permission.CAMERA)
     }
 
     AppOutlinedButton(onClick = back, modifier = Modifier.fillMaxWidth()) { BiText("⬅ 返回首页") }
@@ -300,15 +363,19 @@ fun OcrScreen(
         fontSize = 13.sp, modifier = Modifier.fillMaxWidth()
     )
     Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        AppButton(onClick = {
-            val f = File(context.cacheDir, "ocr_photo.jpg")
-            val uri = FileProvider.getUriForFile(context, context.packageName + ".fileprovider", f)
-            photoUri = uri
-            photoLauncher.launch(uri)
-        }, modifier = Modifier.weight(1f)) { BiText("📷 拍照") }
+        AppButton(onClick = { onTakePhoto() }, modifier = Modifier.weight(1f)) { BiText("📷 拍照") }
         AppButton(onClick = {
             pickLauncher.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
         }, modifier = Modifier.weight(1f)) { Text("🖼 选择图片") }
+    }
+    if (camDenied) {
+        AppOutlinedButton(onClick = {
+            try {
+                val i = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + context.packageName))
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                context.startActivity(i)
+            } catch (e: Exception) { msg = "⚠️ 打不开系统设置，请手动到系统设置里给晓寒词典开启相机权限。" }
+        }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("去系统设置开启相机权限") }
     }
     bmp?.let { b ->
         Image(
