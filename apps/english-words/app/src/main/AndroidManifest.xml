@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- 拍照翻译：真实调用系统相机拍照（运行时申请，拒绝时引导去设置开启） -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- 定时记事闹钟：通知（API33+ 运行时申请）、精确闹钟（API31+ 用户授予，无权限时降级普通提醒）、开机重排 -->
