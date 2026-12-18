@@ -1,9 +1,10 @@
 {
-  "appVersion": "2.43",
-  "versionCode": 46,
+  "appVersion": "2.44",
+  "versionCode": 47,
   "contentVersion": 1,
-  "releaseDate": "2026-12-17",
+  "releaseDate": "2026-12-18",
   "changelog": [
+    "v2.44 修复合集：①数据来源长段说明全端删除（署名压缩清单移入开发者文档保留）；②发音修复——此前真机所有发音按钮不出声（语音引擎语言可用性未检查、初始化未完成时点按被丢弃、错误全吞），现逐语言检查并回退、缺语音数据明确提示并引导安装、初始化完成前点按排队自动播、媒体音量为0有提示；③拍照翻译真实调用系统相机（运行时相机权限、拒绝引导去设置开启、照片降采样+方向校正后识别、取消平稳返回）；④热更新修复——内容包 waiguo 真实发布（waiguo5000.json 已上传、清单 url 与 SHA256 已填实），未发布的包静默跳过不再弹拒绝警告，内容更新结果只在确有包应用成功时才给「重启 App 生效」，无更新明确提示「暂无内容更新」；版本号升 v2.44（versionCode 47，可覆盖安装 v2.43，数据保留）",
     "滑动与全部按钮再修复：v2.42 真机复测两个问题仍在（所有内容按钮点不开、左右滑不切页），本版针对性重做——全部按钮统一修复：水滴动画层此前盖在内容上面挡住按钮点按，现改为只画水滴不拦截触摸，全部按钮恢复正常（水滴效果不变），「我的」页整行改与底部导航相同的标准按钮且标题带版本号可确认已更新；左右滑动切页改用嵌套滚动判定（页面上下滚、标签行左右滚先各自消费，剩余横向滑动才切页，在按钮上起手横滑也能切）；帮助「按钮修复：所有按钮都能点」「左右滑动切换页面」文案同步（安卓15章104条）；版本号升v2.43（versionCode 46，可覆盖安装v2.42，数据保留）",
     "「我的」页按钮修复 + 左右滑动切换页面：修复真机上「我的」页搜索/设置等整行按钮点按无反应的问题（整行改可点击按钮行、水波纹反馈，首页苹果风列表行同步修复）；主界面新增左右滑动切换底部导航五格（首页→学习→游戏→战绩→我的，左滑下一格、右滑上一格，两端不绕回，纵向滚动与横向标签行不受影响，学习/游戏进行中与弹窗打开时不切页）；帮助新增「左右滑动切换页面」「我的页按钮」2条（安卓15章104条）；版本号升v2.42（versionCode 45，可覆盖安装v2.41与v48版，数据保留）",
     "云构建编译修复（第三轮）：修复v2.40云端构建#67手表模块元数据检查失败——Wear Compose 1.5.6要求compileSdk 35+与AGP 8.6.0+，现AGP升8.7.3、Gradle升8.9，手机与手表compileSdk/targetSdk升35（minSdk不变），并适配Android 15全面屏（edge-to-edge安全区，顶栏底栏不被系统栏遮挡）；功能与界面不变；版本号升v2.41（versionCode 43）",
@@ -65,17 +66,17 @@
     {
       "id": "waiguo",
       "version": 1,
-      "url": "",
-      "sha256": "",
+      "url": "https://raw.githubusercontent.com/hanxiao2006a/han-android/main/updates/xiaohan-cidian/packs/waiguo5000.json",
+      "sha256": "9fde64e2559074f3677ed2692d9d5f15b801ca2e250cea6c8e29c18d00db74eb",
       "size": 2719549,
       "说明": "外国人常用词5000字数据（waiguo5000.json）"
     }
   ],
   "downloads": {
     "htmlUrl": "",
-    "apkUrl": "https://github.com/hanxiao2006a/han-android/releases/download/fenji-v2.43/xiaohan-cidian-v2.43.apk",
-    "apkSha256": "59e79a8b5e9cb171a352244d02ad1d535eb70d63399d8128e85841383de8159d",
-    "apkSize": 76222470,
+    "apkUrl": "https://github.com/hanxiao2006a/han-android/releases/download/fenji-v2.44/xiaohan-cidian-v2.44.apk",
+    "apkSha256": "",
+    "apkSize": 0,
     "webUrl": "https://muse.ai/s/fen-ji-bei-dan-ci-exv79xl4xvxnxg2xe/tRk332PoJPEsM28fcY4v6TQiXmbwGgow1ezUpkY0En0"
   }
 }
