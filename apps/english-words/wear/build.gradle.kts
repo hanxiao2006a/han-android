@@ -16,8 +16,8 @@ android {
         applicationId = "com.han.englishwords"
         minSdk = 30
         targetSdk = 35
-        versionCode = 47
-        versionName = "2.44"
+        versionCode = 48
+        versionName = "2.45"
     }
 
     signingConfigs {
