@@ -1086,9 +1086,9 @@ private fun AlarmScreen(
         Spacer(Modifier.height(28.dp))
         AppButton(onClick = onGo, modifier = Modifier.fillMaxWidth()) { BiText("去完成", fontSize = 18.sp) }
         Spacer(Modifier.height(12.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            AppOutlinedButton(onClick = { onSnooze(5) }, modifier = Modifier.weight(1f)) { Text("稍后 5 分钟") }
-            AppOutlinedButton(onClick = { onSnooze(10) }, modifier = Modifier.weight(1f)) { Text("稍后 10 分钟") }
+        Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            AppOutlinedButton(onClick = { onSnooze(5) }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("稍后 5 分钟") }
+            AppOutlinedButton(onClick = { onSnooze(10) }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("稍后 10 分钟") }
         }
         Spacer(Modifier.height(12.dp))
         AppOutlinedButton(onClick = onDone, modifier = Modifier.fillMaxWidth()) { Text("知道了，完成") }
@@ -1287,9 +1287,9 @@ fun RemindersScreen(state: AppState, back: () -> Unit, goAction: (String) -> Uni
             }
             AppButton(onClick = { openNewEditor() }) { Text("＋ 新增") }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("列表", "日历", "历史", "设置").forEachIndexed { i, label ->
-                AppFilterChip(selected = tab == i, onClick = { tab = i }, label = { Text(label) }, modifier = Modifier.weight(1f))
+                AppFilterChip(selected = tab == i, onClick = { tab = i }, label = { Text(label) }, modifier = Modifier.weight(1f).fillMaxHeight())
             }
         }
         DescCard(DESC_REMINDERS)
@@ -1475,9 +1475,9 @@ private fun RemListTab(
         GroupLabel("一键模板（点一下就加好，可再编辑）")
         /* v2.26 对称双语网格: reminder option chips equal-width grids */
         remTemplates().symCardRows(3).forEach { row ->
-            Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 row.forEach { t ->
-                    AppFilterChip(selected = false, onClick = { onTemplate(t) }, label = { Text(t.label, fontSize = 12.sp) }, modifier = Modifier.weight(1f))
+                    AppFilterChip(selected = false, onClick = { onTemplate(t) }, label = { Text(t.label, fontSize = 12.sp) }, modifier = Modifier.weight(1f).fillMaxHeight())
                 }
             }
         }
@@ -1562,12 +1562,12 @@ private fun RemEventCard(
             )
             Spacer(Modifier.height(6.dp))
             /* v2.26 对称双语网格: event-card actions 3+3 equal rows */
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                AppButton(onClick = { onGo(ev) }, modifier = Modifier.weight(1f)) { BiText("去完成", fontSize = 12.sp) }
-                AppOutlinedButton(onClick = { onComplete(ev) }, modifier = Modifier.weight(1f)) { BiText("完成", fontSize = 12.sp) }
-                AppOutlinedButton(onClick = { onEdit(ev) }, modifier = Modifier.weight(1f)) { BiText("编辑", fontSize = 12.sp) }
+            Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                AppButton(onClick = { onGo(ev) }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("去完成", fontSize = 12.sp) }
+                AppOutlinedButton(onClick = { onComplete(ev) }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("完成", fontSize = 12.sp) }
+                AppOutlinedButton(onClick = { onEdit(ev) }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("编辑", fontSize = 12.sp) }
             }
-            Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Box(Modifier.weight(1f)) {
                     AppOutlinedButton(onClick = { postponeOpen = true }, modifier = Modifier.fillMaxWidth()) { BiText("推迟", fontSize = 12.sp) }
                     DropdownMenu(expanded = postponeOpen, onDismissRequest = { postponeOpen = false }) {
@@ -1583,7 +1583,7 @@ private fun RemEventCard(
                         DropdownMenuItem(text = { Text("分享 .ics 文本") }, onClick = { exportOpen = false; onExportShare(ev) })
                     }
                 }
-                AppOutlinedButton(onClick = { onDelete(ev) }, modifier = Modifier.weight(1f)) { BiText("删除", fontSize = 12.sp) }
+                AppOutlinedButton(onClick = { onDelete(ev) }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("删除", fontSize = 12.sp) }
             }
         }
     }
@@ -1629,9 +1629,9 @@ private fun RemCalendarTab(
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            AppFilterChip(selected = !weekMode, onClick = { weekMode = false }, label = { BiText("月视图") }, modifier = Modifier.weight(1f))
-            AppFilterChip(selected = weekMode, onClick = { weekMode = true }, label = { BiText("周视图") }, modifier = Modifier.weight(1f))
+        Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            AppFilterChip(selected = !weekMode, onClick = { weekMode = false }, label = { BiText("月视图") }, modifier = Modifier.weight(1f).fillMaxHeight())
+            AppFilterChip(selected = weekMode, onClick = { weekMode = true }, label = { BiText("周视图") }, modifier = Modifier.weight(1f).fillMaxHeight())
         }
         Spacer(Modifier.height(8.dp))
 
@@ -1867,9 +1867,9 @@ private fun RemSettingsTab(
         Spacer(Modifier.height(10.dp))
         GroupLabel("新建记事默认提前提醒")
         REM_ADVANCES.symCardRows(3).forEach { row ->
-            Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 row.forEach { (v, label) ->
-                    AppFilterChip(selected = settings.defAdvance == v, onClick = { onSettings(settings.copy(defAdvance = v)) }, label = { Text(label, fontSize = 12.sp) }, modifier = Modifier.weight(1f))
+                    AppFilterChip(selected = settings.defAdvance == v, onClick = { onSettings(settings.copy(defAdvance = v)) }, label = { Text(label, fontSize = 12.sp) }, modifier = Modifier.weight(1f).fillMaxHeight())
                 }
             }
         }
@@ -1883,9 +1883,9 @@ private fun RemSettingsTab(
         }
         Spacer(Modifier.height(10.dp))
         GroupLabel("闹钟铃声")
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf("bell" to "默认闹铃", "notify" to "通知音", "silent" to "静音震动").forEach { (id, label) ->
-                AppFilterChip(selected = settings.soundId == id, onClick = { onSettings(settings.copy(soundId = id)) }, label = { Text(label, fontSize = 12.sp) }, modifier = Modifier.weight(1f))
+                AppFilterChip(selected = settings.soundId == id, onClick = { onSettings(settings.copy(soundId = id)) }, label = { Text(label, fontSize = 12.sp) }, modifier = Modifier.weight(1f).fillMaxHeight())
             }
         }
         Spacer(Modifier.height(10.dp))
@@ -1896,9 +1896,9 @@ private fun RemSettingsTab(
             valueRange = 0f..100f
         )
         GroupLabel("错过提醒时「推迟」的默认分钟")
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf(5, 10).forEach { v ->
-                AppFilterChip(selected = settings.snoozeMin == v, onClick = { onSettings(settings.copy(snoozeMin = v)) }, label = { Text("$v 分钟", fontSize = 12.sp) }, modifier = Modifier.weight(1f))
+                AppFilterChip(selected = settings.snoozeMin == v, onClick = { onSettings(settings.copy(snoozeMin = v)) }, label = { Text("$v 分钟", fontSize = 12.sp) }, modifier = Modifier.weight(1f).fillMaxHeight())
             }
         }
         Spacer(Modifier.height(12.dp))
@@ -2078,13 +2078,13 @@ private fun RemEditorDialog(
                         Spacer(Modifier.height(6.dp))
                         Text("农历月", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                         monthOptions.symCardRows(4).forEach { row ->
-                            Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 row.forEach { (m, leap) ->
                                     AppFilterChip(
                                         selected = lMonth == m && effLeap == leap,
                                         onClick = { lMonth = m; lLeap = leap; if (lDay > Lunar.monthDays(lYearInt, m, leap)) lDay = Lunar.monthDays(lYearInt, m, leap).coerceAtLeast(1) },
                                         label = { Text(Lunar.monthLabel(LunarDate(lYearInt, m, 1, leap)), fontSize = 12.sp) },
-                                        modifier = Modifier.weight(1f)
+                                        modifier = Modifier.weight(1f).fillMaxHeight()
                                     )
                                 }
                             }
@@ -2092,12 +2092,12 @@ private fun RemEditorDialog(
                         Spacer(Modifier.height(6.dp))
                         Text("农历日", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                         (1..lMaxDay).toList().symCardRows(5).forEach { row ->
-                            Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 row.forEach { d ->
                                     AppFilterChip(
                                         selected = lDay == d, onClick = { lDay = d },
                                         label = { Text(Lunar.dayLabel(LunarDate(lYearInt, lMonth, d, effLeap)), fontSize = 12.sp) },
-                                        modifier = Modifier.weight(1f)
+                                        modifier = Modifier.weight(1f).fillMaxHeight()
                                     )
                                 }
                             }
@@ -2130,9 +2130,9 @@ private fun RemEditorDialog(
                     Spacer(Modifier.height(10.dp))
                     GroupLabel("重复")
                     REM_REPEATS.symCardRows(3).forEach { row ->
-                        Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             row.forEach { (id, label) ->
-                                AppFilterChip(selected = repeat == id, onClick = { repeat = id }, label = { Text(label, fontSize = 12.sp) }, modifier = Modifier.weight(1f))
+                                AppFilterChip(selected = repeat == id, onClick = { repeat = id }, label = { Text(label, fontSize = 12.sp) }, modifier = Modifier.weight(1f).fillMaxHeight())
                             }
                         }
                     }
@@ -2140,13 +2140,13 @@ private fun RemEditorDialog(
                         Spacer(Modifier.height(6.dp))
                         Text("每周哪几天（可多选）", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                         (0..6).toList().symCardRows(4).forEach { row ->
-                            Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 row.forEach { d ->
                                     AppFilterChip(
                                         selected = d in weekdays,
                                         onClick = { weekdays = if (d in weekdays) weekdays - d else weekdays + d },
                                         label = { Text(REM_WEEKDAY_NAMES[d], fontSize = 12.sp) },
-                                        modifier = Modifier.weight(1f)
+                                        modifier = Modifier.weight(1f).fillMaxHeight()
                                     )
                                 }
                             }
@@ -2158,16 +2158,16 @@ private fun RemEditorDialog(
                     Spacer(Modifier.height(10.dp))
                     GroupLabel("提前提醒")
                     REM_ADVANCES.symCardRows(3).forEach { row ->
-                        Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             row.forEach { (v, label) ->
-                                AppFilterChip(selected = advance == v, onClick = { advance = v }, label = { Text(label, fontSize = 12.sp) }, modifier = Modifier.weight(1f))
+                                AppFilterChip(selected = advance == v, onClick = { advance = v }, label = { Text(label, fontSize = 12.sp) }, modifier = Modifier.weight(1f).fillMaxHeight())
                             }
                         }
                     }
                     Spacer(Modifier.height(10.dp))
                     GroupLabel("分类")
                     REM_CATEGORIES.symCardRows(3).forEach { row ->
-                        Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             row.forEach { (name, hex) ->
                                 AppFilterChip(selected = category == name, onClick = { category = name }, label = {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -2175,7 +2175,7 @@ private fun RemEditorDialog(
                                         Spacer(Modifier.width(4.dp))
                                         Text(name, fontSize = 12.sp)
                                     }
-                                }, modifier = Modifier.weight(1f))
+                                }, modifier = Modifier.weight(1f).fillMaxHeight())
                             }
                         }
                     }
@@ -2190,9 +2190,9 @@ private fun RemEditorDialog(
                     Spacer(Modifier.height(10.dp))
                     GroupLabel("到时打开功能")
                     REM_ACTIONS.symCardRows(3).forEach { row ->
-                        Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             row.forEach { (id, label) ->
-                                AppFilterChip(selected = action == id, onClick = { action = id }, label = { Text(label, fontSize = 12.sp) }, modifier = Modifier.weight(1f))
+                                AppFilterChip(selected = action == id, onClick = { action = id }, label = { Text(label, fontSize = 12.sp) }, modifier = Modifier.weight(1f).fillMaxHeight())
                             }
                         }
                     }
@@ -2241,9 +2241,9 @@ private fun RemEditorDialog(
                         )
                         onSave(saved)
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f)) { Text("取消") }
-                    AppButton(onClick = { doSave() }, modifier = Modifier.weight(1f)) { Text("保存") }
+                Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("取消") }
+                    AppButton(onClick = { doSave() }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("保存") }
                 }
             }
         }

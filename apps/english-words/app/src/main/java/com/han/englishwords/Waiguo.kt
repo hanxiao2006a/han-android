@@ -9,6 +9,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.height
 
 /* ================= 外国人常用词学习 · 拼音 · 场景短语 (v2.28 / web v36) =================
    中文板块「外国人常用词学习」（5000 字卡片/测验/拼音学习区）+
@@ -145,24 +148,24 @@ fun WgCharsTab(
             state.wordNotes[keyOf(c)]?.let { Text("我的笔记：$it", fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp)) }
         }
     }
-    Row(Modifier.fillMaxWidth().padding(top = spec.gapDp.dp), horizontalArrangement = Arrangement.spacedBy(spec.gapDp.dp)) {
-        AppButton(onClick = { speakZh(c.w) }, modifier = Modifier.weight(1f)) { BiText("🔊 朗读") }
-        AppOutlinedButton(onClick = { groups.firstOrNull()?.let { speakZh(it.w) } ?: speakZh(c.w) }, modifier = Modifier.weight(1f)) { BiText("读组词") }
-        AppOutlinedButton(onClick = { onShadow(c.w, true) }, modifier = Modifier.weight(1f)) { BiText("🎤 跟读") }
-        AppOutlinedButton(onClick = { idx = (0..pool.lastIndex).random() }, modifier = Modifier.weight(1f)) { BiText("🔀 随机打乱") }
+    Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = spec.gapDp.dp), horizontalArrangement = Arrangement.spacedBy(spec.gapDp.dp)) {
+        AppButton(onClick = { speakZh(c.w) }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("🔊 朗读") }
+        AppOutlinedButton(onClick = { groups.firstOrNull()?.let { speakZh(it.w) } ?: speakZh(c.w) }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("读组词") }
+        AppOutlinedButton(onClick = { onShadow(c.w, true) }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("🎤 跟读") }
+        AppOutlinedButton(onClick = { idx = (0..pool.lastIndex).random() }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("🔀 随机打乱") }
     }
-    Row(Modifier.fillMaxWidth().padding(top = spec.gapDp.dp), horizontalArrangement = Arrangement.spacedBy(spec.gapDp.dp)) {
-        AppOutlinedButton(onClick = { state.toggleFav(c, "外国人常用词") }, modifier = Modifier.weight(1f)) {
+    Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = spec.gapDp.dp), horizontalArrangement = Arrangement.spacedBy(spec.gapDp.dp)) {
+        AppOutlinedButton(onClick = { state.toggleFav(c, "外国人常用词") }, modifier = Modifier.weight(1f).fillMaxHeight()) {
             BiText(if (state.isFav(c)) "★ 已收藏" else "☆ 收藏")
         }
-        AppOutlinedButton(onClick = { noteWord = c }, modifier = Modifier.weight(1f)) { BiText("📝 笔记") }
-        AppOutlinedButton(onClick = { state.updateKnown(state.known + keyOf(c)); idx = (idx + 1) % pool.size }, modifier = Modifier.weight(1f)) { BiText("认识 ✓") }
-        AppOutlinedButton(onClick = { state.updateKnown(state.known - keyOf(c)); idx = (idx + 1) % pool.size }, modifier = Modifier.weight(1f)) { BiText("不认识 →") }
+        AppOutlinedButton(onClick = { noteWord = c }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("📝 笔记") }
+        AppOutlinedButton(onClick = { state.updateKnown(state.known + keyOf(c)); idx = (idx + 1) % pool.size }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("认识 ✓") }
+        AppOutlinedButton(onClick = { state.updateKnown(state.known - keyOf(c)); idx = (idx + 1) % pool.size }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("不认识 →") }
     }
     /* v2.30：上一个/下一个成对等宽横向一行（上一字到头循环到末字） */
-    Row(Modifier.fillMaxWidth().padding(top = spec.gapDp.dp), horizontalArrangement = Arrangement.spacedBy(spec.gapDp.dp)) {
-        AppOutlinedButton(onClick = { idx = wgPrevIndex(idx, pool.size) }, modifier = Modifier.weight(1f)) { BiText("⬅ 上一个") }
-        AppOutlinedButton(onClick = { idx = wgNextIndex(idx, pool.size) }, modifier = Modifier.weight(1f)) { BiText("下一个 ➡") }
+    Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = spec.gapDp.dp), horizontalArrangement = Arrangement.spacedBy(spec.gapDp.dp)) {
+        AppOutlinedButton(onClick = { idx = wgPrevIndex(idx, pool.size) }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("⬅ 上一个") }
+        AppOutlinedButton(onClick = { idx = wgNextIndex(idx, pool.size) }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("下一个 ➡") }
     }
     noteWord?.let { WordNoteDialog(state, it, onClose = { noteWord = null }) }
 
@@ -196,10 +199,10 @@ fun WgQuizSection(state: AppState, pool: List<Word>, speakZh: (String) -> Unit) 
     }
 
     Text("汉字测验", fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spec.gapDp.dp)) {
+    Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spec.gapDp.dp)) {
         listOf("py" to "看字选拼音", "char" to "看拼音选字", "en" to "看英文选字", "group" to "组词选词").forEach { (id, label) ->
-            if (qType == id && quiz != null) AppButton(onClick = { newQuiz(id) }, modifier = Modifier.weight(1f)) { BiText(label) }
-            else AppOutlinedButton(onClick = { newQuiz(id) }, modifier = Modifier.weight(1f)) { BiText(label) }
+            if (qType == id && quiz != null) AppButton(onClick = { newQuiz(id) }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText(label) }
+            else AppOutlinedButton(onClick = { newQuiz(id) }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText(label) }
         }
     }
     val q = quiz
@@ -208,7 +211,7 @@ fun WgQuizSection(state: AppState, pool: List<Word>, speakZh: (String) -> Unit) 
             Column(Modifier.padding(horizontal = spec.cardPadHDp.dp, vertical = spec.cardPadVDp.dp)) {
                 Text(q.q, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                 q.opts.chunked(2).forEach { row ->
-                    Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         row.forEach { opt ->
                             val isBad = opt in eliminated
                             AppOutlinedButton(
@@ -226,7 +229,7 @@ fun WgQuizSection(state: AppState, pool: List<Word>, speakZh: (String) -> Unit) 
                                         state.addWrong(w)
                                     }
                                 },
-                                modifier = Modifier.weight(1f), enabled = !isBad && feedback.startsWith("✅").not()
+                                modifier = Modifier.weight(1f).fillMaxHeight(), enabled = !isBad && feedback.startsWith("✅").not()
                             ) { Text(if (isBad) "✗ $opt" else opt, fontSize = 15.sp) }
                         }
                         if (row.size == 1) Spacer(Modifier.weight(1f))
@@ -255,10 +258,10 @@ fun WgPinyinTab(state: AppState, speakZh: (String) -> Unit) {
 
     Text("声母表（点例字听发音）", fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
     WG_INITIALS.chunked(6).forEach { row ->
-        Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             row.forEach { ini ->
                 val ex = iniEx[ini]
-                AppOutlinedButton(onClick = { ex?.let { speakZh(it.w) } }, modifier = Modifier.weight(1f)) {
+                AppOutlinedButton(onClick = { ex?.let { speakZh(it.w) } }, modifier = Modifier.weight(1f).fillMaxHeight()) {
                     Text("$ini\n${ex?.w ?: ""} ${ex?.p ?: ""}", fontSize = 12.sp, textAlign = TextAlign.Center)
                 }
             }
@@ -267,10 +270,10 @@ fun WgPinyinTab(state: AppState, speakZh: (String) -> Unit) {
     }
     Text("韵母表", fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 14.dp))
     WG_FINALS.chunked(5).forEach { row ->
-        Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             row.forEach { fin ->
                 val ex = finEx[fin]
-                AppOutlinedButton(onClick = { ex?.let { speakZh(it.w) } }, modifier = Modifier.weight(1f)) {
+                AppOutlinedButton(onClick = { ex?.let { speakZh(it.w) } }, modifier = Modifier.weight(1f).fillMaxHeight()) {
                     Text("$fin\n${ex?.w ?: ""} ${ex?.p ?: ""}", fontSize = 12.sp, textAlign = TextAlign.Center)
                 }
             }
@@ -278,10 +281,10 @@ fun WgPinyinTab(state: AppState, speakZh: (String) -> Unit) {
         }
     }
     Text("声调表", fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 14.dp))
-    Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         listOf(1 to "一声 ˉ", 2 to "二声 ˊ", 3 to "三声 ˇ", 4 to "四声 ˋ", 0 to "轻声").forEach { (t, label) ->
             val ex = toneEx[t]
-            AppOutlinedButton(onClick = { ex?.let { speakZh(it.w) } }, modifier = Modifier.weight(1f)) {
+            AppOutlinedButton(onClick = { ex?.let { speakZh(it.w) } }, modifier = Modifier.weight(1f).fillMaxHeight()) {
                 Text("$label\n${ex?.w ?: ""} ${ex?.p ?: ""}", fontSize = 12.sp, textAlign = TextAlign.Center)
             }
         }
@@ -290,30 +293,30 @@ fun WgPinyinTab(state: AppState, speakZh: (String) -> Unit) {
     Text("拼读练习：选声母 + 韵母 + 声调", fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp))
     Text("声母", fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
     (listOf("") + WG_INITIALS).chunked(8).forEach { row ->
-        Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             row.forEach { ini ->
                 val label = if (ini.isEmpty()) "零" else ini
-                if (selIni == ini) AppButton(onClick = { selIni = ini }, modifier = Modifier.weight(1f)) { Text(label, fontSize = 12.sp) }
-                else AppOutlinedButton(onClick = { selIni = ini }, modifier = Modifier.weight(1f)) { Text(label, fontSize = 12.sp) }
+                if (selIni == ini) AppButton(onClick = { selIni = ini }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text(label, fontSize = 12.sp) }
+                else AppOutlinedButton(onClick = { selIni = ini }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text(label, fontSize = 12.sp) }
             }
             repeat(8 - row.size) { Spacer(Modifier.weight(1f)) }
         }
     }
     Text("韵母", fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
     WG_FINALS.chunked(6).forEach { row ->
-        Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             row.forEach { fin ->
-                if (selFin == fin) AppButton(onClick = { selFin = fin }, modifier = Modifier.weight(1f)) { Text(fin, fontSize = 12.sp) }
-                else AppOutlinedButton(onClick = { selFin = fin }, modifier = Modifier.weight(1f)) { Text(fin, fontSize = 12.sp) }
+                if (selFin == fin) AppButton(onClick = { selFin = fin }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text(fin, fontSize = 12.sp) }
+                else AppOutlinedButton(onClick = { selFin = fin }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text(fin, fontSize = 12.sp) }
             }
             repeat(6 - row.size) { Spacer(Modifier.weight(1f)) }
         }
     }
     Text("声调", fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
-    Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         listOf(1 to "一声", 2 to "二声", 3 to "三声", 4 to "四声", 0 to "轻声").forEach { (t, label) ->
-            if (selTone == t) AppButton(onClick = { selTone = t }, modifier = Modifier.weight(1f)) { Text(label, fontSize = 12.sp) }
-            else AppOutlinedButton(onClick = { selTone = t }, modifier = Modifier.weight(1f)) { Text(label, fontSize = 12.sp) }
+            if (selTone == t) AppButton(onClick = { selTone = t }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text(label, fontSize = 12.sp) }
+            else AppOutlinedButton(onClick = { selTone = t }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text(label, fontSize = 12.sp) }
         }
     }
     val syl = wgBlend(selIni, selFin, selTone)
@@ -327,9 +330,9 @@ fun WgPinyinTab(state: AppState, speakZh: (String) -> Unit) {
             )
         }
     }
-    Row(Modifier.fillMaxWidth().padding(top = spec.gapDp.dp), horizontalArrangement = Arrangement.spacedBy(spec.gapDp.dp)) {
-        AppButton(onClick = { ex?.let { speakZh(it.w) } }, modifier = Modifier.weight(1f), enabled = ex != null) { BiText("🔊 朗读拼读") }
-        AppOutlinedButton(onClick = { selIni = WG_INITIALS.random(); selFin = WG_FINALS.random(); selTone = (0..4).random() }, modifier = Modifier.weight(1f)) { BiText("🔀 随机一组") }
+    Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = spec.gapDp.dp), horizontalArrangement = Arrangement.spacedBy(spec.gapDp.dp)) {
+        AppButton(onClick = { ex?.let { speakZh(it.w) } }, modifier = Modifier.weight(1f).fillMaxHeight(), enabled = ex != null) { BiText("🔊 朗读拼读") }
+        AppOutlinedButton(onClick = { selIni = WG_INITIALS.random(); selFin = WG_FINALS.random(); selTone = (0..4).random() }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("🔀 随机一组") }
     }
 }
 
@@ -357,12 +360,12 @@ fun WgScnZhTab(
 
     Text("选择场景（22 个日常场景）", fontSize = 14.sp, fontWeight = FontWeight.Bold)
     scns.chunked(4).forEach { row ->
-        Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             row.forEach { s ->
                 val i = scns.indexOf(s)
-                if (i == sel) AppButton(onClick = { sel = i; quiz = null }, modifier = Modifier.weight(1f)) {
+                if (i == sel) AppButton(onClick = { sel = i; quiz = null }, modifier = Modifier.weight(1f).fillMaxHeight()) {
                     Text("${s.en}\n${s.name}", fontSize = 11.sp, textAlign = TextAlign.Center)
-                } else AppOutlinedButton(onClick = { sel = i; quiz = null }, modifier = Modifier.weight(1f)) {
+                } else AppOutlinedButton(onClick = { sel = i; quiz = null }, modifier = Modifier.weight(1f).fillMaxHeight()) {
                     Text("${s.en}\n${s.name}", fontSize = 11.sp, textAlign = TextAlign.Center)
                 }
             }
@@ -379,18 +382,18 @@ fun WgScnZhTab(
                 Text(ph.py, fontSize = 14.sp)
                 Text(ph.en, fontSize = 14.sp)
                 if (ph.keys.isNotEmpty()) {
-                    Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         ph.keys.forEach { k ->
-                            AppOutlinedButton(onClick = { speakZh(k); onJumpChar(k.take(1)) }, modifier = Modifier.weight(1f)) {
+                            AppOutlinedButton(onClick = { speakZh(k); onJumpChar(k.take(1)) }, modifier = Modifier.weight(1f).fillMaxHeight()) {
                                 Text("🀄 $k", fontSize = 12.sp)
                             }
                         }
                     }
                 }
-                Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    AppButton(onClick = { speakZh(ph.zh) }, modifier = Modifier.weight(1f)) { BiText("🔊 朗读") }
-                    AppOutlinedButton(onClick = { onShadow(ph.zh, true) }, modifier = Modifier.weight(1f)) { BiText("🎤 跟读") }
-                    AppOutlinedButton(onClick = { state.toggleFav(favWord, "场景短语·${scn.name}") }, modifier = Modifier.weight(1f)) {
+                Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    AppButton(onClick = { speakZh(ph.zh) }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("🔊 朗读") }
+                    AppOutlinedButton(onClick = { onShadow(ph.zh, true) }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("🎤 跟读") }
+                    AppOutlinedButton(onClick = { state.toggleFav(favWord, "场景短语·${scn.name}") }, modifier = Modifier.weight(1f).fillMaxHeight()) {
                         BiText(if (state.isFav(favWord)) "★ 已收藏" else "☆ 收藏")
                     }
                 }
@@ -399,7 +402,7 @@ fun WgScnZhTab(
     }
 
     Text("短语测验", fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spec.gapDp.dp)) {
+    Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spec.gapDp.dp)) {
         listOf("en2zh" to "看英文选中文", "listen" to "听音选句", "fill" to "补词成句").forEach { (id, label) ->
             AppOutlinedButton(onClick = {
                 qType = id
@@ -408,7 +411,7 @@ fun WgScnZhTab(
                 quiz = wgScnQuizZh(ph, scn, id, rng)
                 eliminated.clear(); feedback = ""
                 if (id == "listen") speakZh(ph.zh)
-            }, modifier = Modifier.weight(1f)) { BiText(label) }
+            }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText(label) }
         }
     }
     val q = quiz
@@ -462,12 +465,12 @@ fun WgScnEnTab(
 
     Text("选择场景（22 个日常场景）", fontSize = 14.sp, fontWeight = FontWeight.Bold)
     scns.chunked(4).forEach { row ->
-        Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             row.forEach { s ->
                 val i = scns.indexOf(s)
-                if (i == sel) AppButton(onClick = { sel = i; quiz = null }, modifier = Modifier.weight(1f)) {
+                if (i == sel) AppButton(onClick = { sel = i; quiz = null }, modifier = Modifier.weight(1f).fillMaxHeight()) {
                     Text("${s.en}\n${s.name}", fontSize = 11.sp, textAlign = TextAlign.Center)
-                } else AppOutlinedButton(onClick = { sel = i; quiz = null }, modifier = Modifier.weight(1f)) {
+                } else AppOutlinedButton(onClick = { sel = i; quiz = null }, modifier = Modifier.weight(1f).fillMaxHeight()) {
                     Text("${s.en}\n${s.name}", fontSize = 11.sp, textAlign = TextAlign.Center)
                 }
             }
@@ -484,14 +487,14 @@ fun WgScnEnTab(
                 Text(ph.zh, fontSize = 14.sp)
                 if (ph.keys.isNotEmpty()) {
                     ph.keys.chunked(3).forEach { krow ->
-                        Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             krow.forEach { k ->
                                 AppOutlinedButton(onClick = {
                                     speakText(k.w)
                                     val lk = state.lookup(k.w)
                                     val w = Word(k.w, lk?.second?.p ?: k.ipa.trim('/'), lk?.second?.m ?: k.zh, "", "", "", k.w.lowercase())
                                     onDetail(w, "场景短语·${scn.name}")
-                                }, modifier = Modifier.weight(1f)) {
+                                }, modifier = Modifier.weight(1f).fillMaxHeight()) {
                                     Text("${k.w} ${k.ipa}", fontSize = 12.sp)
                                 }
                             }
@@ -499,10 +502,10 @@ fun WgScnEnTab(
                         }
                     }
                 }
-                Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    AppButton(onClick = { speakText(ph.en) }, modifier = Modifier.weight(1f)) { BiText("🔊 朗读") }
-                    AppOutlinedButton(onClick = { onShadow(ph.en, false) }, modifier = Modifier.weight(1f)) { BiText("🎤 跟读") }
-                    AppOutlinedButton(onClick = { state.toggleFav(favWord, "场景短语·${scn.name}") }, modifier = Modifier.weight(1f)) {
+                Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    AppButton(onClick = { speakText(ph.en) }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("🔊 朗读") }
+                    AppOutlinedButton(onClick = { onShadow(ph.en, false) }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("🎤 跟读") }
+                    AppOutlinedButton(onClick = { state.toggleFav(favWord, "场景短语·${scn.name}") }, modifier = Modifier.weight(1f).fillMaxHeight()) {
                         BiText(if (state.isFav(favWord)) "★ 已收藏" else "☆ 收藏")
                     }
                 }
@@ -511,7 +514,7 @@ fun WgScnEnTab(
     }
 
     Text("短语测验", fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spec.gapDp.dp)) {
+    Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spec.gapDp.dp)) {
         listOf("zh2en" to "看中文选英文", "listen" to "听音选句", "fill" to "补词成句").forEach { (id, label) ->
             AppOutlinedButton(onClick = {
                 qType = id
@@ -520,7 +523,7 @@ fun WgScnEnTab(
                 quiz = wgScnQuizEn(ph, scn, id, rng)
                 eliminated.clear(); feedback = ""
                 if (id == "listen") speakText(ph.en)
-            }, modifier = Modifier.weight(1f)) { BiText(label) }
+            }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText(label) }
         }
     }
     val q = quiz

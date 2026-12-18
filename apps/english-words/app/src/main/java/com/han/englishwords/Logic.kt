@@ -8,6 +8,7 @@ import kotlin.math.max
 import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.random.Random
+import androidx.compose.foundation.layout.height
 
 data class Word(
     val w: String, val p: String, val m: String, val e: String, val c: String,
@@ -2580,7 +2581,7 @@ val BTN_EN: Map<String, String> = mapOf(
     "看释义和例句" to "Show Meaning", "详情" to "Details", "跟读" to "Shadowing",
     "听原音" to "Listen", "开始录音" to "Record", "我的录音" to "My Recording",
     "识别评分" to "Score", "检查拼写" to "Check", "检查" to "Check",
-    "重点讲解" to "Lesson", "课后练习" to "Exercises",
+    "重点讲解" to "Lesson", "课后练习" to "Exercise",
     "已收藏" to "Favorited", "取消收藏" to "Unfavorite",
     "打地鼠" to "Whack-a-Mole", "雷霆战机" to "Thunder Fighter",
     "警察抓小偷" to "Cops & Robbers", "青蛙过河" to "Frog Crossing",
@@ -2952,6 +2953,14 @@ const val DEV_DOC_APP = "晓寒词典"
 const val DEV_DOC_RULE = "每增加新功能，本文件同步更新（开发进度实时追加，最新版本在最上面）。"
 
 val DEV_DOC_PROGRESS: List<DevProgress> = listOf(
+    DevProgress("v2.45", "2026-12-18", "更新日志 TXT 入口 + 全部按钮对齐 + 设置列表式 + 滑动重做 + TTS 彻底修复", listOf(
+        "更新日志改 TXT 文档入口（作者 2026-12-18 17:42 原话「更新日子，以txt文档形式放在这个位置，节省点位置」）：原因——「关于与更新」页把清单 changelog 历次条目逐条内嵌成 Text 长文，页面被长文占满。修法：页面移除内嵌长文，原位置放「📄 更新日志.txt」贯穿长条入口（与页面其他行同款 SettingsValueRow），点开以文本形式查看完整更新日志（可滚动、长按可选、复制全文、导出 TXT、一键分享走统一分享面板）；日志内容为上次检查到的清单 changelog 全量条目（与 manifest 一致、不截断），未检查过时提示先检查；上次检查清单信息、仅 WiFi 开关、检查更新按钮等原有元素位置不变。网页端同理（v51）。",
+        "BUG 修复（全部按钮大小对齐，作者 2026-12-18 17:43 原话「还是按钮大小，对齐的问题」「是所有按钮，每一个页面的每一个按钮」，真机截图：单元卡三按钮高低不一、英文 Exercis 截断、底部五钮大小不齐）：逐项根因——①按钮行只给了 weight 等宽、没给等高：Compose Row 高度取最高子项，但子按钮各按自身内容定高（中文标题换行两行的按钮更高，学习按钮矮一截）；②双语英文行 maxLines=1+省略号截断，长英文（Exercises）在窄槽位被截成「Exercis…」，且词条本身应为 Exercise；③底部导航选中钮拼「● 」前缀+ExtraBold、单行文字在系统字体缩放×App 字号叠加下竖排挤压，五钮高低不一；④单行按钮无统一最小高度，堆叠时参差。修法（逐页盘点每一个页面的每一个按钮，不抽查）：全部含等宽按钮的 Row 统一 height(IntrinsicSize.Max)+按钮 fillMaxHeight（311 个按钮、170 行，覆盖首页/学习/教材树/单元/单词卡/游戏中心/12 游戏内/战绩/PK/我的/设置/帮助/搜索/收藏笔记错题/记事/拍照翻译/关于与更新/弹窗与面板）；双语英文行改自适应缩字（一行内缩到完整显示、永不截断），词条 Exercises 改 Exercise；底部导航五钮重建为五等分等高、图标+标签纵向居中单行、选中只用颜色+固定占位圆点（不放大不加粗）；AppButton/AppOutlinedButton 统一最小高 48dp、AppFilterChip 40dp；等宽行在系统字体缩放 1.0/1.15/1.3 × App 字号 80–150% 下靠等宽槽位+等高行+英文缩字+中文换行保证不变形（真机最终以作者复测为准）。",
+        "设置页经典列表式设计（作者 2026-12-18 17:46 参考图「手机设置页面所有按钮参考这张图片设计」）：设置页重组为五父级分组（显示与外观/按钮音效/学习工具与提醒/数据与更新/关于，与网页一致），父级行（图标+双语名+箭头）展开子集、子行缩进展开控件；每行整宽列表行（行底色随主题、黑色模式深色行由 colorScheme 保证）、左侧图标+双语名称（英文小字上/中文下）、右侧开关项拨动开关（开=强调色、关=灰，整行可点且 Switch 不单独消费点击防双重触发）、选择/进入项当前值+右箭头、行间细分隔线、分组间留白、行高统一 56dp 起；SettingsValueRow 统一改此行式（开/关值自动变开关），展开状态记 SettingsGroupState。网页手机版面同步此样式（v51）。",
+        "BUG 修复（左右滑动切页真机仍不可用，作者 2026-12-18 17:49「增加左右滑动切换页面」）：v2.43 嵌套滚动方案失效根因——NestedScrollConnection 只收到可滚动子级分发的增量，在按钮/卡片/空白等非滚动区域起手的横滑根本不进入嵌套滚动链、onPreScroll 永不回调，且判定挂在 fling 回调上慢拖可能不判。修法：改根节点 pointerInput 在 Main 通道观察拖动（子级先处理）：子滚动容器消费了 move 就放弃（竖滚/横向标签行不抢），未被消费的横向拖动过 64dp 阈值且横向占优（>2 倍纵向）即切页并消费后续事件与抬起防误触；按钮上起手横滑可切、两端不绕回、多指放弃；学习/游戏进行中与弹窗/备忘录展开时不切（enabled 闸门不变）。网页滑动复核触摸条件可用。真机手感以作者复测为准。",
+        "BUG 修复（TTS 语音引擎初始化卡住，作者 2026-12-18 17:52「语音引擎正在初始化，还是无法朗读」，v2.44 修复真机仍失败）：v2.44 失效点逐项——①只试默认引擎+一个备选且无超时：国产 ROM 默认引擎服务绑定挂起时 onInit 永不回调，ttsReady 永不置位、待播队列永不 flush，每次点按只重复弹「正在初始化」；②onInit 成功分支 `val cur = tts ?: return` 在实例赋值与回调竞态时静默吞掉成功；③失败后点按不触发重新初始化。修法：启动即预初始化；枚举系统全部 TTS 引擎（默认→Google→其他）逐个尝试、每引擎 3 秒超时换下一个、代次计数防过期回调、回调经主线程 Handler 延后处理避开构造竞态；任一成功即就绪并 flush 待播；全部失败明确提示原因并引导系统语音设置（TTS_SETTINGS→安装数据→系统设置链）/安装语音数据；点按等待最多 3 秒给明确提示；设置「语音引擎状态」行显示状态/当前引擎名/中英文可用性/失败原因，带测试中文/英文发声、重新初始化、系统语音设置、安装语音数据按钮（TtsBus 总线）。真机出声以作者复测为准。",
+        "版本号升 v2.45（versionCode 48，高于 v2.44 的 47，可覆盖安装、数据保留）；「我的」页标题版本号同步 v2.45；热更新清单同步 2.45/48（发布后回填 APK 的 SHA256 与大小）。帮助同步：热更新条目补更新日志 TXT 入口说明，按钮修复条目补 v2.45 大小对齐说明。"
+    )),
     DevProgress("v2.44", "2026-12-18", "来源长文删除 + 发音修复 + 拍照真实相机 + 热更新修复", listOf(
         "来源长文删除（全端删除）：删除主界面底部的数据来源长段说明（英语词表来自 GitHub 开源项目 lilinji/English…整段），页面上不再显示；署名按许可证要求压缩成清单移入本开发者文档技术说明保留（CC-CEDICT CC BY-SA 4.0、mapull/chinese-dictionary 与 pwxcoo/chinese-xinhua MIT、chinese-poetry MIT 等）。",
         "BUG 修复（全部发音按钮不出声）：原因——旧实现创建 TextToSpeech 后不查语言可用性（国产手机默认引擎常缺英文语音数据，setLanguage 返回 LANG_MISSING_DATA 后 speak 静默无声）、初始化完成前点按的 speak 被引擎丢弃且返回值无人看、UtteranceProgressListener.onError 为空实现，全部失败无声无提示。修法：初始化完成标志 + 待播队列（初始化前点按排队、就绪后自动播）；逐语言 isLanguageAvailable 检查与回退（美音→英音→英文，中文→简体→繁体）；缺语音数据明确提示并打开系统语音数据安装（ACTION_INSTALL_TTS_DATA）；默认引擎初始化失败时换系统已装其他引擎重试；setAudioAttributes 媒体语音通道 + 音频焦点；媒体音量为 0 时提示；speak 返回 ERROR 与 onError 回调都给可见提示；美音/英音与语速设置真正生效到原生 TTS。全部发音入口（单词发音/朗读/三五十遍/听音类/点读/古典朗读）统一走 ttsSpeak 链路。",

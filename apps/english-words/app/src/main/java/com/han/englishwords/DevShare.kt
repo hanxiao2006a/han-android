@@ -36,6 +36,9 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.FileProvider
 import java.io.File
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.height
 
 /* ================= 开发者文档 + 统一一键分享 (v2.21 / web v30) =================
    长期规则：每增加新功能，开发者文档（Logic.kt 的 DEV_DOC_PROGRESS）
@@ -274,20 +277,20 @@ fun SharePanelHost() {
                             }
                         }
                     }
-                    Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        AppButton(onClick = { shareSystemChooser(context, req, withFile = true) }, modifier = Modifier.weight(1f)) { BiText("系统分享") }
+                    Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        AppButton(onClick = { shareSystemChooser(context, req, withFile = true) }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("系统分享") }
                         AppOutlinedButton(onClick = {
                             val ok = shareCopyText(context, req.text)
                             AppToast.show(if (ok) "📋 已复制，打开任意 App 粘贴发送即可。" else "复制失败，请长按上方文本手动复制。")
-                        }, modifier = Modifier.weight(1f)) { BiText("复制文本") }
+                        }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("复制文本") }
                     }
-                    Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         AppOutlinedButton(onClick = {
                             pendingExport = req.text
                             pendingName = req.fileName
                             exportLauncher.launch(req.fileName)
-                        }, modifier = Modifier.weight(1f)) { BiText("导出文件") }
-                        AppOutlinedButton(onClick = { ShareBus.close() }, modifier = Modifier.weight(1f)) { BiText("关闭") }
+                        }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("导出文件") }
+                        AppOutlinedButton(onClick = { ShareBus.close() }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("关闭") }
                     }
                 }
             }
@@ -338,15 +341,15 @@ fun DevDocHost() {
                     Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(12.dp))
                         .background(MaterialTheme.colorScheme.primaryContainer).padding(12.dp)
                 ) { Text(DEV_DOC_RULE, fontWeight = FontWeight.Bold, fontSize = 14.sp) }
-                Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AppOutlinedButton(onClick = { exportDoc("txt", devDocText(versionLine, dateStamp)) }, modifier = Modifier.weight(1f)) { BiText("导出 TXT") }
-                    AppOutlinedButton(onClick = { exportDoc("md", devDocMarkdown(versionLine, dateStamp)) }, modifier = Modifier.weight(1f)) { Text("导出 Markdown") }
+                Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AppOutlinedButton(onClick = { exportDoc("txt", devDocText(versionLine, dateStamp)) }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("导出 TXT") }
+                    AppOutlinedButton(onClick = { exportDoc("md", devDocMarkdown(versionLine, dateStamp)) }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("导出 Markdown") }
                 }
-                Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AppOutlinedButton(onClick = { exportDoc("html", devDocHtml(versionLine, dateStamp)) }, modifier = Modifier.weight(1f)) { Text("导出 HTML") }
+                Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AppOutlinedButton(onClick = { exportDoc("html", devDocHtml(versionLine, dateStamp)) }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("导出 HTML") }
                     AppButton(onClick = {
                         ShareBus.open("晓寒词典开发者文档", devDocMarkdown(versionLine, dateStamp), devDocFileName("md", dateStamp))
-                    }, modifier = Modifier.weight(1f)) { BiText("📤 一键分享") }
+                    }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("📤 一键分享") }
                 }
                 Text("开发进度", fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 22.dp, bottom = 6.dp))
                 for (r in DEV_DOC_PROGRESS) {

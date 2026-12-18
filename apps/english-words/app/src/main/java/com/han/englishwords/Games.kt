@@ -48,6 +48,9 @@ import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.height
 
 data class GameSource(val id: String, val name: String, val words: List<Word>)
 data class GameDef(val id: String, val name: String, val desc: String)
@@ -249,24 +252,24 @@ fun GamesMenuScreen(state: AppState, back: () -> Unit, onRecords: () -> Unit = {
     GroupLabel("先选当前教材位置（决定「当前单元/当前册」来源）")
     /* v2.26 对称双语网格: source option chips as equal-width 3-col grids */
     state.data.textbook.withIndex().toList().symCardRows(3).forEach { row ->
-        Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            row.forEach { (i, s) -> AppFilterChip(selected = i == si, onClick = { si = i; gi = 0; bi = 0; srcIdx = 0 }, label = { BiText(s.name) }, modifier = Modifier.weight(1f)) }
+        Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            row.forEach { (i, s) -> AppFilterChip(selected = i == si, onClick = { si = i; gi = 0; bi = 0; srcIdx = 0 }, label = { BiText(s.name) }, modifier = Modifier.weight(1f).fillMaxHeight()) }
         }
     }
     state.data.textbook[si].grades.withIndex().toList().symCardRows(3).forEach { row ->
-        Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            row.forEach { (i, g) -> AppFilterChip(selected = i == gi, onClick = { gi = i; bi = 0; srcIdx = 0 }, label = { BiText(g.name) }, modifier = Modifier.weight(1f)) }
+        Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            row.forEach { (i, g) -> AppFilterChip(selected = i == gi, onClick = { gi = i; bi = 0; srcIdx = 0 }, label = { BiText(g.name) }, modifier = Modifier.weight(1f).fillMaxHeight()) }
         }
     }
     state.data.textbook[si].grades[gi].books.withIndex().toList().symCardRows(3).forEach { row ->
-        Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            row.forEach { (i, b) -> AppFilterChip(selected = i == bi, onClick = { bi = i; srcIdx = 0 }, label = { BiText(b.name) }, modifier = Modifier.weight(1f)) }
+        Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            row.forEach { (i, b) -> AppFilterChip(selected = i == bi, onClick = { bi = i; srcIdx = 0 }, label = { BiText(b.name) }, modifier = Modifier.weight(1f).fillMaxHeight()) }
         }
     }
     GroupLabel("内容来源（英语 / 成语 / 汉字）")
     srcs.withIndex().toList().symCardRows(3).forEach { row ->
-        Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            row.forEach { (i, s) -> AppFilterChip(selected = i == srcIdx, onClick = { srcIdx = i }, label = { BiText(s.name) }, modifier = Modifier.weight(1f)) }
+        Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            row.forEach { (i, s) -> AppFilterChip(selected = i == srcIdx, onClick = { srcIdx = i }, label = { BiText(s.name) }, modifier = Modifier.weight(1f).fillMaxHeight()) }
         }
     }
     Text("当前来源共 ${srcs[srcIdx].words.size} 个词，游戏题目从这里出。", fontSize = 13.sp, modifier = Modifier.padding(vertical = 6.dp))
@@ -322,9 +325,9 @@ fun GameSetupDialog(state: AppState, g: GameDef, onClose: () -> Unit, onStart: (
                 if (g.id == "listen") {
                     var lmode by remember(g.id) { mutableStateOf(GameNav.presetMode ?: gameSettingStr(state, g.id, "mode", "zh")) }
                     Text("听音模式", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         LISTEN_MODES.forEach { (mid, label) ->
-                            AppFilterChip(selected = lmode == mid, onClick = { lmode = mid; saveGameSetting(state, g.id, "mode", mid) }, label = { BiText(label) }, modifier = Modifier.weight(1f))
+                            AppFilterChip(selected = lmode == mid, onClick = { lmode = mid; saveGameSetting(state, g.id, "mode", mid) }, label = { BiText(label) }, modifier = Modifier.weight(1f).fillMaxHeight())
                         }
                     }
                     Text("汉字听音/拼音听音用外国人常用词5000出题（游戏来源选对应档位）；英文听音用当前单词来源。好友PK时模式随邀请锁定。", fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
@@ -333,17 +336,17 @@ fun GameSetupDialog(state: AppState, g: GameDef, onClose: () -> Unit, onStart: (
                     var cmode by remember(g.id) { mutableStateOf(GameNav.presetMode ?: gameSettingStr(state, g.id, "mode", "idiom")) }
                     var ctier by remember(g.id) { mutableIntStateOf(gameSettingInt(state, g.id, "chainTier", 3)) }
                     Text("接龙模式", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         CHAIN_MODES.forEach { (mid, label) ->
-                            AppFilterChip(selected = cmode == mid, onClick = { cmode = mid; saveGameSetting(state, g.id, "mode", mid) }, label = { BiText(label) }, modifier = Modifier.weight(1f))
+                            AppFilterChip(selected = cmode == mid, onClick = { cmode = mid; saveGameSetting(state, g.id, "mode", mid) }, label = { BiText(label) }, modifier = Modifier.weight(1f).fillMaxHeight())
                         }
                     }
                     if (cmode == "idiom") {
                         Text("成语难度档位", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
                         state.data.zh.idiomLevels.withIndex().toList().symCardRows(3).forEach { row ->
-                            Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 row.forEach { (i, lv) ->
-                                    AppFilterChip(selected = ctier == i, onClick = { ctier = i; saveGameSetting(state, g.id, "chainTier", i) }, label = { BiText(lv.name) }, modifier = Modifier.weight(1f))
+                                    AppFilterChip(selected = ctier == i, onClick = { ctier = i; saveGameSetting(state, g.id, "chainTier", i) }, label = { BiText(lv.name) }, modifier = Modifier.weight(1f).fillMaxHeight())
                                 }
                             }
                         }
@@ -353,17 +356,17 @@ fun GameSetupDialog(state: AppState, g: GameDef, onClose: () -> Unit, onStart: (
                     }
                 }
                 Text("难度", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     DIFF_NAMES.forEachIndexed { i, n ->
-                        AppFilterChip(selected = d == i, onClick = { d = i; saveGameSetting(state, g.id, "diff", i) }, label = { BiText(n) }, modifier = Modifier.weight(1f))
+                        AppFilterChip(selected = d == i, onClick = { d = i; saveGameSetting(state, g.id, "diff", i) }, label = { BiText(n) }, modifier = Modifier.weight(1f).fillMaxHeight())
                     }
                 }
                 if (g.id == "fighter") {
                     Text("干扰词更新", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
                     Text("选对击中目标词后该词消失并立即补充新目标词朗读；其余干扰词开局 ${rfFirst} 秒后整批更新一次，之后每 ${rfEvery} 秒更新一次（不换目标词、不产生双正确答案，HUD 显示下次更新倒计时）。", fontSize = 12.sp)
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                        AppFilterChip(selected = rfEvery > 0, onClick = { if (rfEvery <= 0) rfEvery = 120; saveGameSetting(state, g.id, "refreshEvery", rfEvery) }, label = { BiText("定时更新") }, modifier = Modifier.weight(1f))
-                        AppFilterChip(selected = rfEvery <= 0, onClick = { rfEvery = 0; saveGameSetting(state, g.id, "refreshEvery", 0) }, label = { BiText("不更新") }, modifier = Modifier.weight(1f))
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(vertical = 4.dp)) {
+                        AppFilterChip(selected = rfEvery > 0, onClick = { if (rfEvery <= 0) rfEvery = 120; saveGameSetting(state, g.id, "refreshEvery", rfEvery) }, label = { BiText("定时更新") }, modifier = Modifier.weight(1f).fillMaxHeight())
+                        AppFilterChip(selected = rfEvery <= 0, onClick = { rfEvery = 0; saveGameSetting(state, g.id, "refreshEvery", 0) }, label = { BiText("不更新") }, modifier = Modifier.weight(1f).fillMaxHeight())
                     }
                     if (rfEvery > 0) {
                         Text("首次更新：开局 $rfFirst 秒后（10–300 秒）", fontSize = 13.sp)
@@ -383,66 +386,66 @@ fun GameSetupDialog(state: AppState, g: GameDef, onClose: () -> Unit, onStart: (
                     Text("50 · 正常", fontSize = 11.sp)
                     Text("100 · 特别快", fontSize = 11.sp)
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 4.dp)) {
                     listOf(1, 10, 30).forEach { v ->
-                        AppFilterChip(selected = spd == v, onClick = { spd = v; saveGameSetting(state, g.id, "speed", v) }, label = { Text("速度 $v") }, modifier = Modifier.weight(1f))
+                        AppFilterChip(selected = spd == v, onClick = { spd = v; saveGameSetting(state, g.id, "speed", v) }, label = { Text("速度 $v") }, modifier = Modifier.weight(1f).fillMaxHeight())
                     }
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(50, 80, 100).forEach { v ->
-                        AppFilterChip(selected = spd == v, onClick = { spd = v; saveGameSetting(state, g.id, "speed", v) }, label = { Text("速度 $v") }, modifier = Modifier.weight(1f))
+                        AppFilterChip(selected = spd == v, onClick = { spd = v; saveGameSetting(state, g.id, "speed", v) }, label = { Text("速度 $v") }, modifier = Modifier.weight(1f).fillMaxHeight())
                     }
                 }
                 Text(GAME_SPEED_NOTE[g.id] ?: "", fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
                 Text("本局时间限制", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(60, 90, 120).forEach { v ->
-                        AppFilterChip(selected = tlim == v, onClick = { tlim = v; saveGameSetting(state, g.id, "timeLimit", v) }, label = { Text(gameTimeLabel(v)) }, modifier = Modifier.weight(1f))
+                        AppFilterChip(selected = tlim == v, onClick = { tlim = v; saveGameSetting(state, g.id, "timeLimit", v) }, label = { Text(gameTimeLabel(v)) }, modifier = Modifier.weight(1f).fillMaxHeight())
                     }
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(150, 180, 0).forEach { v ->
-                        AppFilterChip(selected = tlim == v, onClick = { tlim = v; saveGameSetting(state, g.id, "timeLimit", v) }, label = { Text(gameTimeLabel(v)) }, modifier = Modifier.weight(1f))
+                        AppFilterChip(selected = tlim == v, onClick = { tlim = v; saveGameSetting(state, g.id, "timeLimit", v) }, label = { Text(gameTimeLabel(v)) }, modifier = Modifier.weight(1f).fillMaxHeight())
                     }
                 }
                 Text(if (g.id == "mole") "自动朗读正确单词" else "目标词自动朗读", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AppFilterChip(selected = auto, onClick = { auto = true; saveGameSetting(state, g.id, "autoRead", 1) }, label = { Text("🔊 自动朗读开") }, modifier = Modifier.weight(1f))
-                    AppFilterChip(selected = !auto, onClick = { auto = false; saveGameSetting(state, g.id, "autoRead", 0) }, label = { Text("🔇 自动朗读关") }, modifier = Modifier.weight(1f))
+                Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AppFilterChip(selected = auto, onClick = { auto = true; saveGameSetting(state, g.id, "autoRead", 1) }, label = { Text("🔊 自动朗读开") }, modifier = Modifier.weight(1f).fillMaxHeight())
+                    AppFilterChip(selected = !auto, onClick = { auto = false; saveGameSetting(state, g.id, "autoRead", 0) }, label = { Text("🔇 自动朗读关") }, modifier = Modifier.weight(1f).fillMaxHeight())
                 }
                 Text("朗读遍数", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     readTimesOptions().forEach { n ->
                         AppFilterChip(selected = readTimes == n, onClick = {
                             readTimes = toggleReadTimes(readTimes, n)
                             saveReadTimes(state, g.id, readTimes)
-                        }, label = { Text(readTimesLabel(n) + "朗读") }, modifier = Modifier.weight(1f))
+                        }, label = { Text(readTimesLabel(n) + "朗读") }, modifier = Modifier.weight(1f).fillMaxHeight())
                     }
                 }
                 Text("自动朗读开时，每出新题先把正确单词朗读" + (if (readTimes == 1) "一遍" else "$readTimes 遍") + "；没读完就答对/击杀，会立刻停下改读下一题。三个遍数按钮互斥单选，再点一次已选中的按钮就回到只读一遍。点「💡 提示」始终朗读提示词（自动朗读关时也读）。游戏画面上方也有「三遍朗读 / 五遍朗读 / 十遍朗读」小按钮，随时能切换，每个游戏单独记住自己的遍数。" + (if (g.id == "mole") "打地鼠画面里还有自动朗读开关。" else ""), fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
                 Text("提示常开", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AppFilterChip(selected = hintAlways, onClick = { hintAlways = true; saveHintAlways(state, g.id, true) }, label = { Text("💡 提示常开：开") }, modifier = Modifier.weight(1f))
-                    AppFilterChip(selected = !hintAlways, onClick = { hintAlways = false; saveHintAlways(state, g.id, false) }, label = { Text("提示常开：关") }, modifier = Modifier.weight(1f))
+                Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AppFilterChip(selected = hintAlways, onClick = { hintAlways = true; saveHintAlways(state, g.id, true) }, label = { Text("💡 提示常开：开") }, modifier = Modifier.weight(1f).fillMaxHeight())
+                    AppFilterChip(selected = !hintAlways, onClick = { hintAlways = false; saveHintAlways(state, g.id, false) }, label = { Text("提示常开：关") }, modifier = Modifier.weight(1f).fillMaxHeight())
                 }
                 Text("提示常开开启后，" + gameHintNote(g.id) + "，每出新题自动带提示，不用每次点「💡 提示」，常开本身不扣分；关闭后恢复点「💡 提示」才显示一次。常开时点「💡 提示」仍会朗读提示词。游戏画面上方也有「💡 提示常开」小开关，随时能切换，每个游戏单独记住自己的开关。", fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
                 Text("本局血量", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AppFilterChip(selected = hp == 10, onClick = { hp = 10; saveGameSetting(state, g.id, "hp", 10) }, label = { Text("❤️ 10 滴血") }, modifier = Modifier.weight(1f))
-                    AppFilterChip(selected = hp == 50, onClick = { hp = 50; saveGameSetting(state, g.id, "hp", 50) }, label = { Text("❤️ 50 滴血") }, modifier = Modifier.weight(1f))
+                Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AppFilterChip(selected = hp == 10, onClick = { hp = 10; saveGameSetting(state, g.id, "hp", 10) }, label = { Text("❤️ 10 滴血") }, modifier = Modifier.weight(1f).fillMaxHeight())
+                    AppFilterChip(selected = hp == 50, onClick = { hp = 50; saveGameSetting(state, g.id, "hp", 50) }, label = { Text("❤️ 50 滴血") }, modifier = Modifier.weight(1f).fillMaxHeight())
                 }
                 Text("音标显示", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AppFilterChip(selected = phon, onClick = { phon = true; state.gameStats.put("_phonetic", true); state.store.saveGameStats(state.gameStats) }, label = { Text("显示音标") }, modifier = Modifier.weight(1f))
-                    AppFilterChip(selected = !phon, onClick = { phon = false; state.gameStats.put("_phonetic", false); state.store.saveGameStats(state.gameStats) }, label = { Text("隐藏音标") }, modifier = Modifier.weight(1f))
+                Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AppFilterChip(selected = phon, onClick = { phon = true; state.gameStats.put("_phonetic", true); state.store.saveGameStats(state.gameStats) }, label = { Text("显示音标") }, modifier = Modifier.weight(1f).fillMaxHeight())
+                    AppFilterChip(selected = !phon, onClick = { phon = false; state.gameStats.put("_phonetic", false); state.store.saveGameStats(state.gameStats) }, label = { Text("隐藏音标") }, modifier = Modifier.weight(1f).fillMaxHeight())
                 }
                 Text("没答对、没击落之前不会出现新题。提示按钮可以无限次使用，不扣血（手动点每次扣 1 分；提示常开的自动提示不扣分）。答错会扣血（连连看点错不扣血），血量为 0 游戏结束。", fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
             }
         },
         confirmButton = {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                AppOutlinedButton(onClick = onInvitePk, modifier = Modifier.weight(1f)) { BiText("⚔️ 邀请好友PK") }
-                AppButton(onClick = onStart, modifier = Modifier.weight(1f)) { BiText("▶ 开始游戏") }
+            Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AppOutlinedButton(onClick = onInvitePk, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("⚔️ 邀请好友PK") }
+                AppButton(onClick = onStart, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("▶ 开始游戏") }
             }
         },
         dismissButton = { AppButton(onClick = onClose) { BiText("取消") } })
@@ -698,12 +701,12 @@ fun ShareCodeDialog(title: String, text: String, onClose: () -> Unit) {
             }
         },
         confirmButton = {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 AppOutlinedButton(onClick = {
                     clipboard.setText(androidx.compose.ui.text.AnnotatedString(text))
                     copied = true
-                }, modifier = Modifier.weight(1f)) { BiText("📋 复制") }
-                AppButton(onClick = { onClose(); ShareBus.open(title, text) }, modifier = Modifier.weight(1f)) { BiText("📤 一键分享") }
+                }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("📋 复制") }
+                AppButton(onClick = { onClose(); ShareBus.open(title, text) }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("📤 一键分享") }
             }
         },
         dismissButton = { AppButton(onClick = onClose) { BiText("关闭") } })
@@ -788,21 +791,21 @@ fun GamePlayScreen(state: AppState, speakWord: (Word) -> Unit, stopSpeak: () -> 
                 if (rt.pkMatch != null) {
                     Text("⚔️ PK 局已完成，成绩已写入对局。把结果码发给对手，双方都能看到胜负与逐题对比。", fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
                 }
-                Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AppButton(onClick = { restart++ }, modifier = Modifier.weight(1f)) { BiText("↺ 再来一局") }
-                    AppOutlinedButton(onClick = back, modifier = Modifier.weight(1f)) { Text("返回游戏列表") }
+                Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AppButton(onClick = { restart++ }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("↺ 再来一局") }
+                    AppOutlinedButton(onClick = back, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("返回游戏列表") }
                 }
-                Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AppOutlinedButton(onClick = goWrong, modifier = Modifier.weight(1f)) { Text("❌ 去错题复习") }
-                    AppOutlinedButton(onClick = goHome, modifier = Modifier.weight(1f)) { Text("🏠 首页") }
+                Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AppOutlinedButton(onClick = goWrong, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("❌ 去错题复习") }
+                    AppOutlinedButton(onClick = goHome, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("🏠 首页") }
                 }
-                Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (rt.pkMatch == null) {
-                        AppOutlinedButton(onClick = { showPkInvite = true }, modifier = Modifier.weight(1f)) { BiText("⚔️ 邀请好友PK") }
-                        AppOutlinedButton(onClick = { makeChallengeFromRec() }, modifier = Modifier.weight(1f)) { Text("🏆 用本局成绩发起挑战") }
+                        AppOutlinedButton(onClick = { showPkInvite = true }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("⚔️ 邀请好友PK") }
+                        AppOutlinedButton(onClick = { makeChallengeFromRec() }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("🏆 用本局成绩发起挑战") }
                     } else {
-                        AppOutlinedButton(onClick = { showPkResult = true }, modifier = Modifier.weight(1f)) { Text("📤 分享PK结果") }
-                        AppOutlinedButton(onClick = goRecords, modifier = Modifier.weight(1f)) { Text("⚔️ 查看PK对局") }
+                        AppOutlinedButton(onClick = { showPkResult = true }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("📤 分享PK结果") }
+                        AppOutlinedButton(onClick = goRecords, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("⚔️ 查看PK对局") }
                     }
                 }
             }
@@ -836,14 +839,14 @@ fun GamePlayScreen(state: AppState, speakWord: (Word) -> Unit, stopSpeak: () -> 
         Text("❤️ ${rt.hp} / ${rt.maxHp}", fontWeight = FontWeight.Bold)
     }
     /* v2.26 对称双语网格: in-game HUD controls equal-width row */
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-        AppFilterChip(selected = rt.paused, onClick = { if (rt.paused) resumeGame() else rt.pause() }, label = { BiText(if (rt.paused) "▶ 继续" else "⏸ 暂停") }, modifier = Modifier.weight(1f))
-        AppButton(onClick = { rt.sound = !rt.sound; if (!rt.sound) rt.stopGameSpeech() }, modifier = Modifier.weight(1f)) { Text(if (rt.sound) "🔊 声音开" else "🔇 声音关") }
+    Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        AppFilterChip(selected = rt.paused, onClick = { if (rt.paused) resumeGame() else rt.pause() }, label = { BiText(if (rt.paused) "▶ 继续" else "⏸ 暂停") }, modifier = Modifier.weight(1f).fillMaxHeight())
+        AppButton(onClick = { rt.sound = !rt.sound; if (!rt.sound) rt.stopGameSpeech() }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text(if (rt.sound) "🔊 声音开" else "🔇 声音关") }
         readTimesOptions().forEach { n ->
             AppFilterChip(selected = rt.readTimes == n, onClick = {
                 rt.toggleReadTimes(n)
                 gameMsg = readTimesMessage(rt.readTimes)
-            }, label = { Text(readTimesLabel(n) + "朗读") }, modifier = Modifier.weight(1f))
+            }, label = { Text(readTimesLabel(n) + "朗读") }, modifier = Modifier.weight(1f).fillMaxHeight())
         }
         if (rt.pkMatch != null) {
             Text("💡 提示常开：PK局关闭", fontSize = 13.sp, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
@@ -851,7 +854,7 @@ fun GamePlayScreen(state: AppState, speakWord: (Word) -> Unit, stopSpeak: () -> 
             AppFilterChip(selected = rt.hintAlways, onClick = {
                 rt.setHintAlways(!rt.hintAlways)
                 gameMsg = hintAlwaysMessage(rt.hintAlways)
-            }, label = { Text(if (rt.hintAlways) "💡 提示常开：开" else "💡 提示常开：关") }, modifier = Modifier.weight(1f))
+            }, label = { Text(if (rt.hintAlways) "💡 提示常开：开" else "💡 提示常开：关") }, modifier = Modifier.weight(1f).fillMaxHeight())
         }
     }
     if (gameMsg.isNotEmpty()) Text(gameMsg, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 4.dp))
@@ -2295,9 +2298,9 @@ fun ActionGame(rt: GameRuntime) {
                             }
                         }
                     }
-                    Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        AppOutlinedButton(onClick = { phase = "base" }, modifier = Modifier.weight(1f)) { Text("⬅ 返回取经营地") }
-                        AppButton(onClick = { startBattle() }, enabled = briefPool.size >= 4, modifier = Modifier.weight(1f)) { Text("▶ 开始取经") }
+                    Row(Modifier.height(IntrinsicSize.Max).padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        AppOutlinedButton(onClick = { phase = "base" }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("⬅ 返回取经营地") }
+                        AppButton(onClick = { startBattle() }, enabled = briefPool.size >= 4, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("▶ 开始取经") }
                     }
                 }
             }
@@ -2551,7 +2554,7 @@ fun PinyinGame(rt: GameRuntime) {
         Text("听目标字发音（自动朗读遍数可调），在同音字和近音字里选出正确的字。", fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
     }
     options.chunked(2).forEach { row ->
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             row.forEach { opt ->
                 val isBad = opt in eliminated
                 val hinted = opt == hintOpt || (rt.hintAlways && !done && opt == r.answer)
@@ -2571,7 +2574,7 @@ fun PinyinGame(rt: GameRuntime) {
                             if (rt.hurt(1)) rt.finish("💥 血量用完了！")
                         }
                     },
-                    modifier = Modifier.weight(1f), enabled = !isBad && !done
+                    modifier = Modifier.weight(1f).fillMaxHeight(), enabled = !isBad && !done
                 ) {
                     Text((if (hinted) "💡 " else "") + (if (isBad) "✗ $opt" else opt), fontSize = if (r.mode == "py") 17.sp else 22.sp, fontWeight = FontWeight.Bold)
                 }
@@ -2579,15 +2582,15 @@ fun PinyinGame(rt: GameRuntime) {
             /* v2.30 按钮横向对齐：末行单个选项拉伸填满（weight 已等分） */
         }
     }
-    Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        AppOutlinedButton(onClick = { rt.gameSpeak(r.word) }, modifier = Modifier.weight(1f)) { BiText("🔊 再听一遍") }
+    Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        AppOutlinedButton(onClick = { rt.gameSpeak(r.word) }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("🔊 再听一遍") }
         AppOutlinedButton(onClick = {
             if (!done && rt.useHint()) {
                 rt.gameSpeak(r.word)
                 hintOpt = r.answer
                 feedback = "💡 提示：已朗读目标字，正确答案带 💡 标记。"
             }
-        }, modifier = Modifier.weight(1f)) { BiText("💡 提示（无限）") }
+        }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("💡 提示（无限）") }
     }
     if (feedback.isNotEmpty()) Text(feedback, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
 }
@@ -2644,7 +2647,7 @@ fun ZuciGame(rt: GameRuntime) {
         fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp)
     )
     options.chunked(2).forEach { row ->
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             row.forEach { opt ->
                 val isBad = opt in eliminated
                 val hinted = opt == hintOpt || (rt.hintAlways && !done && opt == r.answer)
@@ -2664,7 +2667,7 @@ fun ZuciGame(rt: GameRuntime) {
                             if (rt.hurt(1)) rt.finish("💥 血量用完了！")
                         }
                     },
-                    modifier = Modifier.weight(1f), enabled = !isBad && !done
+                    modifier = Modifier.weight(1f).fillMaxHeight(), enabled = !isBad && !done
                 ) {
                     Text((if (hinted) "💡 " else "") + (if (isBad) "✗ $opt" else opt), fontSize = 15.sp, fontWeight = FontWeight.Bold)
                 }
@@ -2672,15 +2675,15 @@ fun ZuciGame(rt: GameRuntime) {
             /* v2.30 按钮横向对齐：末行单个选项拉伸填满（weight 已等分） */
         }
     }
-    Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        AppOutlinedButton(onClick = { rt.gameSpeak(r.word) }, modifier = Modifier.weight(1f)) { BiText("🔊 再听一遍") }
+    Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        AppOutlinedButton(onClick = { rt.gameSpeak(r.word) }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("🔊 再听一遍") }
         AppOutlinedButton(onClick = {
             if (!done && rt.useHint()) {
                 rt.gameSpeak(r.word)
                 hintOpt = r.answer
                 feedback = "💡 提示：已朗读目标字，正确答案带 💡 标记。"
             }
-        }, modifier = Modifier.weight(1f)) { BiText("💡 提示（无限）") }
+        }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("💡 提示（无限）") }
     }
     if (feedback.isNotEmpty()) Text(feedback, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
 }
@@ -2748,7 +2751,7 @@ fun ListenGame(rt: GameRuntime) {
         }
     }
     /* 模式切换（3 按钮横向一行等宽；PK 局锁定） */
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         LISTEN_MODES.forEach { (mid, label) ->
             AppFilterChip(
                 selected = mode == mid,
@@ -2762,7 +2765,7 @@ fun ListenGame(rt: GameRuntime) {
                         roundNo++
                     }
                 },
-                label = { BiText(label) }, modifier = Modifier.weight(1f), enabled = rt.pkMatch == null
+                label = { BiText(label) }, modifier = Modifier.weight(1f).fillMaxHeight(), enabled = rt.pkMatch == null
             )
         }
     }
@@ -2788,7 +2791,7 @@ fun ListenGame(rt: GameRuntime) {
     )
     if (hintShown) Text(r.hintText, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))
     options.chunked(2).forEach { row ->
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             row.forEach { opt ->
                 val isBad = opt in eliminated
                 AppOutlinedButton(
@@ -2807,22 +2810,22 @@ fun ListenGame(rt: GameRuntime) {
                             if (rt.hurt(1)) rt.finish("💥 血量用完了！")
                         }
                     },
-                    modifier = Modifier.weight(1f).height(64.dp), enabled = !isBad && !done
+                    modifier = Modifier.weight(1f).fillMaxHeight().height(64.dp), enabled = !isBad && !done
                 ) {
                     Text((if (isBad) "✗ $opt" else opt), fontSize = if (r.mode == "zh") 22.sp else 16.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                 }
             }
         }
     }
-    Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        AppOutlinedButton(onClick = { rt.gameSpeak(r.word) }, modifier = Modifier.weight(1f)) { BiText("🔊 再听一遍") }
+    Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        AppOutlinedButton(onClick = { rt.gameSpeak(r.word) }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("🔊 再听一遍") }
         AppOutlinedButton(onClick = {
             if (!done && rt.useHint()) {
                 applyHintVisual(r)
                 if (r.mode == "en") rt.gameSpeakText(r.hintSpeak) else rt.gameSpeak(r.word)
                 feedback = r.hintText
             }
-        }, modifier = Modifier.weight(1f)) { BiText("💡 提示（无限）") }
+        }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("💡 提示（无限）") }
     }
     if (feedback.isNotEmpty()) Text(feedback, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
 }
@@ -2916,7 +2919,7 @@ fun ChainGame(rt: GameRuntime) {
         }
     }
     /* 模式切换（2 按钮横向一行等宽；PK 局锁定） */
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         CHAIN_MODES.forEach { (mid, label) ->
             AppFilterChip(
                 selected = mode == mid,
@@ -2928,13 +2931,13 @@ fun ChainGame(rt: GameRuntime) {
                         buildNonce++
                     }
                 },
-                label = { BiText(label) }, modifier = Modifier.weight(1f), enabled = rt.pkMatch == null
+                label = { BiText(label) }, modifier = Modifier.weight(1f).fillMaxHeight(), enabled = rt.pkMatch == null
             )
         }
     }
     if (mode == "idiom") {
         rt.state.data.zh.idiomLevels.withIndex().toList().symCardRows(3).forEach { row ->
-            Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { (i, lv) ->
                     AppFilterChip(
                         selected = tier == i,
@@ -2946,7 +2949,7 @@ fun ChainGame(rt: GameRuntime) {
                                 buildNonce++
                             }
                         },
-                        label = { BiText(lv.name) }, modifier = Modifier.weight(1f), enabled = rt.pkMatch == null
+                        label = { BiText(lv.name) }, modifier = Modifier.weight(1f).fillMaxHeight(), enabled = rt.pkMatch == null
                     )
                 }
             }
@@ -2968,7 +2971,7 @@ fun ChainGame(rt: GameRuntime) {
     if (hintShown) Text(tailHintText(), fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))
     val answer = path.getOrNull(step) ?: ""
     options.chunked(2).forEach { row ->
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             row.forEach { opt ->
                 val isBad = opt in eliminated
                 AppOutlinedButton(
@@ -2993,22 +2996,22 @@ fun ChainGame(rt: GameRuntime) {
                             if (rt.hurt(1)) rt.finish("💥 血量用完了！")
                         }
                     },
-                    modifier = Modifier.weight(1f).height(64.dp), enabled = !isBad && !done
+                    modifier = Modifier.weight(1f).fillMaxHeight().height(64.dp), enabled = !isBad && !done
                 ) {
                     Text((if (isBad) "✗ $opt" else opt), fontSize = 16.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                 }
             }
         }
     }
-    Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        AppOutlinedButton(onClick = { rt.gameSpeak(wordOf(cur)) }, modifier = Modifier.weight(1f)) { BiText("🔊 再听一遍") }
+    Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        AppOutlinedButton(onClick = { rt.gameSpeak(wordOf(cur)) }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("🔊 再听一遍") }
         AppOutlinedButton(onClick = {
             if (!done && rt.useHint()) {
                 applyHintVisual()
                 if (mode == "word") rt.gameSpeakText("ends with ${tail.uppercase()}") else rt.gameSpeakText(tail)
                 feedback = tailHintText()
             }
-        }, modifier = Modifier.weight(1f)) { BiText("💡 提示（无限）") }
+        }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("💡 提示（无限）") }
     }
     if (feedback.isNotEmpty()) Text(feedback, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
 }

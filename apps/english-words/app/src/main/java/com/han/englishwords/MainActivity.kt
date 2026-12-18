@@ -88,6 +88,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -117,6 +118,9 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.util.Locale
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.height
 
 enum class Screen { HOME, STUDY, FAV, NOTES, BOOKS, READER, DICTS, LESSON, EXERCISE, GAMES, GAMEPLAY, WRONG, POEM, RECITE, SETTINGS, IPA, OCR, RECORDS, REMINDERS, SHOT, HELP, WAIGUO, MG, ME }
 
@@ -363,16 +367,16 @@ fun TitleColorPickerDialog(topModes: TopModes, setTopModes: (TopModes) -> Unit, 
                 }
                 Text("这里调的是四个水晶字本身的颜色、渐变和不透明度，不改背景（背景在设置「背景」里调）。当前：${titleAppearanceLabel(topModes)} · 不透明度 ${clampTitleOpacity(topModes.titleOpacity)}%。点选立刻预览并保存到本机。", fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
                 Text("填充方式", fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
-                Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     AppOutlinedButton(
                         onClick = { setTopModes(topModes.copy(titleFillMode = "solid")) },
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
                         colors = ButtonDefaults.outlinedButtonColors(containerColor = if (!fillGradient) MaterialTheme.colorScheme.primaryContainer else Color.Transparent),
                         border = BorderStroke(if (!fillGradient) 2.5.dp else 1.dp, if (!fillGradient) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline)
                     ) { Text((if (!fillGradient) "✅ " else "") + "纯色") }
                     AppOutlinedButton(
                         onClick = { setTopModes(topModes.copy(titleFillMode = "gradient")) },
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
                         colors = ButtonDefaults.outlinedButtonColors(containerColor = if (fillGradient) MaterialTheme.colorScheme.primaryContainer else Color.Transparent),
                         border = BorderStroke(if (fillGradient) 2.5.dp else 1.dp, if (fillGradient) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline)
                     ) { Text((if (fillGradient) "✅ " else "") + "渐变") }
@@ -380,12 +384,12 @@ fun TitleColorPickerDialog(topModes: TopModes, setTopModes: (TopModes) -> Unit, 
                 if (!fillGradient) {
                     Text("标题颜色（12 种）", fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
                     titleColorOptions().chunked(3).forEach { row ->
-                        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             row.forEach { opt ->
                                 val isSel = opt.id == topModes.titleColorId
                                 AppOutlinedButton(
                                     onClick = { setTopModes(topModes.copy(titleFillMode = "solid", titleColorId = opt.id)) },
-                                    modifier = Modifier.weight(1f),
+                                    modifier = Modifier.weight(1f).fillMaxHeight(),
                                     colors = ButtonDefaults.outlinedButtonColors(
                                         containerColor = if (isSel) Color(gradArgb(opt.hex)).copy(alpha = 0.22f) else Color.Transparent,
                                         contentColor = MaterialTheme.colorScheme.onSurface
@@ -432,12 +436,12 @@ fun TitleColorPickerDialog(topModes: TopModes, setTopModes: (TopModes) -> Unit, 
                     }
                     Text("渐变方向（4 个）", fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
                     gradDirections().chunked(2).forEach { row ->
-                        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             row.forEach { dir ->
                                 val isSel = dir.id == titleGradDirNormalize(topModes.titleGradDir)
                                 AppOutlinedButton(
                                     onClick = { setTopModes(topModes.copy(titleFillMode = "gradient", titleGradDir = dir.id)) },
-                                    modifier = Modifier.weight(1f),
+                                    modifier = Modifier.weight(1f).fillMaxHeight(),
                                     colors = ButtonDefaults.outlinedButtonColors(containerColor = if (isSel) MaterialTheme.colorScheme.primaryContainer else Color.Transparent),
                                     border = BorderStroke(if (isSel) 2.5.dp else 1.dp, if (isSel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline)
                                 ) { Text((if (isSel) "✅ " else "") + dir.arrow + " " + dir.name, fontSize = 13.sp) }
@@ -591,51 +595,58 @@ fun Modifier.tapFeedback(onDown: (Offset) -> Unit = {}, onTap: () -> Unit): Modi
     }
 }
 
-/* v2.43 zjhdym22 直接滑动页面（嵌套滚动版，替代 v2.42 的 tabSwipeObserver）：
-   v2.42 观察器在拖动被子级消费时放弃判定，而整页纵向滚动容器与按钮都会消费
-   触摸，真机上切页永不触发。现改 NestedScrollConnection：子级先消费各自方向
-   （纵向 Column 吃 dy、横向标签行吃 dx、按钮不吃拖动），根部只累计剩余横向
-   位移与全程纵向位移（TabSwipeTracker 纯逻辑），抬手（fling 开始）时判定切页；
-   本连接从不消费任何滚动量，纵向滚动/横向标签行/按钮点按完全不受影响。 */
-class TabSwipeConnection(
-    private val thresholdPx: Float,
-    private val enabled: () -> Boolean,
-    private val curTab: () -> String,
-    private val tabs: () -> List<String>,
-    private val onSwitch: (String) -> Unit
-) : NestedScrollConnection {
-    private val tracker = TabSwipeTracker()
-    private var lastDragMs: Long = 0L
-    override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-        if (source == NestedScrollSource.UserInput) {
-            val now = System.currentTimeMillis()
-            /* 上一次拖动若被系统取消（无 fling 回调），隔久的新拖动先清旧累计 */
-            if (now - lastDragMs > 800L) tracker.reset()
-            lastDragMs = now
-            tracker.onPreScroll(available.x, available.y)
+/* v2.45 zjhdym22 左右滑动切页（根节点指针观察版，替代 v2.43 嵌套滚动版）：
+   v2.43 NestedScrollConnection 真机失效根因：嵌套滚动只收到「可滚动子级」
+   分发的增量——在按钮、卡片、空白等非滚动区域起手的横滑根本不进入嵌套
+   滚动链，onPreScroll 永不回调，切页永不触发；且判定挂在 fling 回调上，
+   慢拖抬手也可能不判。现改根节点 pointerInput 在 Main 通道观察拖动
+   （Main 通道子级先处理）：子滚动容器（纵向列表/横向标签行）消费了
+   move 就放弃（不抢滚动）；未被消费的横向拖动累计到阈值（64dp 且
+   横向占优 >2 倍纵向，口径同 tabSwipeTarget）即切页并消费后续事件与
+   抬起（防按钮误触）；按钮上起手横滑可切、竖滚不误切、两端不绕回、
+   多指触摸放弃。enabled 闸门（学习/游戏进行中、弹窗、备忘录展开等）
+   与 v2.43 一致。 */
+fun Modifier.tabSwipePointer(
+    thresholdPx: Float,
+    enabled: () -> Boolean,
+    curTab: () -> String,
+    tabs: () -> List<String>,
+    onSwitch: (String) -> Unit
+): Modifier = this.pointerInput(Unit) {
+    awaitPointerEventScope {
+        while (true) {
+            val downEv = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Main)
+            val down = downEv.changes.firstOrNull { it.changedToDown() } ?: continue
+            if (!enabled()) continue
+            val id = down.id
+            val start = down.position
+            var switched = false
+            var aborted = false
+            var done = false
+            while (!done) {
+                val ev = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Main)
+                if (ev.changes.size > 1) aborted = true
+                val ch = ev.changes.firstOrNull { it.id == id } ?: continue
+                if (!ch.pressed) {
+                    if (switched) ch.consume()
+                    done = true
+                    break
+                }
+                if (switched) { ch.consume(); continue }
+                if (aborted) continue
+                if (ch.isConsumed) { aborted = true; continue }
+                val dx = ch.position.x - start.x
+                val dy = ch.position.y - start.y
+                val target = tabSwipeTarget(curTab(), dx, dy, thresholdPx, tabs())
+                if (target != null) {
+                    onSwitch(target)
+                    switched = true
+                    ch.consume()
+                } else if (kotlin.math.abs(dy) > thresholdPx && kotlin.math.abs(dy) > kotlin.math.abs(dx)) {
+                    aborted = true
+                }
+            }
         }
-        return Offset.Zero
-    }
-    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-        if (source == NestedScrollSource.UserInput) tracker.onPostScroll(available.x)
-        return Offset.Zero
-    }
-    override suspend fun onPreFling(available: Velocity): Velocity {
-        if (enabled()) {
-            val target = tracker.decide(curTab(), thresholdPx, tabs())
-            if (target != null) onSwitch(target)
-        }
-        tracker.reset()
-        return Velocity.Zero
-    }
-    override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
-        /* 兜底：若某机型只回调 postFling，这里补判一次（preFling 已判过则累计为 0） */
-        if (enabled()) {
-            val target = tracker.decide(curTab(), thresholdPx, tabs())
-            if (target != null) onSwitch(target)
-        }
-        tracker.reset()
-        return Velocity.Zero
     }
 }
 
@@ -1254,11 +1265,15 @@ fun BiText(
     val spec = LocalLayoutSpec.current
     val baseSp = if (fontSize != androidx.compose.ui.unit.TextUnit.Unspecified) fontSize.value else spec.fsRowSp.toFloat()
     val enSp = (baseSp * if (spec.narrow) 0.56f else 0.62f).coerceAtLeast(8f)
+    /* v2.45: English line auto-shrinks to fit one line, never truncated
+       (was maxLines=1 + ellipsis: "Exercises" showed as "Exercis…") */
+    var enFitSp by remember(en, enSp) { mutableFloatStateOf(enSp) }
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         /* v2.26 对称双语网格: English line first (on top), Chinese below */
         Text(en, color = if (color == Color.Unspecified) Color.Unspecified else color.copy(alpha = 0.82f),
-            fontSize = enSp.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
-            textAlign = TextAlign.Center, style = style)
+            fontSize = enFitSp.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false,
+            textAlign = TextAlign.Center, style = style,
+            onTextLayout = { r -> if (r.hasVisualOverflow && enFitSp > 6.5f) enFitSp = (enFitSp * 0.92f).coerceAtLeast(6.5f) })
         Text(text, color = color, fontSize = fontSize, fontWeight = fontWeight,
             letterSpacing = letterSpacing, maxLines = maxLines,
             textAlign = textAlign ?: TextAlign.Center, style = style, lineHeight = lineHeight)
@@ -1337,7 +1352,7 @@ fun AppButton(
     val gradOn = colors == null && gradAppliesTo(LocalGrad.current, "all")
     val animSource = remember { MutableInteractionSource() }
     if (!gradOn) {
-        androidx.compose.material3.Button(onClick = onClick, modifier = modifier.clickAnimLayer(animSource), enabled = enabled, colors = colors ?: ButtonDefaults.buttonColors(), elevation = elevation, border = border, shape = shape, contentPadding = contentPadding, interactionSource = animSource, content = { CenteredBtnText { content() } })
+        androidx.compose.material3.Button(onClick = onClick, modifier = modifier.heightIn(min = 48.dp).clickAnimLayer(animSource), enabled = enabled, colors = colors ?: ButtonDefaults.buttonColors(), elevation = elevation, border = border, shape = shape, contentPadding = contentPadding, interactionSource = animSource, content = { CenteredBtnText { content() } })
         return
     }
     val spec = LocalLayoutSpec.current
@@ -1373,7 +1388,7 @@ fun AppOutlinedButton(
     if (!gradOn) {
         /* v2.35 所有按钮有背景色：描边按钮默认主题容器色填充（不再透明） */
         val filled = colors ?: ButtonDefaults.outlinedButtonColors(containerColor = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer)
-        androidx.compose.material3.OutlinedButton(onClick = onClick, modifier = modifier.clickAnimLayer(animSource), enabled = enabled, colors = filled, border = border, shape = shape, contentPadding = contentPadding, interactionSource = animSource, content = { CenteredBtnText { content() } })
+        androidx.compose.material3.OutlinedButton(onClick = onClick, modifier = modifier.heightIn(min = 48.dp).clickAnimLayer(animSource), enabled = enabled, colors = filled, border = border, shape = shape, contentPadding = contentPadding, interactionSource = animSource, content = { CenteredBtnText { content() } })
         return
     }
     val spec = LocalLayoutSpec.current
@@ -1409,9 +1424,9 @@ fun AppFilterChip(
     if (!gradOn) {
         val animSource = remember { MutableInteractionSource() }
         if (border != null) {
-            androidx.compose.material3.FilterChip(selected = selected, onClick = onClick, label = centeredLabel, modifier = modifier.fillMaxWidth().clickAnimLayer(animSource), enabled = enabled, colors = colors ?: FilterChipDefaults.filterChipColors(), border = border, interactionSource = animSource)
+            androidx.compose.material3.FilterChip(selected = selected, onClick = onClick, label = centeredLabel, modifier = modifier.fillMaxWidth().heightIn(min = 40.dp).clickAnimLayer(animSource), enabled = enabled, colors = colors ?: FilterChipDefaults.filterChipColors(), border = border, interactionSource = animSource)
         } else {
-            androidx.compose.material3.FilterChip(selected = selected, onClick = onClick, label = centeredLabel, modifier = modifier.fillMaxWidth().clickAnimLayer(animSource), enabled = enabled, colors = colors ?: FilterChipDefaults.filterChipColors(), interactionSource = animSource)
+            androidx.compose.material3.FilterChip(selected = selected, onClick = onClick, label = centeredLabel, modifier = modifier.fillMaxWidth().heightIn(min = 40.dp).clickAnimLayer(animSource), enabled = enabled, colors = colors ?: FilterChipDefaults.filterChipColors(), interactionSource = animSource)
         }
         return
     }
@@ -2231,6 +2246,21 @@ class AppState(val data: AppData, val store: Store) {
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
+
+/* v2.45 语音引擎状态总线：App 根部 TTS 管理器写入，设置「语音引擎状态」行读取/操作 */
+object TtsBus {
+    var status by mutableStateOf("未初始化")
+    var engineName by mutableStateOf("")
+    var zhOk by mutableStateOf(false)
+    var enOk by mutableStateOf(false)
+    var failReason by mutableStateOf("")
+    var speakTestZh: () -> Unit = {}
+    var speakTestEn: () -> Unit = {}
+    var reinit: () -> Unit = {}
+    var openSettings: () -> Unit = {}
+    var installData: () -> Unit = {}
+}
+
 @Composable
 fun App(data: AppData) {
     val context = LocalContext.current
@@ -2239,23 +2269,47 @@ fun App(data: AppData) {
        speak 返回值与错误回调全吞。国产手机默认 TTS 引擎常缺英文语音数据（LANG_MISSING_DATA），
        setLanguage 静默失败后 speak 无声。新实现：初始化完成前排队待播；逐语言查可用性并回退；
        缺语音数据时明确提示并引导安装；引擎初始化失败时换系统已装引擎重试；错误回调给提示。 */
+    /* v2.45 TTS 彻底修复（v2.44 真机仍卡「正在初始化」）：v2.44 失效点逐项——
+       ①只试默认引擎+一个备选，且无超时：国产 ROM 默认引擎服务绑定挂起时
+       onInit 永不回调，ttsReady 永不置位，待播队列永不 flush，每次点按只
+       重复弹「正在初始化」；②onInit 成功分支用 `val cur = tts ?: return`
+       静默丢弃回调（实例赋值与回调时序竞态时成功也被吞）；③失败后点按
+       不触发重新初始化。新实现：启动即预初始化；枚举系统全部 TTS 引擎
+       （默认→Google→其他）逐个尝试、每引擎 3 秒超时换下一个、代次计数
+       防过期回调、回调经主线程 Handler 延后处理避开构造竞态；任一成功
+       即就绪并 flush 待播；全部失败明确提示原因+引导系统语音设置；
+       点按等待最多 3 秒给明确提示。状态经 TtsBus 暴露给设置「语音引擎
+       状态」行自查。 */
     var tts by remember { mutableStateOf<TextToSpeech?>(null) }
     var ttsReady by remember { mutableStateOf(false) }
     var ttsEnOk by remember { mutableStateOf(false) }
     var ttsZhOk by remember { mutableStateOf(false) }
+    var ttsFailReason by remember { mutableStateOf("") }
     val ttsPending = remember { mutableStateOf<Pair<String, Locale>?>(null) }
+    val ttsHandler = remember { android.os.Handler(android.os.Looper.getMainLooper()) }
     fun ttsToast(msg: String) { AppToast.show(msg) }
+    fun ttsOpenSettings() {
+        val intents = listOf(
+            Intent("android.settings.TTS_SETTINGS"),
+            Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA),
+            Intent(Settings.ACTION_SETTINGS)
+        )
+        for (i in intents) {
+            try {
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                context.startActivity(i)
+                return
+            } catch (e: Exception) { }
+        }
+        ttsToast("打不开系统语音设置，请手动到系统设置里找「文字转语音」。")
+    }
     fun ttsInstallGuide() {
         try {
             val i = Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA)
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             context.startActivity(i)
         } catch (e: Exception) {
-            try {
-                val i2 = Intent(Settings.ACTION_SETTINGS)
-                i2.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                context.startActivity(i2)
-            } catch (e2: Exception) { }
+            ttsOpenSettings()
         }
     }
     fun ttsLangAvailable(t: TextToSpeech, loc: Locale): Boolean =
@@ -2299,86 +2353,136 @@ fun App(data: AppData) {
             }
         } catch (e: Exception) { }
         val res = t.speak(text, TextToSpeech.QUEUE_FLUSH, null, uttId)
-        if (res == TextToSpeech.ERROR) ttsToast("发音失败：语音引擎返回错误，可在系统设置里检查文字转语音。")
+        if (res == TextToSpeech.ERROR) ttsToast("发音失败：语音引擎返回错误，可在设置「语音引擎状态」里检查。")
     }
     fun ttsSpeak(text: String, want: Locale, uttId: String) {
         if (text.isBlank()) return
-        if (!ttsReady || tts == null) {
-            ttsPending.value = text to want
-            ttsToast("语音引擎正在初始化，稍等一下自动发音…")
+        if (ttsReady && tts != null) {
+            ttsSpeakNow(text, want, uttId)
             return
         }
-        ttsSpeakNow(text, want, uttId)
+        if (ttsFailReason.isNotEmpty()) {
+            ttsToast("语音引擎不可用：$ttsFailReason 请到设置「语音引擎状态」打开系统语音设置处理。")
+            return
+        }
+        ttsPending.value = text to want
+        ttsToast("语音引擎正在初始化，稍等一下自动发音…")
+        val queued = ttsPending.value
+        ttsHandler.postDelayed({
+            if (!ttsReady && ttsPending.value == queued && ttsFailReason.isEmpty()) {
+                ttsToast("语音引擎 3 秒内仍未就绪，正在继续尝试其他引擎…可在设置「语音引擎状态」查看进度。")
+            }
+        }, 3000)
     }
     DisposableEffect(Unit) {
-        var engineTried = 0
-        lateinit var create: (String?) -> Unit
-        create = { engine: String? ->
-            val t = if (engine == null) {
-                TextToSpeech(context) { status ->
+        var gen = 0
+        var disposed = false
+        fun engineCandidates(): List<String?> {
+            val list = mutableListOf<String?>(null)
+            try {
+                val intent = Intent(TextToSpeech.Engine.INTENT_ACTION_TTS_SERVICE)
+                val svcs = context.packageManager.queryIntentServices(intent, 0)
+                val pkgs = svcs.mapNotNull { it.serviceInfo?.packageName }.distinct()
+                pkgs.sortedBy { if (it.contains("google")) 0 else 1 }.forEach { if (it !in list) list.add(it) }
+            } catch (e: Exception) { }
+            return list
+        }
+        fun engineLabel(pkg: String?, t: TextToSpeech?): String {
+            val used = pkg ?: try { t?.defaultEngine } catch (e: Exception) { null }
+            if (used == null) return "系统默认引擎"
+            return try {
+                t?.engines?.firstOrNull { it.name == used }?.label ?: used
+            } catch (e: Exception) { used }
+        }
+        fun tryEngine(cands: List<String?>, idx: Int) {
+            if (disposed) return
+            if (idx >= cands.size) {
+                ttsFailReason = "系统没有可用的语音引擎（共尝试 ${cands.size} 个，均初始化失败或超时）。"
+                TtsBus.status = "失败"
+                TtsBus.failReason = ttsFailReason
+                TtsBus.zhOk = false
+                TtsBus.enOk = false
+                ttsPending.value = null
+                ttsToast("语音引擎不可用：$ttsFailReason 请在系统设置「文字转语音」选择或安装语音引擎。")
+                return
+            }
+            val myGen = ++gen
+            val pkg = cands[idx]
+            TtsBus.status = "初始化中（${pkg ?: "系统默认引擎"}）"
+            var settled = false
+            val holder = arrayOfNulls<TextToSpeech>(1)
+            val timeout = Runnable {
+                if (!settled && gen == myGen && !disposed) {
+                    settled = true
+                    try { holder[0]?.shutdown() } catch (e: Exception) { }
+                    tryEngine(cands, idx + 1)
+                }
+            }
+            val listener = TextToSpeech.OnInitListener { status ->
+                /* 延后到主线程下一轮处理，避开构造期间回调的赋值竞态 */
+                ttsHandler.post {
+                    if (settled || gen != myGen || disposed) return@post
+                    settled = true
+                    ttsHandler.removeCallbacks(timeout)
                     if (status == TextToSpeech.SUCCESS) {
-                        val cur = tts
-                        if (cur != null) {
-                            try {
-                                cur.setAudioAttributes(
-                                    AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
-                                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
-                                )
-                            } catch (e: Exception) { }
-                            ttsEnOk = ttsPickLocale(cur, Locale.US) != null
-                            ttsZhOk = ttsPickLocale(cur, Locale.CHINA) != null
-                            val def = ttsPickLocale(cur, Locale.US) ?: ttsPickLocale(cur, Locale.CHINA)
-                            if (def != null) cur.language = def
-                            ttsReady = true
-                            if (!ttsEnOk && !ttsZhOk) {
-                                ttsToast("手机语音引擎缺少中英文语音数据，发音不可用。正在打开安装…")
-                                ttsInstallGuide()
-                            }
-                            val p = ttsPending.value
-                            if (p != null) { ttsPending.value = null; ttsSpeakNow(p.first, p.second, p.first.take(40)) }
+                        val cur = holder[0]
+                        if (cur == null) {
+                            tryEngine(cands, idx + 1)
+                            return@post
                         }
+                        try {
+                            cur.setAudioAttributes(
+                                AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
+                                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
+                            )
+                        } catch (e: Exception) { }
+                        ttsEnOk = ttsPickLocale(cur, Locale.US) != null
+                        ttsZhOk = ttsPickLocale(cur, Locale.CHINA) != null
+                        val def = ttsPickLocale(cur, Locale.US) ?: ttsPickLocale(cur, Locale.CHINA)
+                        if (def != null) cur.language = def
+                        tts = cur
+                        ttsReady = true
+                        ttsFailReason = ""
+                        TtsBus.status = "就绪"
+                        TtsBus.engineName = engineLabel(pkg, cur)
+                        TtsBus.zhOk = ttsZhOk
+                        TtsBus.enOk = ttsEnOk
+                        TtsBus.failReason = ""
+                        if (!ttsEnOk && !ttsZhOk) {
+                            ttsToast("手机语音引擎缺少中英文语音数据，发音不可用。正在打开安装…")
+                            ttsInstallGuide()
+                        }
+                        val p = ttsPending.value
+                        if (p != null) { ttsPending.value = null; ttsSpeakNow(p.first, p.second, p.first.take(40)) }
                     } else {
-                        /* 默认引擎初始化失败：换系统已装的其他引擎重试一次 */
-                        if (engineTried == 0) {
-                            engineTried++
-                            val alt = try {
-                                tts?.engines?.firstOrNull { it.name != tts?.defaultEngine }?.name
-                            } catch (e: Exception) { null }
-                            if (alt != null) create(alt)
-                            else ttsToast("手机语音引擎初始化失败，发音不可用。可在系统设置「文字转语音」里检查。")
-                        } else {
-                            ttsToast("手机语音引擎初始化失败，发音不可用。可在系统设置「文字转语音」里检查。")
-                        }
+                        try { holder[0]?.shutdown() } catch (e: Exception) { }
+                        tryEngine(cands, idx + 1)
                     }
                 }
-            } else {
-                TextToSpeech(context, { status ->
-                    if (status == TextToSpeech.SUCCESS) {
-                        val cur = tts
-                        if (cur != null) {
-                            try {
-                                cur.setAudioAttributes(
-                                    AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
-                                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
-                                )
-                            } catch (e: Exception) { }
-                            ttsEnOk = ttsPickLocale(cur, Locale.US) != null
-                            ttsZhOk = ttsPickLocale(cur, Locale.CHINA) != null
-                            val def = ttsPickLocale(cur, Locale.US) ?: ttsPickLocale(cur, Locale.CHINA)
-                            if (def != null) cur.language = def
-                            ttsReady = true
-                            val p = ttsPending.value
-                            if (p != null) { ttsPending.value = null; ttsSpeakNow(p.first, p.second, p.first.take(40)) }
-                        }
-                    } else {
-                        ttsToast("手机语音引擎初始化失败，发音不可用。可在系统设置「文字转语音」里检查。")
-                    }
-                }, engine)
             }
+            val t = if (pkg == null) TextToSpeech(context, listener) else TextToSpeech(context, listener, pkg)
+            holder[0] = t
             tts = t
+            ttsHandler.postDelayed(timeout, 3000)
         }
-        create(null)
-        onDispose { tts?.shutdown() }
+        fun startInit() {
+            ttsReady = false
+            ttsFailReason = ""
+            TtsBus.status = "初始化中"
+            TtsBus.failReason = ""
+            tryEngine(engineCandidates(), 0)
+        }
+        TtsBus.reinit = { startInit() }
+        TtsBus.speakTestZh = { ttsSpeak("晓寒词典语音测试，中文发音正常。", Locale.CHINA, "test-zh") }
+        TtsBus.speakTestEn = { ttsSpeak("Hello, this is a voice test from Xiaohan Dictionary.", Locale.US, "test-en") }
+        TtsBus.openSettings = { ttsOpenSettings() }
+        TtsBus.installData = { ttsInstallGuide() }
+        startInit()
+        onDispose {
+            disposed = true
+            gen++
+            try { tts?.shutdown() } catch (e: Exception) { }
+        }
     }
     var rateIdx by remember { mutableIntStateOf(state.store.loadRateIdx()) }
     fun setRate(i: Int) { rateIdx = i; state.store.saveRateIdx(i) }
@@ -2692,32 +2796,29 @@ fun App(data: AppData) {
         val scaledDensity = remember(baseDensity, fontScalePct) { Density(baseDensity.density, baseDensity.fontScale * fontScaleFactor(fontScalePct)) }
         MaterialTheme(colorScheme = scheme, shapes = shapes, typography = typography) {
         CompositionLocalProvider(LocalDensity provides scaledDensity, LocalClickAnim provides clickAnim, LocalLayoutSpec provides spec, LocalBtnImages provides btnImagesState, LocalGrad provides grad) {
-        /* v2.43 左右滑动切页：嵌套滚动连接（判定口径见 TabSwipeTracker） */
-        val swipeThresholdPx = with(LocalDensity.current) { 80.dp.toPx() }
-        val tabSwipeConn = remember {
-            TabSwipeConnection(
-                thresholdPx = swipeThresholdPx,
-                enabled = {
-                    navVisibleFor(screen.name) && tapPopup == null && detailWord == null &&
-                        noteWord == null && shadowTarget == null && pkError.isEmpty() && missedMsg.isEmpty() &&
-                        !MemoBus.expanded && ShareBus.request == null && !DevBus.open
-                },
-                curTab = { navTabForScreen(screen.name) },
-                tabs = { navTabsFor(state.homeStyle).map { it.first } },
-                onSwitch = { tid ->
-                    when (tid) {
-                        "home" -> screen = Screen.HOME
-                        "learn" -> { HomeNav.go("en", 0, "dict"); screen = Screen.HOME }
-                        "games" -> screen = Screen.GAMES
-                        "records" -> screen = Screen.RECORDS
-                        else -> screen = Screen.ME
-                    }
-                }
-            )
-        }
+        /* v2.45 左右滑动切页：根节点指针观察（判定口径见 tabSwipeTarget） */
+        val swipeThresholdPx = with(LocalDensity.current) { 64.dp.toPx() }
         Box(
             Modifier.fillMaxSize()
-                .nestedScroll(tabSwipeConn)
+                .tabSwipePointer(
+                    thresholdPx = swipeThresholdPx,
+                    enabled = {
+                        navVisibleFor(screen.name) && tapPopup == null && detailWord == null &&
+                            noteWord == null && shadowTarget == null && pkError.isEmpty() && missedMsg.isEmpty() &&
+                            !MemoBus.expanded && ShareBus.request == null && !DevBus.open
+                    },
+                    curTab = { navTabForScreen(screen.name) },
+                    tabs = { navTabsFor(state.homeStyle).map { it.first } },
+                    onSwitch = { tid ->
+                        when (tid) {
+                            "home" -> screen = Screen.HOME
+                            "learn" -> { HomeNav.go("en", 0, "dict"); screen = Screen.HOME }
+                            "games" -> screen = Screen.GAMES
+                            "records" -> screen = Screen.RECORDS
+                            else -> screen = Screen.ME
+                        }
+                    }
+                )
                 .onGloballyPositioned { rootOrigin = it.boundsInWindow().topLeft }
                 .pointerInput(state.tripleTap) {
                     if (!state.tripleTap) return@pointerInput
@@ -2942,7 +3043,12 @@ fun App(data: AppData) {
             }
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
                 Card(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp)) {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    /* v2.45 底部导航五钮统一：五等分等宽等高（IntrinsicSize.Max +
+                       fillMaxHeight），图标+标签纵向居中、标签单行不挤压；
+                       选中只用颜色+固定占位圆点（圆点槽常驻、未选透明），
+                       不放大、不加粗变高（此前选中钮加「● 」前缀+ExtraBold
+                       且单行文字在大字体下竖排挤压，五钮高低不一） */
+                    Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         navTabsFor(state.homeStyle).forEach { (tid, label) ->
                             val sel = tid == curTab
                             val icon = when (tid) {
@@ -2958,8 +3064,20 @@ fun App(data: AppData) {
                                         else -> screen = Screen.ME
                                     }
                                 },
-                                modifier = Modifier.weight(1f)
-                            ) { Text((if (sel) "● " else "") + icon + " " + label, fontSize = 12.sp, fontWeight = if (sel) FontWeight.ExtraBold else FontWeight.Normal) }
+                                modifier = Modifier.weight(1f).fillMaxHeight(),
+                                colors = if (sel) androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
+                                    containerColor = MaterialTheme.colorScheme.primary,
+                                    contentColor = MaterialTheme.colorScheme.onPrimary
+                                ) else null,
+                                contentPadding = PaddingValues(horizontal = 2.dp, vertical = 6.dp)
+                            ) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text(icon, fontSize = 16.sp, maxLines = 1, softWrap = false)
+                                    Text(label, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
+                                    Text("●", fontSize = 6.sp, maxLines = 1, softWrap = false,
+                                        color = if (sel) MaterialTheme.colorScheme.onPrimary else Color.Transparent)
+                                }
+                            }
                         }
                     }
                 }
@@ -3160,35 +3278,35 @@ fun HomeScreen(
         }
     }
 
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spec.gapDp.dp)) {
-        ImgChip("sect", sect == "en", { sect = "en"; if (cat > 1) cat = 0 }, "🔤 英文板块", Modifier.weight(1f))
-        ImgChip("sect", sect == "zh", { sect = "zh"; if (cat < 2) cat = 2 }, "🏮 中文板块", Modifier.weight(1f))
+    Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spec.gapDp.dp)) {
+        ImgChip("sect", sect == "en", { sect = "en"; if (cat > 1) cat = 0 }, "🔤 英文板块", Modifier.weight(1f).fillMaxHeight())
+        ImgChip("sect", sect == "zh", { sect = "zh"; if (cat < 2) cat = 2 }, "🏮 中文板块", Modifier.weight(1f).fillMaxHeight())
     }
     Spacer(Modifier.height(spec.gapDp.dp))
     if (sect == "en") {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spec.gapDp.dp)) {
-            ImgChip("cat", cat == 0, { cat = 0 }, "📖 教材同步", Modifier.weight(1f))
-            ImgChip("cat", cat == 1, { cat = 1 }, "🎯 考试词库", Modifier.weight(1f))
-            ImgChip("cat", false, { WaiguoNav.go("scne"); go(Screen.WAIGUO) }, "🗣️ 场景短语", Modifier.weight(1f))
+        Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spec.gapDp.dp)) {
+            ImgChip("cat", cat == 0, { cat = 0 }, "📖 教材同步", Modifier.weight(1f).fillMaxHeight())
+            ImgChip("cat", cat == 1, { cat = 1 }, "🎯 考试词库", Modifier.weight(1f).fillMaxHeight())
+            ImgChip("cat", false, { WaiguoNav.go("scne"); go(Screen.WAIGUO) }, "🗣️ 场景短语", Modifier.weight(1f).fillMaxHeight())
         }
         /* v2.30：英文板块新游戏直达入口（2 按钮横向一行等宽） */
-        Row(Modifier.fillMaxWidth().padding(top = spec.gapDp.dp), horizontalArrangement = Arrangement.spacedBy(spec.gapDp.dp)) {
-            ImgChip("cat", false, { GameNav.presetMode = "en"; GameNav.setupGameId = "listen"; go(Screen.GAMES) }, "👂 听音辨字 · 英文听音", Modifier.weight(1f))
-            ImgChip("cat", false, { GameNav.presetMode = "word"; GameNav.setupGameId = "chain"; go(Screen.GAMES) }, "🔗 单词接龙", Modifier.weight(1f))
+        Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = spec.gapDp.dp), horizontalArrangement = Arrangement.spacedBy(spec.gapDp.dp)) {
+            ImgChip("cat", false, { GameNav.presetMode = "en"; GameNav.setupGameId = "listen"; go(Screen.GAMES) }, "👂 听音辨字 · 英文听音", Modifier.weight(1f).fillMaxHeight())
+            ImgChip("cat", false, { GameNav.presetMode = "word"; GameNav.setupGameId = "chain"; go(Screen.GAMES) }, "🔗 单词接龙", Modifier.weight(1f).fillMaxHeight())
         }
     } else {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spec.gapDp.dp)) {
-            ImgChip("cat", zhmod == "dict", { zhmod = "dict" }, "📚 词典模块", Modifier.weight(1f))
-            ImgChip("cat", zhmod == "gudian", { zhmod = "gudian" }, "📜 古典文学", Modifier.weight(1f))
+        Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spec.gapDp.dp)) {
+            ImgChip("cat", zhmod == "dict", { zhmod = "dict" }, "📚 词典模块", Modifier.weight(1f).fillMaxHeight())
+            ImgChip("cat", zhmod == "gudian", { zhmod = "gudian" }, "📜 古典文学", Modifier.weight(1f).fillMaxHeight())
         }
         if (zhmod == "dict") {
-            Row(Modifier.fillMaxWidth().padding(top = spec.gapDp.dp), horizontalArrangement = Arrangement.spacedBy(spec.gapDp.dp)) {
-                ImgChip("cat", cat == 2, { cat = 2 }, "🏮 成语词典", Modifier.weight(1f))
-                ImgChip("cat", cat == 3, { cat = 3 }, "🀄 汉字词典", Modifier.weight(1f))
+            Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = spec.gapDp.dp), horizontalArrangement = Arrangement.spacedBy(spec.gapDp.dp)) {
+                ImgChip("cat", cat == 2, { cat = 2 }, "🏮 成语词典", Modifier.weight(1f).fillMaxHeight())
+                ImgChip("cat", cat == 3, { cat = 3 }, "🀄 汉字词典", Modifier.weight(1f).fillMaxHeight())
             }
-            Row(Modifier.fillMaxWidth().padding(top = spec.gapDp.dp), horizontalArrangement = Arrangement.spacedBy(spec.gapDp.dp)) {
-                ImgChip("cat", false, { WaiguoNav.go("chars"); go(Screen.WAIGUO) }, "🌏 外国人常用词学习", Modifier.weight(1f))
-                ImgChip("cat", false, { WaiguoNav.go("scn"); go(Screen.WAIGUO) }, "🗣️ 场景短语", Modifier.weight(1f))
+            Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = spec.gapDp.dp), horizontalArrangement = Arrangement.spacedBy(spec.gapDp.dp)) {
+                ImgChip("cat", false, { WaiguoNav.go("chars"); go(Screen.WAIGUO) }, "🌏 外国人常用词学习", Modifier.weight(1f).fillMaxHeight())
+                ImgChip("cat", false, { WaiguoNav.go("scn"); go(Screen.WAIGUO) }, "🗣️ 场景短语", Modifier.weight(1f).fillMaxHeight())
             }
         }
     }
@@ -3251,17 +3369,17 @@ fun HomeScreen(
         }
         if (gamesExpanded) {
             FolderNestPanel {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spec.gapDp.dp)) {
+                Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spec.gapDp.dp)) {
                     gamesSubsetChildren().forEach { (label, target) ->
-                        ImgButton("act", { if (target == "games") go(Screen.GAMES) else go(Screen.RECORDS) }, label, Modifier.weight(1f), outlined = true, minHeightDp = spec.btnMinHeightDp + 18)
+                        ImgButton("act", { if (target == "games") go(Screen.GAMES) else go(Screen.RECORDS) }, label, Modifier.weight(1f).fillMaxHeight(), outlined = true, minHeightDp = spec.btnMinHeightDp + 18)
                     }
                 }
             }
         }
     } else homeActions.chunked(spec.actionColumns).forEach { row ->
-        Row(Modifier.fillMaxWidth().padding(vertical = (spec.gapDp / 2).dp), horizontalArrangement = Arrangement.spacedBy(spec.gapDp.dp)) {
+        Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(vertical = (spec.gapDp / 2).dp), horizontalArrangement = Arrangement.spacedBy(spec.gapDp.dp)) {
             row.forEach { (label, act) ->
-                ImgButton("act", act, label, Modifier.weight(1f), outlined = true, minHeightDp = spec.btnMinHeightDp)
+                ImgButton("act", act, label, Modifier.weight(1f).fillMaxHeight(), outlined = true, minHeightDp = spec.btnMinHeightDp)
             }
             /* v2.24 对称: 奇数最后一行按钮等分整行，不再空占位 */
         }
@@ -3299,7 +3417,7 @@ fun HomeScreen(
                             )
                         }
                         Row(
-                            Modifier.fillMaxWidth().padding(vertical = (spec.gapDp / 2).dp),
+                            Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(vertical = (spec.gapDp / 2).dp),
                             horizontalArrangement = Arrangement.spacedBy(spec.gapDp.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -3307,7 +3425,7 @@ fun HomeScreen(
                                 ImgButton(
                                     "act",
                                     { if (target == "games") go(Screen.GAMES) else go(Screen.RECORDS) },
-                                    label, Modifier.weight(1f), outlined = true,
+                                    label, Modifier.weight(1f).fillMaxHeight(), outlined = true,
                                     minHeightDp = spec.btnMinHeightDp + 18
                                 )
                             }
@@ -3368,10 +3486,10 @@ fun HomeScreen(
                         progress = { if (u.words.isEmpty()) 0f else k.toFloat() / u.words.size },
                         modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
                     )
-                    Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        AppButton(onClick = { onStudy(title, u.words, bw, uk) }, modifier = Modifier.weight(1f)) { BiText("🃏 学习") }
-                        AppOutlinedButton(onClick = { onLesson(title, u, uk, bw) }, modifier = Modifier.weight(1f)) { BiText("📖 重点讲解") }
-                        AppOutlinedButton(onClick = { onExercise(title, u, uk, bw) }, modifier = Modifier.weight(1f)) { BiText("✏️ 课后练习") }
+                    Row(Modifier.height(IntrinsicSize.Max).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        AppButton(onClick = { onStudy(title, u.words, bw, uk) }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("🃏 学习") }
+                        AppOutlinedButton(onClick = { onLesson(title, u, uk, bw) }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("📖 重点讲解") }
+                        AppOutlinedButton(onClick = { onExercise(title, u, uk, bw) }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("✏️ 课后练习") }
                     }
                 }
             }
@@ -3601,22 +3719,22 @@ fun StudyScreen(
                 }
                 /* v2.26 对称双语网格: study-card controls equal-width
                    (accent/auto/rate row; fav/detail/note/shadow 2×2) */
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (!zhWord) {
-                        ImgChip("ctrl", usAccent, { setAccent(true); speakText(word.w) }, "🇺🇸 美音", modifier = Modifier.weight(1f), colors = cardChipColors)
-                        ImgChip("ctrl", !usAccent, { setAccent(false); speakText(word.w) }, "🇬🇧 英音", modifier = Modifier.weight(1f), colors = cardChipColors)
+                        ImgChip("ctrl", usAccent, { setAccent(true); speakText(word.w) }, "🇺🇸 美音", modifier = Modifier.weight(1f).fillMaxHeight(), colors = cardChipColors)
+                        ImgChip("ctrl", !usAccent, { setAccent(false); speakText(word.w) }, "🇬🇧 英音", modifier = Modifier.weight(1f).fillMaxHeight(), colors = cardChipColors)
                     }
-                    ImgChip("ctrl", autoSpeak, { setAuto(!autoSpeak) }, "自动朗读", modifier = Modifier.weight(1f), colors = cardChipColors)
-                    ImgChip("ctrl", false, { setRate((rateIdx + 1) % 3); speakW(word) }, "语速：${rateNames[rateIdx]}", modifier = Modifier.weight(1f), colors = cardChipColors)
+                    ImgChip("ctrl", autoSpeak, { setAuto(!autoSpeak) }, "自动朗读", modifier = Modifier.weight(1f).fillMaxHeight(), colors = cardChipColors)
+                    ImgChip("ctrl", false, { setRate((rateIdx + 1) % 3); speakW(word) }, "语速：${rateNames[rateIdx]}", modifier = Modifier.weight(1f).fillMaxHeight(), colors = cardChipColors)
                 }
-                Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ImgChip("ctrl", state.isFav(word), { state.toggleFav(word, StudyNav.title); feedback = if (state.isFav(word)) "⭐ 已加入收藏" else "已取消收藏" },
-                        if (state.isFav(word)) "★ 已收藏" else "☆ 收藏", modifier = Modifier.weight(1f), colors = cardChipColors)
-                    ImgButton("ctrl", { onDetail(word, StudyNav.title) }, "📖 详情", modifier = Modifier.weight(1f), outlined = true, outlinedColors = cardOutColors)
+                        if (state.isFav(word)) "★ 已收藏" else "☆ 收藏", modifier = Modifier.weight(1f).fillMaxHeight(), colors = cardChipColors)
+                    ImgButton("ctrl", { onDetail(word, StudyNav.title) }, "📖 详情", modifier = Modifier.weight(1f).fillMaxHeight(), outlined = true, outlinedColors = cardOutColors)
                 }
-                Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ImgButton("ctrl", { onNote(word) }, "📝 笔记", modifier = Modifier.weight(1f), outlined = true, outlinedColors = cardOutColors)
-                    ImgButton("ctrl", { onShadow(if (zhWord) word.w else word.e.ifEmpty { word.w }, zhWord) }, "🎤 跟读", modifier = Modifier.weight(1f), outlined = true, outlinedColors = cardOutColors)
+                Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ImgButton("ctrl", { onNote(word) }, "📝 笔记", modifier = Modifier.weight(1f).fillMaxHeight(), outlined = true, outlinedColors = cardOutColors)
+                    ImgButton("ctrl", { onShadow(if (zhWord) word.w else word.e.ifEmpty { word.w }, zhWord) }, "🎤 跟读", modifier = Modifier.weight(1f).fillMaxHeight(), outlined = true, outlinedColors = cardOutColors)
                 }
                 if (mode == 0) {
                     if (showAnswer) {
@@ -3902,21 +4020,21 @@ fun FavScreen(state: AppState, speakWord: (Word) -> Unit, back: () -> Unit, onSt
     }
     AppOutlinedButton(onClick = back, modifier = Modifier.fillMaxWidth()) { BiText("⬅ 返回首页") }
     Text("⭐ 我的收藏（${state.favs.size} 个）", fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 8.dp))
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         AppButton(onClick = {
             val list = state.favs.values.filter { it.kind != "poem" }.map { it.toWord() }
             if (list.isEmpty()) return@AppButton
             onStudy("⭐ 我的收藏", list)
-        }, modifier = Modifier.weight(1f)) { Text("用收藏学习") }
-        AppOutlinedButton(onClick = { state.favs = mutableMapOf(); state.store.saveFavs(state.favs) }, modifier = Modifier.weight(1f)) { Text("清空收藏") }
+        }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("用收藏学习") }
+        AppOutlinedButton(onClick = { state.favs = mutableMapOf(); state.store.saveFavs(state.favs) }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("清空收藏") }
     }
-    Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        AppOutlinedButton(onClick = { pendingExport = favsText(); exportLauncher.launch("我的收藏.txt") }, modifier = Modifier.weight(1f)) { Text("⬇ 导出收藏") }
+    Row(Modifier.height(IntrinsicSize.Max).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        AppOutlinedButton(onClick = { pendingExport = favsText(); exportLauncher.launch("我的收藏.txt") }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("⬇ 导出收藏") }
         AppOutlinedButton(onClick = {
             val ps = favPoems()
             val text = if (ps.isNotEmpty()) ps.joinToString("\n\n————————\n\n") { poemShareText(it, state.yzOf(it)) } else favsText()
             shareText(context, text)
-        }, modifier = Modifier.weight(1f)) { BiText("📤 一键分享") }
+        }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("📤 一键分享") }
     }
     if (state.favs.isEmpty()) Text("还没有收藏。在学习卡片上点「☆ 收藏」，或在电子书里点词收藏，古典文学里可收藏整篇诗词。", fontSize = 14.sp, modifier = Modifier.padding(top = 10.dp))
     AdaptiveCardRows(state.favs.values.toList()) { f ->
@@ -3930,20 +4048,20 @@ fun FavScreen(state: AppState, speakWord: (Word) -> Unit, back: () -> Unit, onSt
                 if (f.kind == "poem") {
                     val poem = state.poemById(f.poemId)
                     /* v2.25 卡片按钮对称: 收藏诗词卡五按钮 3+2 等宽填满 */
-                    Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        AppButton(onClick = { poem?.let { onOpenPoem(it, false) } }, modifier = Modifier.weight(1f)) { BiText("📖 阅读") }
-                        AppOutlinedButton(onClick = { poem?.let { onOpenPoem(it, true) } }, modifier = Modifier.weight(1f)) { BiText("🔊 朗读") }
-                        AppOutlinedButton(onClick = { poem?.let { onRecite(it) } }, modifier = Modifier.weight(1f)) { BiText("🧠 背诵") }
+                    Row(Modifier.height(IntrinsicSize.Max).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        AppButton(onClick = { poem?.let { onOpenPoem(it, false) } }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("📖 阅读") }
+                        AppOutlinedButton(onClick = { poem?.let { onOpenPoem(it, true) } }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("🔊 朗读") }
+                        AppOutlinedButton(onClick = { poem?.let { onRecite(it) } }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("🧠 背诵") }
                     }
-                    Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        AppOutlinedButton(onClick = { poem?.let { shareText(context, poemShareText(it, state.yzOf(it))) } }, modifier = Modifier.weight(1f)) { BiText("📤 一键分享") }
-                        AppOutlinedButton(onClick = { poem?.let { state.togglePoemFav(it) } }, modifier = Modifier.weight(1f)) { BiText("取消收藏") }
+                    Row(Modifier.height(IntrinsicSize.Max).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        AppOutlinedButton(onClick = { poem?.let { shareText(context, poemShareText(it, state.yzOf(it))) } }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("📤 一键分享") }
+                        AppOutlinedButton(onClick = { poem?.let { state.togglePoemFav(it) } }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("取消收藏") }
                     }
                 } else {
-                    Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        AppButton(onClick = { speakWord(f.toWord()) }, modifier = Modifier.weight(1f)) { BiText("🔊 朗读") }
-                        AppOutlinedButton(onClick = { onDetail(f.toWord(), f.src) }, modifier = Modifier.weight(1f)) { BiText("📖 详情") }
-                        AppOutlinedButton(onClick = { state.toggleFav(f.toWord(), f.src) }, modifier = Modifier.weight(1f)) { BiText("取消收藏") }
+                    Row(Modifier.height(IntrinsicSize.Max).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        AppButton(onClick = { speakWord(f.toWord()) }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("🔊 朗读") }
+                        AppOutlinedButton(onClick = { onDetail(f.toWord(), f.src) }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("📖 详情") }
+                        AppOutlinedButton(onClick = { state.toggleFav(f.toWord(), f.src) }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("取消收藏") }
                     }
                 }
             }
@@ -3980,9 +4098,9 @@ fun NotesScreen(state: AppState, back: () -> Unit) {
     }
     AppOutlinedButton(onClick = back, modifier = Modifier.fillMaxWidth()) { BiText("⬅ 返回首页") }
     Text("📝 我的笔记", fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 8.dp))
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        AppOutlinedButton(onClick = { pendingExport = notesText(); exportLauncher.launch("我的笔记.txt") }, modifier = Modifier.weight(1f)) { Text("⬇ 一键导出全部笔记 TXT") }
-        AppOutlinedButton(onClick = { shareText(context, "我的笔记", notesText()) }, modifier = Modifier.weight(1f)) { Text("📤 一键分享全部笔记") }
+    Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        AppOutlinedButton(onClick = { pendingExport = notesText(); exportLauncher.launch("我的笔记.txt") }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("⬇ 一键导出全部笔记 TXT") }
+        AppOutlinedButton(onClick = { shareText(context, "我的笔记", notesText()) }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("📤 一键分享全部笔记") }
     }
     Spacer(Modifier.height(8.dp))
     Card(Modifier.fillMaxWidth()) {
@@ -3990,7 +4108,7 @@ fun NotesScreen(state: AppState, back: () -> Unit) {
             Text(if (editingId == null) "新建笔记" else "编辑笔记", fontWeight = FontWeight.Bold)
             OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("笔记标题") }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
             OutlinedTextField(value = body, onValueChange = { body = it }, label = { Text("写点什么：比如今天学的语法、易混词、读书摘抄…") }, modifier = Modifier.fillMaxWidth().height(120.dp).padding(top = 8.dp))
-            Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.height(IntrinsicSize.Max).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 AppButton(onClick = {
                     if (title.isBlank() && body.isBlank()) return@AppButton
                     val list = state.notes.toMutableList()
@@ -3999,8 +4117,8 @@ fun NotesScreen(state: AppState, back: () -> Unit) {
                     else list.add(Note("n" + System.currentTimeMillis(), title, body, System.currentTimeMillis()))
                     state.notes = list; state.store.saveNotes(list)
                     editingId = null; title = ""; body = ""
-                }, modifier = Modifier.weight(1f)) { Text("💾 保存笔记") }
-                AppOutlinedButton(onClick = { editingId = null; title = ""; body = "" }, modifier = Modifier.weight(1f)) { Text("＋ 新建一篇") }
+                }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("💾 保存笔记") }
+                AppOutlinedButton(onClick = { editingId = null; title = ""; body = "" }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("＋ 新建一篇") }
             }
         }
     }
@@ -4010,13 +4128,13 @@ fun NotesScreen(state: AppState, back: () -> Unit) {
             Column(Modifier.padding(horizontal = spec.rowPadHDp.dp, vertical = spec.rowPadVDp.dp)) {
                 ZhText(n.title.ifEmpty { "（无标题）" }, fontSize = spec.fsRowSp.sp, fontWeight = FontWeight.ExtraBold)
                 ZhText(n.body.take(80), fontSize = 13.sp)
-                Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AppButton(onClick = { editingId = n.id; title = n.title; body = n.body }, modifier = Modifier.weight(1f)) { BiText("✏️ 编辑") }
-                    AppOutlinedButton(onClick = { viewNote = n }, modifier = Modifier.weight(1f)) { Text("查看") }
+                Row(Modifier.height(IntrinsicSize.Max).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AppButton(onClick = { editingId = n.id; title = n.title; body = n.body }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("✏️ 编辑") }
+                    AppOutlinedButton(onClick = { viewNote = n }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("查看") }
                     AppOutlinedButton(onClick = {
                         val list = state.notes.filter { it.id != n.id }.toMutableList()
                         state.notes = list; state.store.saveNotes(list)
-                    }, modifier = Modifier.weight(1f)) { BiText("删除") }
+                    }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("删除") }
                 }
             }
         }
@@ -4083,12 +4201,12 @@ fun BooksScreen(state: AppState, back: () -> Unit, onRead: (BookItem) -> Unit) {
                     Text("${b.chapters.size} 章", fontSize = 12.sp)
                 }
                 Text("读到第 ${b.progressChapter + 1} 章", fontSize = 13.sp)
-                Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AppButton(onClick = { onRead(b) }, modifier = Modifier.weight(1f)) { Text("📖 继续阅读") }
+                Row(Modifier.height(IntrinsicSize.Max).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AppButton(onClick = { onRead(b) }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("📖 继续阅读") }
                     AppOutlinedButton(onClick = {
                         val list = state.books.filter { it.id != b.id }.toMutableList()
                         state.books = list; state.store.saveBooks(list)
-                    }, modifier = Modifier.weight(1f)) { BiText("删除") }
+                    }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("删除") }
                 }
             }
         }
@@ -4107,10 +4225,10 @@ fun ReaderScreen(state: AppState, speakText: (String) -> Unit, back: () -> Unit,
     var popup by remember { mutableStateOf<Triple<Word, String, String>?>(null) } // word, sentence, src
     AppOutlinedButton(onClick = back, modifier = Modifier.fillMaxWidth()) { Text("⬅ 返回书架") }
     Text("📚 ${book.title}", fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 8.dp))
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        AppOutlinedButton(onClick = { if (chap > 0) chap-- }, modifier = Modifier.weight(1f)) { Text("⬅ 上一章") }
-        AppOutlinedButton(onClick = { fontIdx = (fontIdx + 1) % fonts.size }, modifier = Modifier.weight(1f)) { Text("字号：${fontNames[fontIdx]}") }
-        AppOutlinedButton(onClick = { if (chap < book.chapters.size - 1) chap++ }, modifier = Modifier.weight(1f)) { Text("下一章 ➡") }
+    Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        AppOutlinedButton(onClick = { if (chap > 0) chap-- }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("⬅ 上一章") }
+        AppOutlinedButton(onClick = { fontIdx = (fontIdx + 1) % fonts.size }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("字号：${fontNames[fontIdx]}") }
+        AppOutlinedButton(onClick = { if (chap < book.chapters.size - 1) chap++ }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("下一章 ➡") }
     }
     var ipaMsg by remember { mutableStateOf("") }
     val readerScope = rememberCoroutineScope()
@@ -4215,13 +4333,13 @@ fun DictsScreen(state: AppState, back: () -> Unit, onStudy: (String, List<Word>)
                     Text(d.name, fontSize = spec.fsRowSp.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (spec.fsRowSp * 0.02).sp)
                     Text("${d.words.size} 词", fontSize = 12.sp)
                 }
-                Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AppButton(onClick = { onStudy("我的词库 · ${d.name}", d.words) }, modifier = Modifier.weight(1f)) { BiText("🃏 开始学习") }
-                    AppOutlinedButton(onClick = { preview = d }, modifier = Modifier.weight(1f)) { Text("预览") }
+                Row(Modifier.height(IntrinsicSize.Max).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AppButton(onClick = { onStudy("我的词库 · ${d.name}", d.words) }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("🃏 开始学习") }
+                    AppOutlinedButton(onClick = { preview = d }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("预览") }
                     AppOutlinedButton(onClick = {
                         val list = state.dicts.filter { it.id != d.id }.toMutableList()
                         state.dicts = list; state.store.saveDicts(list)
-                    }, modifier = Modifier.weight(1f)) { Text("删除词库") }
+                    }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("删除词库") }
                 }
             }
         }
@@ -4291,9 +4409,9 @@ fun LessonScreen(state: AppState, speakText: (String) -> Unit, back: () -> Unit,
             }
         }
     }
-    Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        AppButton(onClick = { if (u != null) onStudy(LessonNav.title, u.words, LessonNav.pool, LessonNav.unitKey) }, modifier = Modifier.weight(1f)) { Text("🃏 学习本单元单词") }
-        AppOutlinedButton(onClick = onExercise, modifier = Modifier.weight(1f)) { BiText("✏️ 课后练习") }
+    Row(Modifier.height(IntrinsicSize.Max).padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        AppButton(onClick = { if (u != null) onStudy(LessonNav.title, u.words, LessonNav.pool, LessonNav.unitKey) }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("🃏 学习本单元单词") }
+        AppOutlinedButton(onClick = onExercise, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("✏️ 课后练习") }
     }
 }
 
@@ -4344,9 +4462,9 @@ fun ExerciseScreen(state: AppState, speakText: (String) -> Unit, back: () -> Uni
                 }
             }
         }
-        Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            AppButton(onClick = { round++ }, modifier = Modifier.weight(1f)) { Text("↺ 再练一次") }
-            AppOutlinedButton(onClick = back, modifier = Modifier.weight(1f)) { BiText("返回选单元") }
+        Row(Modifier.height(IntrinsicSize.Max).padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            AppButton(onClick = { round++ }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("↺ 再练一次") }
+            AppOutlinedButton(onClick = back, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("返回选单元") }
         }
         return
     }
@@ -4405,22 +4523,22 @@ fun WrongScreen(state: AppState, speakWord: (Word) -> Unit, back: () -> Unit, on
     }
     AppOutlinedButton(onClick = back, modifier = Modifier.fillMaxWidth()) { BiText("⬅ 返回首页") }
     Text("❌ 错题复习（${state.wrong.size} 个）", fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 8.dp))
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         AppButton(onClick = {
             val list = state.wrong.values.toList()
             if (list.isNotEmpty()) onStudy("❌ 错题复习", list)
-        }, modifier = Modifier.weight(1f)) { BiText("用错题学习") }
-        AppOutlinedButton(onClick = { state.clearWrong() }, modifier = Modifier.weight(1f)) { Text("清空错题") }
+        }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("用错题学习") }
+        AppOutlinedButton(onClick = { state.clearWrong() }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("清空错题") }
     }
-    Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.height(IntrinsicSize.Max).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         AppOutlinedButton(onClick = {
             if (state.wrong.isEmpty()) wrongMsg = "错题本是空的，没有可导出的错题。"
             else { pendingExport = state.wrongExportText(); exportLauncher.launch("我的错题本.txt") }
-        }, modifier = Modifier.weight(1f)) { Text("⬇ 一键导出错题 TXT") }
+        }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("⬇ 一键导出错题 TXT") }
         AppOutlinedButton(onClick = {
             if (state.wrong.isEmpty()) wrongMsg = "错题本是空的，没有可分享的错题。"
             else shareText(context, "我的错题本", state.wrongExportText())
-        }, modifier = Modifier.weight(1f)) { Text("📤 一键分享错题") }
+        }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("📤 一键分享错题") }
     }
     Text("导出/分享包含单词、音标、释义、错次和最近错题日期；分享走一键分享面板，微信/QQ/抖音/网盘等 13 个平台任选。", fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
     if (wrongMsg.isNotEmpty()) Text(wrongMsg, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
@@ -4440,10 +4558,10 @@ fun WrongScreen(state: AppState, speakWord: (Word) -> Unit, back: () -> Unit, on
                 }
                 Text(w.m, fontSize = 13.sp)
                 Text("错 ${maxOf(1, meta.count)} 次" + if (meta.ts > 0L) "，最近错于 ${fmtWrongDate(meta.ts)}" else "", fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
-                Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AppButton(onClick = { speakWord(w) }, modifier = Modifier.weight(1f)) { BiText("🔊 朗读") }
-                    AppOutlinedButton(onClick = { state.toggleFav(w, "错题复习") }, modifier = Modifier.weight(1f)) { Text(if (state.isFav(w)) "★ 已收藏" else "☆ 加入收藏") }
-                    AppOutlinedButton(onClick = { state.removeWrong(w) }, modifier = Modifier.weight(1f)) { BiText("已学会，移除") }
+                Row(Modifier.height(IntrinsicSize.Max).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AppButton(onClick = { speakWord(w) }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("🔊 朗读") }
+                    AppOutlinedButton(onClick = { state.toggleFav(w, "错题复习") }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text(if (state.isFav(w)) "★ 已收藏" else "☆ 加入收藏") }
+                    AppOutlinedButton(onClick = { state.removeWrong(w) }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("已学会，移除") }
                 }
             }
         }

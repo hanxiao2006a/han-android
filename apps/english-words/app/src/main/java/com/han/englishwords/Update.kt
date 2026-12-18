@@ -48,6 +48,9 @@ import java.security.MessageDigest
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.height
 
 /* ================= App 热更新（与网页版共用同一清单格式） =================
    清单：https://raw.githubusercontent.com/hanxiao2006a/han-android/main/updates/xiaohan-cidian/manifest.json
@@ -779,6 +782,25 @@ fun UpdateDialogHost(state: AppState) {
 
 /* ---------- 设置「关于与更新」 ---------- */
 
+/* v2.45: 更新日志 TXT 全文（来源：上次检查到的清单 changelog 全量条目，
+   与 manifest 一致，不截断；未检查过时提示先检查） */
+fun changelogTxtText(ctx: Context, cached: UpdateManifest?): String {
+    val sb = StringBuilder()
+    sb.append("晓寒词典 更新日志\n")
+    sb.append("当前版本：v${currentVersionName(ctx)}（versionCode ${currentVersionCode(ctx)}）\n")
+    if (cached == null) {
+        sb.append("\n尚未检查更新。点「检查更新」拉取最新清单后，这里会显示完整更新日志（历次版本条目全量）。\n")
+    } else {
+        sb.append("清单版本：v${cached.appVersion}（${cached.releaseDate}）· 内容版本 v${cached.contentVersion}\n")
+        if (cached.changelog.isEmpty()) {
+            sb.append("\n清单中暂无更新日志条目。\n")
+        } else {
+            cached.changelog.forEach { sb.append("\n• ").append(it).append("\n") }
+        }
+    }
+    return sb.toString().trimEnd()
+}
+
 @Composable
 fun UpdateSettingsSection(state: AppState) {
     val ctx = LocalContext.current
@@ -816,7 +838,7 @@ fun UpdateSettingsSection(state: AppState) {
         }
     }
 
-    GroupLabel("关于与更新（热更新）")
+    SettingsSubGroup("关于与更新（热更新）", "🔄", defaultOpen = true) {
     Text("晓寒词典 v${currentVersionName(ctx)}（versionCode ${currentVersionCode(ctx)}）· 构建日期 ${buildDateText(ctx)}", fontSize = 14.sp, fontWeight = FontWeight.Bold)
     Text(
         "内容版本 v${UpdatePrefs.contentVersion(ctx)}" +
@@ -836,12 +858,50 @@ fun UpdateSettingsSection(state: AppState) {
             SettingsValueButton("取消") { UpdatePrefs.setIgnoredVc(ctx, 0); msg = "已取消忽略，下次检查会再次提示。" }
         }
     }
+    /* v2.45: 更新日志改 TXT 文档入口（Han 2026-12-18：以 txt 文档形式
+       放在这个位置，节省页面空间）——页面只留一条长条入口，点开看
+       全文（可滚动/复制/导出/一键分享），不再内嵌长文占满页面 */
+    var showChangelogTxt by remember { mutableStateOf(false) }
+    val changelogExportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/plain")
+    ) { uri ->
+        if (uri != null) {
+            try {
+                ctx.contentResolver.openOutputStream(uri)?.use { it.write(changelogTxtText(ctx, cached).toByteArray()) }
+                msg = "✅ 更新日志已导出为 TXT 文件。"
+            } catch (e: Exception) {
+                msg = "⚠️ 导出失败：${e.message ?: "无法写入所选位置"}。"
+            }
+        }
+    }
     if (cached != null) {
         Text("上次检查到的清单：v${cached.appVersion}（${cached.releaseDate}）· 内容版本 v${cached.contentVersion}", fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
-        if (cached.changelog.isNotEmpty()) {
-            Text("更新日志：", fontSize = 13.sp, fontWeight = FontWeight.Bold)
-            cached.changelog.forEach { Text("• $it", fontSize = 13.sp) }
-        }
+    }
+    SettingsValueRow("📄 更新日志.txt", "打开") { showChangelogTxt = true }
+    Text("完整更新日志以 TXT 文档形式保存：点「打开」查看全文，可复制、导出或一键分享。", fontSize = 12.sp)
+    if (showChangelogTxt) {
+        val txt = changelogTxtText(ctx, cached)
+        AlertDialog(onDismissRequest = { showChangelogTxt = false },
+            title = { Text("📄 更新日志.txt") },
+            text = {
+                Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
+                    androidx.compose.foundation.text.selection.SelectionContainer {
+                        Text(txt, fontSize = 13.sp, lineHeight = 19.sp)
+                    }
+                }
+            },
+            confirmButton = { AppButton(onClick = { showChangelogTxt = false }) { BiText("关闭") } },
+            dismissButton = {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    AppOutlinedButton(onClick = {
+                        if (shareCopyText(ctx, txt)) msg = "✅ 更新日志全文已复制。"
+                    }) { Text("复制") }
+                    AppOutlinedButton(onClick = { changelogExportLauncher.launch("晓寒词典-更新日志.txt") }) { Text("导出") }
+                    AppOutlinedButton(onClick = { ShareBus.open("晓寒词典更新日志", txt, "晓寒词典-更新日志.txt") }) { Text("分享") }
+                }
+            })
+    }
+    if (cached != null) {
         if (cached.contentPacks.isNotEmpty()) {
             Text("清单中的内容包：", fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
             cached.contentPacks.forEach { p ->
@@ -855,17 +915,19 @@ fun UpdateSettingsSection(state: AppState) {
             }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) { Text("📦 应用内容更新（按上次清单）") }
         }
     }
-    GroupLabel("数据备份（全部本地数据）")
+    }
+    SettingsSubGroup("数据备份（全部本地数据）", "💾") {
     Text("导出为一个 JSON 文件（含学习进度、收藏、笔记、错题、游戏战绩、记事、备忘录与全部设置）。导入前会先自动备份当前数据，导入后 App 重启生效。", fontSize = 12.sp)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 6.dp)) {
         AppButton(onClick = {
             val name = "xiaohan-cidian-backup-" + SimpleDateFormat("yyyyMMdd-HHmm", Locale.CHINA).format(Date()) + ".json"
             exportLauncher.launch(name)
-        }, modifier = Modifier.weight(1f)) { BiText("📤 导出备份") }
-        AppOutlinedButton(onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) }, modifier = Modifier.weight(1f)) { BiText("📥 导入备份") }
+        }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("📤 导出备份") }
+        AppOutlinedButton(onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("📥 导入备份") }
     }
     if (msg.isNotEmpty()) Text(msg, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
 
+    }
     pendingImport?.let { text ->
         AlertDialog(onDismissRequest = { pendingImport = null },
             title = { Text("📥 确认导入备份？") },

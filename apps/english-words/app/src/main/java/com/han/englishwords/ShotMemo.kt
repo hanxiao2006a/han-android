@@ -72,6 +72,9 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.height
 
 /* ================= 截图翻译 (mirror web initShot/shot*) ================= */
 
@@ -446,21 +449,21 @@ fun ShotScreen(
     AppOutlinedButton(onClick = back, modifier = Modifier.fillMaxWidth()) { BiText("⬅ 返回首页") }
     Text("✂️ 截图翻译（只识别选区）", fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 8.dp))
     DescCard(DESC_SHOT)
-    Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         AppButton(onClick = {
             val f = File(context.cacheDir, "shot_photo.jpg")
             val uri = FileProvider.getUriForFile(context, context.packageName + ".fileprovider", f)
             photoUri = uri
             photoLauncher.launch(uri)
-        }, modifier = Modifier.weight(1f)) { BiText("📷 拍照") }
-        AppButton(onClick = { pickLauncher.launch("image/*") }, modifier = Modifier.weight(1f)) { Text("🖼 选图片") }
+        }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("📷 拍照") }
+        AppButton(onClick = { pickLauncher.launch("image/*") }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("🖼 选图片") }
     }
-    Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        AppButton(onClick = { pasteClipboard() }, modifier = Modifier.weight(1f)) { Text("📋 粘贴图片") }
+    Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        AppButton(onClick = { pasteClipboard() }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("📋 粘贴图片") }
         AppButton(onClick = {
             val mgr = context.getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
             captureLauncher.launch(mgr.createScreenCaptureIntent())
-        }, modifier = Modifier.weight(1f)) { Text("📸 截取当前屏幕") }
+        }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("📸 截取当前屏幕") }
     }
 
     /* ---- selection canvas ---- */
@@ -596,12 +599,12 @@ fun ShotScreen(
         }
 
         /* v2.26 对称双语网格: screenshot tool chips equal thirds */
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            AppFilterChip(selected = mode == 0, onClick = { mode = 0 }, label = { BiText("▭ 框选") }, modifier = Modifier.weight(1f))
-            AppFilterChip(selected = mode == 1, onClick = { mode = 1 }, label = { BiText("✏️ 铅笔圈选") }, modifier = Modifier.weight(1f))
-            AppFilterChip(selected = mode == 2, onClick = { mode = 2 }, label = { BiText("✋ 移动") }, modifier = Modifier.weight(1f))
+        Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            AppFilterChip(selected = mode == 0, onClick = { mode = 0 }, label = { BiText("▭ 框选") }, modifier = Modifier.weight(1f).fillMaxHeight())
+            AppFilterChip(selected = mode == 1, onClick = { mode = 1 }, label = { BiText("✏️ 铅笔圈选") }, modifier = Modifier.weight(1f).fillMaxHeight())
+            AppFilterChip(selected = mode == 2, onClick = { mode = 2 }, label = { BiText("✋ 移动") }, modifier = Modifier.weight(1f).fillMaxHeight())
         }
-        Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             AppOutlinedButton(onClick = {
                 val old = scale
                 val ns = (scale * 1.25f).coerceIn(1f, 4f)
@@ -613,7 +616,7 @@ fun ShotScreen(
                     offX = viewW / 2f - cx * nds - (viewW - src.width * nds) / 2f
                     offY = viewH / 2f - cy * nds - (viewH - src.height * nds) / 2f
                 }
-            }, modifier = Modifier.weight(1f)) { Text("＋ 放大") }
+            }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("＋ 放大") }
             AppOutlinedButton(onClick = {
                 val old = scale
                 val ns = (scale / 1.25f).coerceIn(1f, 4f)
@@ -625,17 +628,17 @@ fun ShotScreen(
                     offX = viewW / 2f - cx * nds - (viewW - src.width * nds) / 2f
                     offY = viewH / 2f - cy * nds - (viewH - src.height * nds) / 2f
                 }
-            }, modifier = Modifier.weight(1f)) { Text("－ 缩小") }
-            AppOutlinedButton(onClick = { scale = 1f; offX = 0f; offY = 0f }, modifier = Modifier.weight(1f)) { Text("复位") }
+            }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("－ 缩小") }
+            AppOutlinedButton(onClick = { scale = 1f; offX = 0f; offY = 0f }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("复位") }
         }
-        Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             AppOutlinedButton(onClick = {
                 if (strokes.isNotEmpty()) { strokes = strokes.dropLast(1); msg = "已撤销上一笔圈选。" }
                 else toast = "没有可撤销的圈选。"
-            }, modifier = Modifier.weight(1f)) { Text("↩ 撤销上一笔") }
+            }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("↩ 撤销上一笔") }
             AppOutlinedButton(onClick = {
                 sel = null; strokes = emptyList(); curStroke = emptyList(); msg = "选区已清除，重新框选或圈选一块区域。"
-            }, modifier = Modifier.weight(1f)) { Text("清除选区") }
+            }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("清除选区") }
         }
         Text(
             when (mode) {
@@ -650,12 +653,12 @@ fun ShotScreen(
     if (msg.isNotEmpty()) Text(msg, fontSize = 13.sp, modifier = Modifier.padding(vertical = 8.dp))
     if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
 
-    Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        AppButton(onClick = { recognizeSelection() }, modifier = Modifier.weight(1f)) { Text("🔍 识别翻译") }
+    Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        AppButton(onClick = { recognizeSelection() }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("🔍 识别翻译") }
         AppOutlinedButton(onClick = {
             sel = null; strokes = emptyList(); curStroke = emptyList()
             msg = "再框选或圈选下一块区域，点「识别翻译」会把新文字追加到已有 ${blocks.size} 块后面。"
-        }, modifier = Modifier.weight(1f)) { Text("➕ 再选一块") }
+        }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("➕ 再选一块") }
     }
 
     if (blocks.isNotEmpty()) {
@@ -692,7 +695,7 @@ fun ShotScreen(
     if (words.isNotEmpty()) {
         Text("点英文单词看音标释义、发音、收藏：", fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
         words.chunked(4).forEach { row ->
-            Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 row.forEach { w ->
                     AppOutlinedButton(onClick = {
                         val lk = state.lookup(w)
@@ -700,32 +703,32 @@ fun ShotScreen(
                         else Word(w, "", "（词库里暂无这个词）", "", "")
                         detailEnDef = lk?.second?.d ?: ""
                         detailForms = lk?.second?.x ?: ""
-                    }, modifier = Modifier.weight(1f)) { Text(w) }
+                    }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text(w) }
                 }
                 if (row.size < 4) repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
-    Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        AppButton(onClick = { translate(text) }, modifier = Modifier.weight(1f)) { BiText("🌐 翻译") }
+    Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        AppButton(onClick = { translate(text) }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("🌐 翻译") }
         AppOutlinedButton(onClick = {
             val t = text.trim()
             if (t.isEmpty()) { toast = "没有可朗读的文字。"; return@AppOutlinedButton }
             if (ocrIsChinese(t)) speakZh(t) else speakText(t)
-        }, modifier = Modifier.weight(1f)) { BiText("🔊 朗读原文") }
+        }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("🔊 朗读原文") }
     }
     GroupLabel("翻译结果")
     Card(Modifier.fillMaxWidth()) {
         ZhText(result, fontSize = 15.sp, modifier = Modifier.padding(horizontal = spec.cardPadHDp.dp, vertical = spec.cardPadVDp.dp))
     }
-    Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         AppOutlinedButton(onClick = {
             val r = result.trim()
             if (r.isEmpty() || r.startsWith("（翻译结果")) { toast = "还没有译文，先点翻译。"; return@AppOutlinedButton }
             val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
             cm.setPrimaryClip(ClipData.newPlainText("译文", r))
             toast = "✅ 译文已复制。"
-        }, modifier = Modifier.weight(1f)) { Text("📋 复制译文") }
+        }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("📋 复制译文") }
         AppOutlinedButton(onClick = {
             val t = text.trim()
             if (t.isEmpty()) { toast = "没有可保存的文字。"; return@AppOutlinedButton }
@@ -734,9 +737,9 @@ fun ShotScreen(
             list.add(Note("n" + System.currentTimeMillis(), "截图翻译 $now", t + "\n\n\n" + result, System.currentTimeMillis()))
             state.notes = list; state.store.saveNotes(list)
             toast = "✅ 已存入笔记。"
-        }, modifier = Modifier.weight(1f)) { BiText("📝 存入笔记") }
+        }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("📝 存入笔记") }
     }
-    Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         AppOutlinedButton(onClick = {
             val t = text.trim()
             if (t.isEmpty()) { toast = "没有可导入的文字。"; return@AppOutlinedButton }
@@ -747,22 +750,22 @@ fun ShotScreen(
             state.books = list; state.store.saveBooks(list)
             toast = "✅ 已导入为阅读材料，去「电子书」里打开阅读（可点词查义、开音标标注）。"
             onReadBook(book)
-        }, modifier = Modifier.weight(1f)) { Text("📚 导入阅读材料") }
+        }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("📚 导入阅读材料") }
         AppOutlinedButton(onClick = {
             val t = text.trim()
             if (t.isEmpty()) { toast = "没有可导出的文字。"; return@AppOutlinedButton }
             pendingTxt = t + "\n\n\n" + result
             txtLauncher.launch("截图翻译.txt")
-        }, modifier = Modifier.weight(1f)) { BiText("⬇ 导出 TXT") }
+        }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("⬇ 导出 TXT") }
     }
-    Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         AppOutlinedButton(onClick = {
             val crop = currentCrop()
             if (crop == null) { toast = "没有可保存的选区图，先框选一块区域。"; return@AppOutlinedButton }
             pendingPng = crop
             pngLauncher.launch("截图选区.png")
-        }, modifier = Modifier.weight(1f)) { Text("🖼 保存选区图") }
-        AppOutlinedButton(onClick = { shareSelectionPng() }, modifier = Modifier.weight(1f)) { Text("📤 分享选区图") }
+        }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("🖼 保存选区图") }
+        AppOutlinedButton(onClick = { shareSelectionPng() }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("📤 分享选区图") }
     }
     if (toast.isNotEmpty()) Text(toast, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
 
@@ -973,7 +976,7 @@ fun FloatingMemoOverlay(state: AppState, pkActive: Boolean) {
                     DescCard(DESC_MEMO)
                     /* v2.26 对称双语网格: memo page chips equal-width grid */
                     (ms.pages.withIndex().map { it.index to it.value.title.ifBlank { "页 ${it.index + 1}" } } + listOf(-1 to "＋ 新建页")).symCardRows(3).forEach { row ->
-                        Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             row.forEach { (idx, title) ->
                                 AppFilterChip(
                                     selected = idx >= 0 && idx == ms.cur,
@@ -985,7 +988,7 @@ fun FloatingMemoOverlay(state: AppState, pkActive: Boolean) {
                                         persist()
                                     },
                                     label = { Text(title) },
-                                    modifier = Modifier.weight(1f)
+                                    modifier = Modifier.weight(1f).fillMaxHeight()
                                 )
                             }
                         }
@@ -1005,26 +1008,26 @@ fun FloatingMemoOverlay(state: AppState, pkActive: Boolean) {
                     )
                     val timeText = if (page.ts > 0) java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.CHINA).format(java.util.Date(page.ts)) else "—"
                     Text("本页 ${page.body.length} 字 · 最后编辑 $timeText", fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
-                    Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         AppOutlinedButton(onClick = {
                             val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                             cm.setPrimaryClip(ClipData.newPlainText("备忘录", page.body))
                             noteMsg = "✅ 本页已复制。"
-                        }, modifier = Modifier.weight(1f)) { Text("📋 复制本页") }
-                        AppOutlinedButton(onClick = { confirmClear = true }, modifier = Modifier.weight(1f)) { Text("清空本页") }
+                        }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("📋 复制本页") }
+                        AppOutlinedButton(onClick = { confirmClear = true }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("清空本页") }
                     }
-                    Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         AppOutlinedButton(onClick = {
                             if (page.body.isBlank()) { noteMsg = "本页是空的，先写点东西。"; return@AppOutlinedButton }
                             val list = state.notes.toMutableList()
                             list.add(Note("n" + System.currentTimeMillis(), page.title.ifBlank { "备忘录" }, page.body, System.currentTimeMillis()))
                             state.notes = list; state.store.saveNotes(list)
                             noteMsg = "✅ 已存为笔记，去「我的笔记」查看。"
-                        }, modifier = Modifier.weight(1f)) { BiText("📝 存为笔记") }
+                        }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("📝 存为笔记") }
                         AppOutlinedButton(onClick = {
                             if (ms.pages.size <= 1) noteMsg = "至少保留一页，不能删最后一页。"
                             else confirmDelete = true
-                        }, modifier = Modifier.weight(1f)) { Text("删除本页") }
+                        }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("删除本页") }
                     }
                     Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("透明度 ${ms.opacity}%", fontSize = 13.sp)
@@ -1036,9 +1039,9 @@ fun FloatingMemoOverlay(state: AppState, pkActive: Boolean) {
                             modifier = Modifier.weight(1f).padding(horizontal = 8.dp)
                         )
                     }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        AppOutlinedButton(onClick = { ms.opacity = 55; persist() }, modifier = Modifier.weight(1f)) { Text("半透明 55%") }
-                        AppOutlinedButton(onClick = { ms.opacity = 100; persist() }, modifier = Modifier.weight(1f)) { Text("不透明 100%") }
+                    Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        AppOutlinedButton(onClick = { ms.opacity = 55; persist() }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("半透明 55%") }
+                        AppOutlinedButton(onClick = { ms.opacity = 100; persist() }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("不透明 100%") }
                     }
                     if (noteMsg.isNotEmpty()) Text(noteMsg, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
                 }

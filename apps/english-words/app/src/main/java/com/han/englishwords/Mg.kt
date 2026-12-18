@@ -26,6 +26,9 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import kotlinx.coroutines.delay
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.height
 
 /* ================= MG动画讲解 (v2.30 / web v38) =================
    3 段竖屏教学视频随 App 打包（assets/mg 目录下 mp4 + SRT 字幕）：
@@ -191,37 +194,37 @@ fun MgScreen(state: AppState, back: () -> Unit) {
             valueRange = 0f..1f, modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
         )
         /* 播放控制：4 按钮横向一行等宽 */
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            AppOutlinedButton(onClick = { if (seg > 1) { seg -= 1; persist(); seekTo = 0 } }, modifier = Modifier.weight(1f), enabled = seg > 1) { BiText("⏮ 上一段") }
+        Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            AppOutlinedButton(onClick = { if (seg > 1) { seg -= 1; persist(); seekTo = 0 } }, modifier = Modifier.weight(1f).fillMaxHeight(), enabled = seg > 1) { BiText("⏮ 上一段") }
             AppButton(onClick = {
                 playing = !playing
                 if (playing) videoRef.value?.start() else videoRef.value?.pause()
-            }, modifier = Modifier.weight(1f)) { BiText(if (playing) "⏸ 暂停" else "▶ 播放") }
+            }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText(if (playing) "⏸ 暂停" else "▶ 播放") }
             AppOutlinedButton(onClick = {
                 posMs = 0; videoRef.value?.seekTo(0)
                 if (!playing) { playing = true; videoRef.value?.start() }
-            }, modifier = Modifier.weight(1f)) { BiText("↺ 从头播放") }
-            AppOutlinedButton(onClick = { if (seg < 3) { seg += 1; persist(); seekTo = 0 } }, modifier = Modifier.weight(1f), enabled = seg < 3) { BiText("下一段 ⏭") }
+            }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("↺ 从头播放") }
+            AppOutlinedButton(onClick = { if (seg < 3) { seg += 1; persist(); seekTo = 0 } }, modifier = Modifier.weight(1f).fillMaxHeight(), enabled = seg < 3) { BiText("下一段 ⏭") }
         }
         /* 选段：3 按钮横向一行等宽 */
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             MG_SEGS.forEachIndexed { i, sg ->
-                AppFilterChip(selected = seg == i + 1, onClick = { seg = i + 1; persist(); seekTo = 0 }, label = { BiText("第${i + 1}段") }, modifier = Modifier.weight(1f))
+                AppFilterChip(selected = seg == i + 1, onClick = { seg = i + 1; persist(); seekTo = 0 }, label = { BiText("第${i + 1}段") }, modifier = Modifier.weight(1f).fillMaxHeight())
             }
         }
         /* 配音：2 按钮等宽 */
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             AppFilterChip(selected = lang == "cn", onClick = {
                 if (lang != "cn") { seekTo = posMs; lang = "cn"; persist() }
-            }, label = { BiText("中文配音") }, modifier = Modifier.weight(1f))
+            }, label = { BiText("中文配音") }, modifier = Modifier.weight(1f).fillMaxHeight())
             AppFilterChip(selected = lang == "en", onClick = {
                 if (lang != "en") { seekTo = posMs; lang = "en"; persist() }
-            }, label = { BiText("英文配音") }, modifier = Modifier.weight(1f))
+            }, label = { BiText("英文配音") }, modifier = Modifier.weight(1f).fillMaxHeight())
         }
         /* 字幕：4 按钮横向一行等宽 */
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("zh" to "中文字幕", "en" to "英文字幕", "dual" to "双字幕", "off" to "关字幕").forEach { (id, label) ->
-                AppFilterChip(selected = sub == id, onClick = { sub = id; persist() }, label = { Text(label, fontSize = 12.sp) }, modifier = Modifier.weight(1f))
+                AppFilterChip(selected = sub == id, onClick = { sub = id; persist() }, label = { Text(label, fontSize = 12.sp) }, modifier = Modifier.weight(1f).fillMaxHeight())
             }
         }
     }

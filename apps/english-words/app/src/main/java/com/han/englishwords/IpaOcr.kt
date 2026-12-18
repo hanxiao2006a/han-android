@@ -47,6 +47,9 @@ import java.net.HttpURLConnection
 import java.net.URL
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.height
 
 /* ================= 音标练习 (mirror web ipaView) ================= */
 
@@ -81,10 +84,10 @@ fun IpaScreen(state: AppState, speakText: (String) -> Unit, back: () -> Unit, on
     Text("🔤 音标练习（48 个国际音标）", fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 8.dp))
     Text(ipaProgressText(state.ipaProg), fontSize = 13.sp, modifier = Modifier.fillMaxWidth())
 
-    Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        AppButton(onClick = { newQuiz(1) }, modifier = Modifier.weight(1f)) { BiText("🎧 听音选音标") }
-        AppButton(onClick = { newQuiz(2) }, modifier = Modifier.weight(1f)) { BiText("👀 看音标选单词") }
-        AppButton(onClick = { newQuiz(3) }, modifier = Modifier.weight(1f)) { BiText("🔡 看单词选音标") }
+    Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        AppButton(onClick = { newQuiz(1) }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("🎧 听音选音标") }
+        AppButton(onClick = { newQuiz(2) }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("👀 看音标选单词") }
+        AppButton(onClick = { newQuiz(3) }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("🔡 看单词选音标") }
     }
 
     val d = quizD
@@ -113,7 +116,7 @@ fun IpaScreen(state: AppState, speakText: (String) -> Unit, back: () -> Unit, on
                 }
                 /* v2.25 卡片按钮对称: 音标测验四选项 2×2, 奇数行等分整行不留尾巴 */
                 quizOpts.symCardRows(2).forEach { row ->
-                    Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         row.forEach { o ->
                             AppOutlinedButton(
                                 onClick = {
@@ -123,7 +126,7 @@ fun IpaScreen(state: AppState, speakText: (String) -> Unit, back: () -> Unit, on
                                         quizFb = ipaFeedback(d, ok)
                                     }
                                 },
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier.weight(1f).fillMaxHeight()
                             ) { Text(ipaOptionLabel(quizMode, o)) }
                         }
                     }
@@ -362,11 +365,11 @@ fun OcrScreen(
         "拍照或选图片识别中英文文字，再一键翻译（自动判断中→英 / 英→中）。识别用手机端 ML Kit 文字识别（中文+拉丁文模型随应用打包，首次使用无需下载，离线可识别；若系统提示下载模型，联网下载后即可离线识别）；整句翻译在线用免费翻译接口，离线自动用内置词典逐词释义兜底。",
         fontSize = 13.sp, modifier = Modifier.fillMaxWidth()
     )
-    Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        AppButton(onClick = { onTakePhoto() }, modifier = Modifier.weight(1f)) { BiText("📷 拍照") }
+    Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        AppButton(onClick = { onTakePhoto() }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("📷 拍照") }
         AppButton(onClick = {
             pickLauncher.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-        }, modifier = Modifier.weight(1f)) { Text("🖼 选择图片") }
+        }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("🖼 选择图片") }
     }
     if (camDenied) {
         AppOutlinedButton(onClick = {
@@ -397,20 +400,20 @@ fun OcrScreen(
     if (words.isNotEmpty()) {
         Text("点英文单词查音标释义：", fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
         words.chunked(4).forEach { row ->
-            Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 row.forEach { w ->
                     AppOutlinedButton(onClick = {
                         val lk = state.lookup(w)
                         val word = if (lk != null) Word(lk.first, lk.second.p, lk.second.m, "", "")
                         else Word(w, "", "（词库里暂无这个词）", "", "")
                         onDetail(word, "拍照翻译")
-                    }, modifier = Modifier.weight(1f)) { Text(w) }
+                    }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text(w) }
                 }
                 if (row.size < 4) repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
-    Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         AppButton(onClick = {
             val txt = text.trim()
             if (txt.isEmpty()) { toast = "先拍照识别，或在框里输入/粘贴文字。"; return@AppButton }
@@ -424,18 +427,18 @@ fun OcrScreen(
                     else ocrOfflineZhEnText()
                 }
             }
-        }, modifier = Modifier.weight(1f)) { Text("🌐 一键翻译") }
+        }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("🌐 一键翻译") }
         AppOutlinedButton(onClick = {
             val t = text.trim()
             if (t.isEmpty()) { toast = "没有可朗读的文字。"; return@AppOutlinedButton }
             if (ocrIsChinese(t)) speakZh(t) else speakText(t)
-        }, modifier = Modifier.weight(1f)) { BiText("🔊 朗读原文") }
+        }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("🔊 朗读原文") }
     }
     GroupLabel("翻译结果")
     Card(Modifier.fillMaxWidth()) {
         ZhText(result, fontSize = 15.sp, modifier = Modifier.padding(horizontal = spec.cardPadHDp.dp, vertical = spec.cardPadVDp.dp))
     }
-    Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         AppOutlinedButton(onClick = {
             val t = text.trim()
             if (t.isEmpty()) { toast = "没有可保存的文字。"; return@AppOutlinedButton }
@@ -444,7 +447,7 @@ fun OcrScreen(
             list.add(Note("n" + System.currentTimeMillis(), ocrNoteTitle(now), t + "\n\n\n" + result, System.currentTimeMillis()))
             state.notes = list; state.store.saveNotes(list)
             toast = "✅ 已存入笔记。"
-        }, modifier = Modifier.weight(1f)) { BiText("📝 存入笔记") }
+        }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("📝 存入笔记") }
         AppOutlinedButton(onClick = {
             val t = text.trim()
             if (t.isEmpty()) { toast = "没有可导入的文字。"; return@AppOutlinedButton }
@@ -455,13 +458,13 @@ fun OcrScreen(
             state.books = list; state.store.saveBooks(list)
             toast = "✅ 已导入为阅读材料，去「电子书」里打开阅读（可点词查义、开音标标注）。"
             onReadBook(book)
-        }, modifier = Modifier.weight(1f)) { BiText("📚 导入为阅读材料") }
+        }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("📚 导入为阅读材料") }
         AppOutlinedButton(onClick = {
             val t = text.trim()
             if (t.isEmpty()) { toast = "没有可导出的文字。"; return@AppOutlinedButton }
             pendingExport = t + "\n\n\n" + result
             exportLauncher.launch("拍照翻译.txt")
-        }, modifier = Modifier.weight(1f)) { BiText("⬇ 导出 TXT") }
+        }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("⬇ 导出 TXT") }
     }
     if (toast.isNotEmpty()) Text(toast, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
 }

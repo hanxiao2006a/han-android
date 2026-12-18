@@ -30,6 +30,9 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.random.Random
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.height
 
 /* ================= 记录与好友PK（使用时长 + 游戏战绩 + 好友PK + 单局邀请PK） =================
    数据层与网页版（fen-ji-bei-dan-ci index.html 的 REC_* / rec* / pk* 逻辑）逐字段镜像，
@@ -1602,11 +1605,11 @@ fun RecordsScreen(
         }
         DescCard(DESC_RECORDS)
         Row(
-            Modifier.fillMaxWidth(),
+            Modifier.height(IntrinsicSize.Max).fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             listOf("总览", "时长", "战绩", "好友PK", "PK对局").forEachIndexed { i, label ->
-                AppFilterChip(selected = tab == i, onClick = { tab = i }, label = { Text(label) }, modifier = Modifier.weight(1f))
+                AppFilterChip(selected = tab == i, onClick = { tab = i }, label = { Text(label) }, modifier = Modifier.weight(1f).fillMaxHeight())
             }
         }
 
@@ -1876,9 +1879,9 @@ private fun RecTimeTab(usage: UsageTracker, refreshKey: Int, onClear: () -> Unit
     GroupLabel("⏱ 使用时长")
     /* v2.26 对称双语网格: range chips 2×2 equal grid */
     listOf("today" to "今日", "week" to "本周", "month" to "本月", "all" to "全部").symCardRows(3).forEach { row ->
-        Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             row.forEach { (k, label) ->
-                AppFilterChip(selected = range == k, onClick = { range = k }, label = { Text(label) }, modifier = Modifier.weight(1f))
+                AppFilterChip(selected = range == k, onClick = { range = k }, label = { Text(label) }, modifier = Modifier.weight(1f).fillMaxHeight())
             }
         }
     }
@@ -1976,11 +1979,11 @@ private fun RecFriendsTab(
             modifier = Modifier.fillMaxWidth().heightIn(min = 90.dp).padding(top = 8.dp)
         )
         Row(
-            Modifier.fillMaxWidth().padding(top = 8.dp),
+            Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            AppButton(onClick = onParse, modifier = Modifier.weight(1f)) { Text("🔍 解析并预览") }
-            AppOutlinedButton(onClick = onPickFile, modifier = Modifier.weight(1f)) { Text("📄 导入战绩 TXT") }
+            AppButton(onClick = onParse, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("🔍 解析并预览") }
+            AppOutlinedButton(onClick = onPickFile, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("📄 导入战绩 TXT") }
         }
         val pf = pendingFriend
         if (pf != null) {
@@ -1999,10 +2002,10 @@ private fun RecFriendsTab(
                     fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp)
                 )
                 Row(
-                    Modifier.fillMaxWidth().padding(top = 8.dp),
+                    Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    AppButton(onClick = onConfirmSave, modifier = Modifier.weight(1f)) { Text("✅ 确认保存到好友列表") }
+                    AppButton(onClick = onConfirmSave, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("✅ 确认保存到好友列表") }
                     AppOutlinedButton(onClick = onCancelPending) { BiText("取消") }
                 }
             }
@@ -2032,11 +2035,11 @@ private fun RecFriendsTab(
                 fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp)
             )
             Row(
-                Modifier.fillMaxWidth().padding(top = 8.dp),
+                Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                AppButton(onClick = { onSelectFriend(if (friendSel == i) null else i) }, modifier = Modifier.weight(1f)) { Text("⚔️ 和他PK") }
-                AppOutlinedButton(onClick = { onDetailFriend(if (friendDetailSel == i) null else i) }, modifier = Modifier.weight(1f)) { Text("👀 查看记录") }
+                AppButton(onClick = { onSelectFriend(if (friendSel == i) null else i) }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("⚔️ 和他PK") }
+                AppOutlinedButton(onClick = { onDetailFriend(if (friendDetailSel == i) null else i) }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("👀 查看记录") }
                 AppOutlinedButton(onClick = { onRemark(i) }) { Text("✏️ 改备注") }
             }
             AppOutlinedButton(onClick = { onDeleteFriend(i) }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) { Text("🗑 删除好友") }
@@ -2281,9 +2284,9 @@ private fun RecMatchesTab(
             label = { Text("粘贴好友的PK邀请整段文字或 XHCD-VS1: 邀请码…") },
             modifier = Modifier.fillMaxWidth().heightIn(min = 90.dp).padding(top = 8.dp)
         )
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            AppButton(onClick = onParseInvite, modifier = Modifier.weight(1f)) { Text("🔍 解析邀请") }
-            AppOutlinedButton(onClick = onPickInviteFile, modifier = Modifier.weight(1f)) { Text("📄 导入邀请 TXT") }
+        Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            AppButton(onClick = onParseInvite, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("🔍 解析邀请") }
+            AppOutlinedButton(onClick = onPickInviteFile, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("📄 导入邀请 TXT") }
         }
         val p = pendingInvite
         if (p != null) {
@@ -2307,8 +2310,8 @@ private fun RecMatchesTab(
                     },
                     fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp)
                 )
-                Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AppButton(onClick = onAcceptInvite, modifier = Modifier.weight(1f)) { BiText("⚔️ 开始应战") }
+                Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AppButton(onClick = onAcceptInvite, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("⚔️ 开始应战") }
                     AppOutlinedButton(onClick = onSaveInvite) { Text("先保存") }
                     AppOutlinedButton(onClick = onCancelInvite) { Text("先不打") }
                 }
@@ -2325,9 +2328,9 @@ private fun RecMatchesTab(
             label = { Text("粘贴好友的PK结果整段文字或 XHCD-VSR1: 结果码…") },
             modifier = Modifier.fillMaxWidth().heightIn(min = 90.dp).padding(top = 8.dp)
         )
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            AppButton(onClick = onParseResult, modifier = Modifier.weight(1f)) { Text("🔍 导入结果") }
-            AppOutlinedButton(onClick = onPickResultFile, modifier = Modifier.weight(1f)) { Text("📄 导入结果 TXT") }
+        Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            AppButton(onClick = onParseResult, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("🔍 导入结果") }
+            AppOutlinedButton(onClick = onPickResultFile, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("📄 导入结果 TXT") }
         }
     }
 
@@ -2363,10 +2366,10 @@ private fun RecMatchesTab(
                     )
                 }
                 Text(st.second + (if (summary.isNotEmpty()) " · $summary" else "") + verdict, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
-                Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     AppButton(
                         onClick = { onSelectMatch(if (matchSel == m.id) null else m.id) },
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f).fillMaxHeight()
                     ) { Text("查看详情") }
                     AppOutlinedButton(onClick = { onDeleteMatch(m) }) { BiText("🗑 删除对局") }
                 }
@@ -2488,17 +2491,17 @@ private fun RecMatchDetailCard(
             }
         }
 
-        Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (my == null) {
-                AppButton(onClick = { onPlayPk(m) }, modifier = Modifier.weight(1f)) {
+                AppButton(onClick = { onPlayPk(m) }, modifier = Modifier.weight(1f).fillMaxHeight()) {
                     Text(if (m.role == "inviter" && m.mode == "challenge") "🎯 打挑战局" else "⚔️ 应战")
                 }
             }
             if (m.role == "inviter" && (m.mode == "versus" || my != null)) {
-                AppOutlinedButton(onClick = { onShareInvite(m) }, modifier = Modifier.weight(1f)) { Text("📤 分享邀请") }
+                AppOutlinedButton(onClick = { onShareInvite(m) }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("📤 分享邀请") }
             }
             if (my != null) {
-                AppOutlinedButton(onClick = { onShareResult(m) }, modifier = Modifier.weight(1f)) { Text("📤 分享我的结果") }
+                AppOutlinedButton(onClick = { onShareResult(m) }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("📤 分享我的结果") }
             }
         }
         AppOutlinedButton(onClick = { onDeleteMatch(m) }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) { BiText("🗑 删除对局") }
@@ -2592,9 +2595,9 @@ fun PkInviteSetupDialog(
                     Text("题量（答对多少题结算）", fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
                     /* v2.26 对称双语网格: PK option chips equal-width grid */
                     (listOf(5, 10, 15, 20).map { it as Int? } + listOf<Int?>(null)).symCardRows(3).forEach { row ->
-                        Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             row.forEach { n ->
-                                AppFilterChip(selected = qCount == n, onClick = { qCount = n }, label = { Text(if (n == null) "不限题量" else "答对 $n 题") }, modifier = Modifier.weight(1f))
+                                AppFilterChip(selected = qCount == n, onClick = { qCount = n }, label = { Text(if (n == null) "不限题量" else "答对 $n 题") }, modifier = Modifier.weight(1f).fillMaxHeight())
                             }
                         }
                     }
@@ -2604,9 +2607,9 @@ fun PkInviteSetupDialog(
                 if (gameId == "action") {
                     Text("西游取经模式（PK局锁定）", fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
                     ACTION_MODES.symCardRows(3).forEach { row ->
-                        Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             row.forEach { am ->
-                                AppFilterChip(selected = actionMode == am.id, onClick = { actionMode = am.id }, label = { Text(am.name) }, modifier = Modifier.weight(1f))
+                                AppFilterChip(selected = actionMode == am.id, onClick = { actionMode = am.id }, label = { Text(am.name) }, modifier = Modifier.weight(1f).fillMaxHeight())
                             }
                         }
                     }

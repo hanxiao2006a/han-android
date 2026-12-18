@@ -58,6 +58,9 @@ import java.io.FileOutputStream
 import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.random.Random
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.height
 
 fun shareText(context: Context, text: String) {
     shareText(context, "一键分享", text)
@@ -353,10 +356,10 @@ GUDIAN_GROUPS.forEach { (gname, colls) ->
 GroupLabel(gname)
 /* v2.26 对称双语网格: collection chips equal-width grid */
 colls.symCardRows(3).forEach { row ->
-Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
 row.forEach { c ->
 val label = if (c == "mine") "我的文集" else "${COLL_NAMES[c]}（${state.poemsOf(c).size}）"
-AppFilterChip(selected = coll == c, onClick = { coll = c}, label = { Text(label)}, modifier = Modifier.weight(1f))
+AppFilterChip(selected = coll == c, onClick = { coll = c}, label = { Text(label)}, modifier = Modifier.weight(1f).fillMaxHeight())
 }
 }
 }
@@ -378,13 +381,13 @@ Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
 Text(c.name, fontSize = spec.fsRowSp.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (spec.fsRowSp * 0.02).sp)
 Text("${c.poems.size} 篇", fontSize = 12.sp)
 }
-Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-AppButton(onClick = { coll = "mine:${c.id}"}, modifier = Modifier.weight(1f)) { BiText("📖 打开")}
-AppOutlinedButton(onClick = { pendingExport = exportCollectionText(c.name, c.poems); exportLauncher.launch("${c.name}.txt")}, modifier = Modifier.weight(1f)) { BiText("⬇ 导出")}
+Row(Modifier.height(IntrinsicSize.Max).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+AppButton(onClick = { coll = "mine:${c.id}"}, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("📖 打开")}
+AppOutlinedButton(onClick = { pendingExport = exportCollectionText(c.name, c.poems); exportLauncher.launch("${c.name}.txt")}, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("⬇ 导出")}
 AppOutlinedButton(onClick = {
 val list = state.gudianColls.filter { it.id!= c.id}.toMutableList()
 state.gudianColls = list; state.store.saveGudianColls(list)
-}, modifier = Modifier.weight(1f)) { BiText("删除")}
+}, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("删除")}
 }
 }
 }
@@ -396,9 +399,9 @@ Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrang
 AppFilterChip(selected = state.yzExport, onClick = { state.setYzExport(!state.yzExport) }, label = { Text((if (state.yzExport) "✅" else "⬜") + " 导出含译文注解") })
 Text(yzCoverageText(coll, poems.size, state.data.gudian.yz), fontSize = 12.sp)
 }
-Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-AppOutlinedButton(onClick = { pendingExport = exportCollectionText(cname, poems, { state.yzOf(it) }, state.yzExport) { state.yzNoteLinesOf(it) }; exportLauncher.launch("$cname.txt")}, modifier = Modifier.weight(1f)) { Text("⬇ 导出整部")}
-AppOutlinedButton(onClick = { shareText(context, exportCollectionText(cname, poems, { state.yzOf(it) }, state.yzExport) { state.yzNoteLinesOf(it) }.take(4000))}, modifier = Modifier.weight(1f)) { BiText("📤 一键分享")}
+Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+AppOutlinedButton(onClick = { pendingExport = exportCollectionText(cname, poems, { state.yzOf(it) }, state.yzExport) { state.yzNoteLinesOf(it) }; exportLauncher.launch("$cname.txt")}, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("⬇ 导出整部")}
+AppOutlinedButton(onClick = { shareText(context, exportCollectionText(cname, poems, { state.yzOf(it) }, state.yzExport) { state.yzNoteLinesOf(it) }.take(4000))}, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("📤 一键分享")}
 }
 var showCount by remember(coll) { mutableIntStateOf(60) }
 AdaptiveCardRows(poems.take(showCount)) { p ->
@@ -418,13 +421,13 @@ if (p.authorLine.isNotEmpty()) ZhText(p.authorLine, fontSize = 13.sp)
 state.yzOf(p)?.let { yze -> Text(if (yze.gai) "译文概要" else "有译文注解", fontSize = 12.sp, fontWeight = FontWeight.Bold) }
 ZhText(p.firstLine.take(44), fontSize = 13.sp)
 /* v2.25 卡片按钮对称: 四按钮 2×2 等宽等高 (上行阅读/朗读, 下行背诵/收藏) */
-Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-AppButton(onClick = { onOpenPoem(p, false)}, modifier = Modifier.weight(1f)) { BiText("📖 阅读")}
-AppOutlinedButton(onClick = { onOpenPoem(p, true)}, modifier = Modifier.weight(1f)) { BiText("🔊 朗读")}
+Row(Modifier.height(IntrinsicSize.Max).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+AppButton(onClick = { onOpenPoem(p, false)}, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("📖 阅读")}
+AppOutlinedButton(onClick = { onOpenPoem(p, true)}, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("🔊 朗读")}
 }
-Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-AppOutlinedButton(onClick = { onRecite(p)}, modifier = Modifier.weight(1f)) { BiText(if (p.long) "🧠 节选背诵" else "🧠 背诵")}
-AppOutlinedButton(onClick = { state.togglePoemFav(p)}, modifier = Modifier.weight(1f)) { BiText(if (state.isPoemFav(p)) "★ 已收藏" else "☆ 收藏")}
+Row(Modifier.height(IntrinsicSize.Max).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+AppOutlinedButton(onClick = { onRecite(p)}, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText(if (p.long) "🧠 节选背诵" else "🧠 背诵")}
+AppOutlinedButton(onClick = { state.togglePoemFav(p)}, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText(if (state.isPoemFav(p)) "★ 已收藏" else "☆ 收藏")}
 }
 }
 }
@@ -525,18 +528,18 @@ return found
 AppOutlinedButton(onClick = back, modifier = Modifier.fillMaxWidth()) { BiText("⬅ 返回")}
 Text(poem.title, fontSize = 22.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
 if (poem.authorLine.isNotEmpty()) Text(poem.authorLine, fontSize = 14.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-AppOutlinedButton(onClick = { setPoemFs(poemFs - 2)}, modifier = Modifier.weight(1f)) { Text("A- 字号")}
-AppOutlinedButton(onClick = { setPoemFs(poemFs + 2)}, modifier = Modifier.weight(1f)) { Text("A+ 字号")}
+Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+AppOutlinedButton(onClick = { setPoemFs(poemFs - 2)}, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("A- 字号")}
+AppOutlinedButton(onClick = { setPoemFs(poemFs + 2)}, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("A+ 字号")}
 if (poem.long) {
-AppOutlinedButton(onClick = { state.markPoemKnown(poem,!state.isPoemKnown(poem))}, modifier = Modifier.weight(1f)) {
+AppOutlinedButton(onClick = { state.markPoemKnown(poem,!state.isPoemKnown(poem))}, modifier = Modifier.weight(1f).fillMaxHeight()) {
 Text(if (state.isPoemKnown(poem)) "✅ 已读完" else "标记读完")
 }
 }
 }
-Row(Modifier.fillMaxWidth().padding(top = spec.gapDp.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = spec.gapDp.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
 listOf("orig", "trans", "note").forEach { t ->
-AppFilterChip(selected = tab == t, onClick = { if (tab != t) { tab = t; raStop() } }, label = { BiText(yzTabLabel(t, yz)) }, modifier = Modifier.weight(1f))
+AppFilterChip(selected = tab == t, onClick = { if (tab != t) { tab = t; raStop() } }, label = { BiText(yzTabLabel(t, yz)) }, modifier = Modifier.weight(1f).fillMaxHeight())
 }
 }
 Card(Modifier.fillMaxWidth().padding(top = spec.gapDp.dp)) {
@@ -634,29 +637,29 @@ Column(Modifier.padding(14.dp)) { Text("我的笔记：$it", fontSize = 14.sp)}
 }
 Card(Modifier.fillMaxWidth().padding(top = 10.dp)) {
 Column(Modifier.padding(12.dp)) {
-Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
 AppButton(onClick = {
 when {
 ra.poem?.id == poem.id && ra.tab == tab && ra.playing -> raPause()
 ra.poem?.id == poem.id && ra.tab == tab && ra.paused -> raResume()
 else -> raStart(poem, 0, tab)
 }
-}, modifier = Modifier.weight(1f)) {
+}, modifier = Modifier.weight(1f).fillMaxHeight()) {
 Text(when {
 ra.poem?.id == poem.id && ra.tab == tab && ra.playing -> "⏸ 暂停"
 ra.poem?.id == poem.id && ra.tab == tab && ra.paused -> "▶ 继续"
 else -> yzSpeakLabel(tab)
 })
 }
-AppOutlinedButton(onClick = { raStop()}, modifier = Modifier.weight(1f)) { BiText("⏹ 停止")}
-AppOutlinedButton(onClick = { raStart(poem, if (ra.poem?.id == poem.id && ra.tab == tab) ra.idx else 0, tab)}, modifier = Modifier.weight(1f)) { BiText("🔁 重播本句")}
+AppOutlinedButton(onClick = { raStop()}, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("⏹ 停止")}
+AppOutlinedButton(onClick = { raStart(poem, if (ra.poem?.id == poem.id && ra.tab == tab) ra.idx else 0, tab)}, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("🔁 重播本句")}
 }
-Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+Row(Modifier.height(IntrinsicSize.Max).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
 AppOutlinedButton(onClick = {
 setRate((rateIdx + 1) % 3)
 if (ra.poem?.id == poem.id && (ra.playing || ra.paused)) raStart(poem, ra.idx, ra.tab)
-}, modifier = Modifier.weight(1f)) { Text("语速：${rateNames[rateIdx]}")}
-AppOutlinedButton(onClick = { setLoopMode(nextLoopMode(loopMode))}, modifier = Modifier.weight(1f)) { Text(loopLabel(loopMode))}
+}, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("语速：${rateNames[rateIdx]}")}
+AppOutlinedButton(onClick = { setLoopMode(nextLoopMode(loopMode))}, modifier = Modifier.weight(1f).fillMaxHeight()) { Text(loopLabel(loopMode))}
 }
 Text(
 when {
@@ -669,15 +672,15 @@ fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp)
 }
 }
 /* v2.25 卡片按钮对称: 阅读页六按钮 3+3 三等分 */
-Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-AppButton(onClick = { onRecite(poem)}, modifier = Modifier.weight(1f)) { BiText(if (poem.long) "🧠 节选背诵" else "🧠 背诵")}
-AppOutlinedButton(onClick = { state.togglePoemFav(poem)}, modifier = Modifier.weight(1f)) { BiText(if (state.isPoemFav(poem)) "★ 已收藏" else "☆ 收藏")}
-AppOutlinedButton(onClick = { onNote(Word(poem.title, "", "", "", "", "poem", poem.k))}, modifier = Modifier.weight(1f)) { BiText("📝 笔记")}
+Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+AppButton(onClick = { onRecite(poem)}, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText(if (poem.long) "🧠 节选背诵" else "🧠 背诵")}
+AppOutlinedButton(onClick = { state.togglePoemFav(poem)}, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText(if (state.isPoemFav(poem)) "★ 已收藏" else "☆ 收藏")}
+AppOutlinedButton(onClick = { onNote(Word(poem.title, "", "", "", "", "poem", poem.k))}, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("📝 笔记")}
 }
-Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-AppOutlinedButton(onClick = { onShadow(poem.lines.joinToString("").take(300))}, modifier = Modifier.weight(1f)) { BiText("🎤 跟读")}
-AppOutlinedButton(onClick = { shareText(context, poemShareText(poem, yz))}, modifier = Modifier.weight(1f)) { BiText("📤 一键分享")}
-AppOutlinedButton(onClick = { pendingExport = poemPlainText(poem, yz, state.yzExport, state.yzNoteLinesOf(poem)); exportLauncher.launch("${poem.title}.txt")}, modifier = Modifier.weight(1f)) { BiText("⬇ 导出 TXT")}
+Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+AppOutlinedButton(onClick = { onShadow(poem.lines.joinToString("").take(300))}, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("🎤 跟读")}
+AppOutlinedButton(onClick = { shareText(context, poemShareText(poem, yz))}, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("📤 一键分享")}
+AppOutlinedButton(onClick = { pendingExport = poemPlainText(poem, yz, state.yzExport, state.yzNoteLinesOf(poem)); exportLauncher.launch("${poem.title}.txt")}, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("⬇ 导出 TXT")}
 }
 Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
 AppFilterChip(selected = state.yzExport, onClick = { state.setYzExport(!state.yzExport) }, label = { Text((if (state.yzExport) "✅" else "⬜") + " 导出含译文注解") })
@@ -685,9 +688,9 @@ Text("导出/分享本篇时带上译文与注解", fontSize = 12.sp)
 }
 val list = state.poemsOf(poem.coll)
 val pos = list.indexOfFirst { it.id == poem.id}
-Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-AppOutlinedButton(onClick = { if (pos > 0) onOpenPoem(list[pos - 1], ra.playing)}, enabled = pos > 0, modifier = Modifier.weight(1f)) { BiText("⬅ 上一篇")}
-AppOutlinedButton(onClick = { if (pos >= 0 && pos + 1 < list.size) onOpenPoem(list[pos + 1], ra.playing)}, enabled = pos >= 0 && pos + 1 < list.size, modifier = Modifier.weight(1f)) { BiText("下一篇 ➡")}
+Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+AppOutlinedButton(onClick = { if (pos > 0) onOpenPoem(list[pos - 1], ra.playing)}, enabled = pos > 0, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("⬅ 上一篇")}
+AppOutlinedButton(onClick = { if (pos >= 0 && pos + 1 < list.size) onOpenPoem(list[pos + 1], ra.playing)}, enabled = pos >= 0 && pos + 1 < list.size, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("下一篇 ➡")}
 }
 
 lookup?.let { (ch, sentence, sentIdx) ->
@@ -751,9 +754,9 @@ fun ReciteScreen(state: AppState, speakZh: (String) -> Unit, back: () -> Unit, o
     AppOutlinedButton(onClick = back, modifier = Modifier.fillMaxWidth()) { Text("⬅ 返回阅读") }
     Text("🧠 背诵《${poem.title}》", fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 8.dp))
     if (windowed) Text("节选第 ${winStart + 1}–${winStart + 12} 句 / 共 ${allSents.size} 句", fontSize = 13.sp)
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf("🕳 挖空填空", "✍️ 逐句默写", "📝 全文默写").forEachIndexed { i, label ->
-            AppFilterChip(selected = mode == i, onClick = { mode = i }, label = { BiText(label) }, modifier = Modifier.weight(1f))
+            AppFilterChip(selected = mode == i, onClick = { mode = i }, label = { BiText(label) }, modifier = Modifier.weight(1f).fillMaxHeight())
         }
     }
     Spacer(Modifier.height(10.dp))
@@ -841,10 +844,10 @@ fun ReciteScreen(state: AppState, speakZh: (String) -> Unit, back: () -> Unit, o
         }
     }
     if (feedback.isNotEmpty()) ZhText(feedback, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
-    Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        AppButton(onClick = { round++ }, modifier = Modifier.weight(1f)) { BiText("↺ 换一题") }
-        AppOutlinedButton(onClick = { onOpenPoem(poem, false) }, modifier = Modifier.weight(1f)) { BiText("📖 看原文") }
-        AppOutlinedButton(onClick = { speakZh(poem.lines.joinToString("")) }, modifier = Modifier.weight(1f)) { Text("🔊 听一遍") }
+    Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        AppButton(onClick = { round++ }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("↺ 换一题") }
+        AppOutlinedButton(onClick = { onOpenPoem(poem, false) }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("📖 看原文") }
+        AppOutlinedButton(onClick = { speakZh(poem.lines.joinToString("")) }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("🔊 听一遍") }
     }
 }
 
@@ -860,12 +863,117 @@ fun SettingsValueButton(text: String, modifier: Modifier = Modifier, onClick: ()
     ) { Text(text, fontSize = 13.sp, textAlign = TextAlign.Center, maxLines = 1, modifier = Modifier.fillMaxWidth()) }
 }
 
+/* v2.45 设置页经典列表式（Han 2026-12-18 参考图）：整宽列表行、左图标+
+   双语名称（英文小字上/中文下）、右开关项拨动开关（开=强调色、关=灰）、
+   选择/进入项当前值+右箭头、行间细分隔线、分组间留白；父级行箭头展开
+   子集、子行缩进；行底色/开关色随主题（黑色模式深色行由 colorScheme 保证）。
+   开关行整行可点（Switch 只显示状态、不单独消费点击，避免双重触发）。 */
+object SettingsGroupState {
+    val open = androidx.compose.runtime.mutableStateMapOf<String, Boolean>()
+}
+
+@Composable
+fun SettingsRowName(label: String, modifier: Modifier = Modifier) {
+    val sp = label.indexOf(' ')
+    val first = if (sp > 0) label.substring(0, sp) else ""
+    val hasIcon = first.isNotEmpty() && first.length <= 3 && first.none { it in '一'..'鿿' }
+    val icon = if (hasIcon) first else "⚙️"
+    val name = if (hasIcon) label.substring(sp + 1).trim() else label
+    val en = btnEn(name)
+    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(icon, fontSize = 19.sp, modifier = Modifier.width(30.dp), textAlign = TextAlign.Center, maxLines = 1)
+        Column(Modifier.weight(1f)) {
+            if (en != null) Text(en, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            Text(name, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
 @Composable
 fun SettingsValueRow(label: String, valueText: String, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(top = 8.dp).height(IntrinsicSize.Max), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(label, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-        SettingsValueButton(valueText, onClick = onClick)
+    val isSwitch = valueText == "开" || valueText == "关"
+    Column {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable { onClick() }.padding(vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            SettingsRowName(label, Modifier.weight(1f))
+            if (isSwitch) {
+                androidx.compose.material3.Switch(
+                    checked = valueText == "开",
+                    onCheckedChange = null,
+                    colors = androidx.compose.material3.SwitchDefaults.colors(
+                        checkedTrackColor = MaterialTheme.colorScheme.primary,
+                        uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant
+                    )
+                )
+            } else {
+                Text(valueText, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                Text("›", fontSize = 18.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        androidx.compose.material3.HorizontalDivider(
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+            modifier = Modifier.padding(start = 40.dp)
+        )
     }
+}
+
+@Composable
+fun SettingsGroup(title: String, icon: String, defaultOpen: Boolean = false, content: @Composable () -> Unit) {
+    val open = SettingsGroupState.open[title] ?: defaultOpen
+    val shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = if (open) 0.dp else 16.dp, bottomEnd = if (open) 0.dp else 16.dp)
+    Row(
+        Modifier.fillMaxWidth().padding(top = 18.dp).background(MaterialTheme.colorScheme.surfaceContainer, shape)
+            .clickable { SettingsGroupState.open[title] = !open }
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Text(icon, fontSize = 20.sp, modifier = Modifier.width(30.dp), textAlign = TextAlign.Center, maxLines = 1)
+        Column(Modifier.weight(1f)) {
+            val en = btnEn(title)
+            if (en != null) Text(en, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            Text(title, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
+        }
+        Text(if (open) "▾" else "›", fontSize = 18.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    if (open) {
+        Column(
+            Modifier.fillMaxWidth()
+                .background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(bottomStart = 16.dp, bottomEnd = 16.dp))
+                .padding(start = 14.dp, end = 14.dp, bottom = 12.dp)
+        ) { content() }
+    }
+}
+
+@Composable
+fun SettingsSubGroup(title: String, icon: String, defaultOpen: Boolean = false, content: @Composable () -> Unit) {
+    val key = "sub|$title"
+    val open = SettingsGroupState.open[key] ?: defaultOpen
+    Column {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable { SettingsGroupState.open[key] = !open }.padding(vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            SettingsRowName("$icon $title", Modifier.weight(1f))
+            Text(if (open) "▾" else "›", fontSize = 18.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        androidx.compose.material3.HorizontalDivider(
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+            modifier = Modifier.padding(start = 40.dp)
+        )
+        if (open) {
+            Column(Modifier.fillMaxWidth().padding(start = 40.dp, bottom = 10.dp)) { content() }
+        }
+    }
+}
+
+@Composable
+fun SettingsSubHeader(text: String) {
+    Text(text, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 12.dp, bottom = 2.dp))
 }
 
 @Composable
@@ -959,599 +1067,650 @@ fun SettingsScreen(state: AppState, theme: ThemeSettings, bg: BgSettings, setThe
     AppOutlinedButton(onClick = back, modifier = Modifier.fillMaxWidth()) { BiText("⬅ 返回我的") }
     Text("设置", fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 8.dp))
     /* v2.32：显示设置四项（设置首区；手机顶栏只留标题，搜索/设置在「我的」）+ MG动画讲解入口 */
-    GroupLabel("护眼 · 黑色 · 背景 · 文字透明度")
-    Text("显示设置四项都在设置里：👁️ 护眼模式、🌙 黑色模式、🖼️ 背景、Aa 文字透明度，切换立刻生效并保存在本机。手机主界面顶部是约 40% 宽居中的水晶标题字：点「晓」回正常浅色、点「寒」开黑色模式（与这里的黑色模式开关同步），点「词典」调四个水晶字的颜色/渐变/不透明度（当前：${titleAppearanceLabel(topModes)} · ${clampTitleOpacity(topModes.titleOpacity)}%，面板内可恢复默认；那里面不改背景，背景在下面「背景」调）。搜索和设置在底部「我的」里。背景等面板点空白处收起，点面板内不收起。", fontSize = 13.sp)
-    SettingsValueRow("👁️ 护眼模式", settingsOnOffText(topModes.eye)) { setTopModes(topModes.copy(eye = !topModes.eye)) }
-    SettingsValueRow("🌙 黑色模式", settingsOnOffText(topModes.dark)) { setTopModes(topModes.copy(dark = !topModes.dark)) }
-    SettingsValueRow("🖼️ 背景（预设/颜色/渐变）", "打开") { bgPanelOpen = true }
-    SettingsValueRow("Aa 文字透明度（点数值恢复100%）", "${topModes.textOpacity}%") { setTopModes(topModes.copy(textOpacity = 100)) }
-    Slider(value = topModes.textOpacity.toFloat(), onValueChange = { setTopModes(topModes.copy(textOpacity = clampTextOpacity(it.toInt()))) }, valueRange = 40f..100f, steps = 59)
-    Text("晓寒词典 · 预览文字 Listen & Pick 听音辨字", fontSize = 14.sp, modifier = Modifier.padding(top = 2.dp))
-    /* v2.35 系统字体大小：默认 130%（约放大 5 号），滑杆 80%–150% 全局缩放 */
-    GroupLabel("系统字体大小")
-    SettingsValueRow(fontScaleLabel(fontScalePct), "${clampFontScalePct(fontScalePct)}%") { setFontScalePct(FONT_SCALE_DEFAULT_PCT) }
-    Text("拖动滑杆立刻放大/缩小全 App 文字（导航、按钮、正文一起变），默认 130% 是放大约 5 个字号的效果；选择保存在本机。", fontSize = 13.sp)
-    Slider(value = clampFontScalePct(fontScalePct).toFloat(), onValueChange = { setFontScalePct(clampFontScalePct(it.toInt())) }, valueRange = 80f..150f, steps = 69)
-    Text("预览：晓寒词典 Listen & Pick 听音辨字 · 成语接龙", fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 2.dp))
-    Row(Modifier.fillMaxWidth().padding(top = 6.dp).height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        AppOutlinedButton(onClick = { setFontScalePct(FONT_SCALE_DEFAULT_PCT) }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("恢复默认（${FONT_SCALE_DEFAULT_PCT}%）", textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
-        AppOutlinedButton(onClick = { setFontScalePct(100) }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("原始大小（100%）", textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
-    }
-    /* v2.36 点击动画选项等宽 3×2 网格：同行等高、边缘对齐（anbj01） */
-    GroupLabel("按钮点击动画")
-    Text("当前：${clickAnimStyle(clickAnim).name}（${clickAnimStyle(clickAnim).desc}）。点选立刻应用到全 App 按钮，点下方预览按钮试效果；选择保存在本机。", fontSize = 13.sp)
-    val animStyles = clickAnimStyles()
-    for (rowStyles in animStyles.chunked(3)) {
-        Row(Modifier.fillMaxWidth().padding(top = 6.dp).height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (st in rowStyles) {
-                val sel = clickAnimNormalize(clickAnim) == st.id
-                AppOutlinedButton(
-                    onClick = { setClickAnim(st.id) },
-                    modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = spec.btnMinHeightDp.dp),
-                    colors = ButtonDefaults.outlinedButtonColors(containerColor = if (sel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primaryContainer, contentColor = if (sel) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onPrimaryContainer),
-                    border = BorderStroke(if (sel) 2.5.dp else 1.dp, if (sel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline)
-                ) { Text((if (sel) "✅ " else "") + st.name, fontSize = 13.sp, textAlign = TextAlign.Center, maxLines = 2, modifier = Modifier.fillMaxWidth()) }
-            }
-            repeat(3 - rowStyles.size) { Spacer(Modifier.weight(1f)) }
+    SettingsGroup("显示与外观", "🎨", defaultOpen = true) {
+        SettingsSubGroup("护眼 · 黑色 · 背景 · 文字透明度", "👁️", defaultOpen = true) {
+            Text("显示设置四项都在设置里：👁️ 护眼模式、🌙 黑色模式、🖼️ 背景、Aa 文字透明度，切换立刻生效并保存在本机。手机主界面顶部是约 40% 宽居中的水晶标题字：点「晓」回正常浅色、点「寒」开黑色模式（与这里的黑色模式开关同步），点「词典」调四个水晶字的颜色/渐变/不透明度（当前：${titleAppearanceLabel(topModes)} · ${clampTitleOpacity(topModes.titleOpacity)}%，面板内可恢复默认；那里面不改背景，背景在下面「背景」调）。搜索和设置在底部「我的」里。背景等面板点空白处收起，点面板内不收起。", fontSize = 13.sp)
+            SettingsValueRow("👁️ 护眼模式", settingsOnOffText(topModes.eye)) { setTopModes(topModes.copy(eye = !topModes.eye)) }
+            SettingsValueRow("🌙 黑色模式", settingsOnOffText(topModes.dark)) { setTopModes(topModes.copy(dark = !topModes.dark)) }
+            SettingsValueRow("🖼️ 背景（预设/颜色/渐变）", "打开") { bgPanelOpen = true }
+            SettingsValueRow("Aa 文字透明度（点数值恢复100%）", "${topModes.textOpacity}%") { setTopModes(topModes.copy(textOpacity = 100)) }
+            Slider(value = topModes.textOpacity.toFloat(), onValueChange = { setTopModes(topModes.copy(textOpacity = clampTextOpacity(it.toInt()))) }, valueRange = 40f..100f, steps = 59)
+            Text("晓寒词典 · 预览文字 Listen & Pick 听音辨字", fontSize = 14.sp, modifier = Modifier.padding(top = 2.dp))
+            /* v2.35 系统字体大小：默认 130%（约放大 5 号），滑杆 80%–150% 全局缩放 */
         }
-    }
-    AppButton(onClick = { }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { BiText("👆 点我预览动画（${clickAnimStyle(clickAnim).name}）") }
-    GroupLabel("MG动画讲解")
-    AppButton(onClick = onMg, modifier = Modifier.fillMaxWidth()) { BiText("🎬 MG动画讲解（3 段视频）") }
-    if (bgPanelOpen) {
-        BgPanelDialog(state, bg = bg, setBg = setBg, onClose = { bgPanelOpen = false })
-    }
-    GroupLabel("彩蛋")
-    /* v2.24 对称: 两按钮等宽; 彩蛋/联系作者说明移入帮助与复制提示 */
-    SettingsValueRow(tripleTapToggleText(state.tripleTap), settingsOnOffText(state.tripleTap)) { state.setTripleTap(!state.tripleTap) }
-    AppOutlinedButton(onClick = { copyAuthorQQ(context) }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { BiText("📞 联系作者") }
-    GroupLabel("文件夹选教材")
-    SettingsValueRow(folderAnimToggleText(state.folderAnim), settingsOnOffText(state.folderAnim)) { state.setFolderAnim(!state.folderAnim) }
-    AppOutlinedButton(onClick = onHelp, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { BiText("📖 查看说明") }
-    GroupLabel("主界面风格")
-    Text("平台原生主界面：安卓风（标题栏+底部五格导航+悬浮快速复习）或苹果风（大标题+分组列表+底部五格标签栏）。安卓端「自动」=安卓风。搜索、设置入口都在底部「我的」里（搜索第一项、设置第二项）。", fontSize = 13.sp)
-    Row(Modifier.fillMaxWidth().padding(top = 6.dp).height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf("auto" to "自动", "android" to "安卓风", "ios" to "苹果风").forEach { (v, label) ->
-            val sel = state.homeStyle == v
-            AppOutlinedButton(onClick = { state.setHomeStyle(v) }, modifier = Modifier.weight(1f).fillMaxHeight()) {
-                Text((if (sel) "● " else "") + label, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        SettingsSubGroup("系统字体大小", "Aa", defaultOpen = false) {
+            SettingsValueRow(fontScaleLabel(fontScalePct), "${clampFontScalePct(fontScalePct)}%") { setFontScalePct(FONT_SCALE_DEFAULT_PCT) }
+            Text("拖动滑杆立刻放大/缩小全 App 文字（导航、按钮、正文一起变），默认 130% 是放大约 5 个字号的效果；选择保存在本机。", fontSize = 13.sp)
+            Slider(value = clampFontScalePct(fontScalePct).toFloat(), onValueChange = { setFontScalePct(clampFontScalePct(it.toInt())) }, valueRange = 80f..150f, steps = 69)
+            Text("预览：晓寒词典 Listen & Pick 听音辨字 · 成语接龙", fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 2.dp))
+            Row(Modifier.fillMaxWidth().padding(top = 6.dp).height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AppOutlinedButton(onClick = { setFontScalePct(FONT_SCALE_DEFAULT_PCT) }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("恢复默认（${FONT_SCALE_DEFAULT_PCT}%）", textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
+                AppOutlinedButton(onClick = { setFontScalePct(100) }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("原始大小（100%）", textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
             }
+            /* v2.36 点击动画选项等宽 3×2 网格：同行等高、边缘对齐（anbj01） */
         }
-    }
-    GroupLabel("记录、记事与工具")
-    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        AppButton(onClick = onRecords, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("🏆 使用时长与战绩PK", textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
-        AppButton(onClick = onReminders, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("⏰ 定时记事·日历闹钟", textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
-    }
-    Row(Modifier.fillMaxWidth().padding(top = 8.dp).height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        AppOutlinedButton(onClick = onShot, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("📸 截图翻译") }
-        AppOutlinedButton(onClick = onHelp, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("📖 帮助中心·玩法大全", textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
-    }
-    MemoSettingsSection(state)
-    UpdateSettingsSection(state)
-    Text("整体布局与屏幕比例", fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
-    Text(layoutStatusText(lay, conf.screenWidthDp, conf.screenHeightDp), fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
-    layoutModes().symCardRows(2).forEach { row ->
-        Row(Modifier.fillMaxWidth().padding(top = spec.gapDp.dp).height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(spec.gapDp.dp)) {
-            row.forEach { m ->
-                AppButton(
-                    onClick = { setLayout(lay.copy(mode = m.id)) },
-                    modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = spec.btnMinHeightDp.dp),
-                    colors = if (lay.mode == m.id) ButtonDefaults.buttonColors() else ButtonDefaults.outlinedButtonColors(),
-                    border = if (lay.mode == m.id) androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text((if (lay.mode == m.id) "✓ " else "") + m.name, fontWeight = FontWeight.Bold)
-                        Text(m.desc, fontSize = 11.sp)
+        SettingsSubGroup("按钮点击动画", "✨", defaultOpen = false) {
+            Text("当前：${clickAnimStyle(clickAnim).name}（${clickAnimStyle(clickAnim).desc}）。点选立刻应用到全 App 按钮，点下方预览按钮试效果；选择保存在本机。", fontSize = 13.sp)
+            val animStyles = clickAnimStyles()
+            for (rowStyles in animStyles.chunked(3)) {
+                Row(Modifier.fillMaxWidth().padding(top = 6.dp).height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (st in rowStyles) {
+                        val sel = clickAnimNormalize(clickAnim) == st.id
+                        AppOutlinedButton(
+                            onClick = { setClickAnim(st.id) },
+                            modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = spec.btnMinHeightDp.dp),
+                            colors = ButtonDefaults.outlinedButtonColors(containerColor = if (sel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primaryContainer, contentColor = if (sel) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onPrimaryContainer),
+                            border = BorderStroke(if (sel) 2.5.dp else 1.dp, if (sel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline)
+                        ) { Text((if (sel) "✅ " else "") + st.name, fontSize = 13.sp, textAlign = TextAlign.Center, maxLines = 2, modifier = Modifier.fillMaxWidth()) }
+                    }
+                    repeat(3 - rowStyles.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+            AppButton(onClick = { }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { BiText("👆 点我预览动画（${clickAnimStyle(clickAnim).name}）") }
+        }
+        SettingsSubGroup("文件夹选教材", "📁", defaultOpen = false) {
+            SettingsValueRow(folderAnimToggleText(state.folderAnim), settingsOnOffText(state.folderAnim)) { state.setFolderAnim(!state.folderAnim) }
+            AppOutlinedButton(onClick = onHelp, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { BiText("📖 查看说明") }
+        }
+        SettingsSubGroup("主界面风格", "🏠", defaultOpen = false) {
+            Text("平台原生主界面：安卓风（标题栏+底部五格导航+悬浮快速复习）或苹果风（大标题+分组列表+底部五格标签栏）。安卓端「自动」=安卓风。搜索、设置入口都在底部「我的」里（搜索第一项、设置第二项）。", fontSize = 13.sp)
+            Row(Modifier.fillMaxWidth().padding(top = 6.dp).height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("auto" to "自动", "android" to "安卓风", "ios" to "苹果风").forEach { (v, label) ->
+                    val sel = state.homeStyle == v
+                    AppOutlinedButton(onClick = { state.setHomeStyle(v) }, modifier = Modifier.weight(1f).fillMaxHeight()) {
+                        Text((if (sel) "● " else "") + label, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                     }
                 }
             }
-            /* v2.24 对称: 奇数行等分整行 */
         }
-    }
-    Text("间距密度", fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = spec.gapLgDp.dp))
-    layoutDensities().symCardRows(3).forEach { row ->
-        Row(Modifier.fillMaxWidth().padding(top = spec.gapDp.dp).height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(spec.gapDp.dp)) {
-            row.forEach { d ->
-                AppButton(
-                    onClick = { setLayout(lay.copy(density = d.id)) },
-                    modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = spec.btnMinHeightDp.dp),
-                    colors = if (lay.density == d.id) ButtonDefaults.buttonColors() else ButtonDefaults.outlinedButtonColors(),
-                    border = if (lay.density == d.id) androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text((if (lay.density == d.id) "✓ " else "") + d.name, fontWeight = FontWeight.Bold)
-                        Text(d.desc, fontSize = 11.sp)
-                    }
-                }
-            }
-            /* v2.24 对称: 奇数行等分整行 */
-        }
-    }
-    Text("按钮震动与音效", fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = spec.gapLgDp.dp))
-    Text("点全应用的主要按钮时会有震动和音效反馈，滚动页面时不会误触发。", fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
-    SettingsValueRow("按钮震动", settingsOnOffText(fb.vibrateOn)) { setFeedback(fb.copy(vibrateOn = !fb.vibrateOn)) }
-    AppOutlinedButton(onClick = { feedbackPlayer.vibrate(fb.vibrateLevel) }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("📳 试震动", textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
-    Text("震动强度", fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = spec.gapDp.dp))
-    Row(Modifier.fillMaxWidth().padding(top = 6.dp).height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(spec.gapDp.dp)) {
-        listOf(0, 1, 2).forEach { lv ->
-            AppFilterChip(selected = fb.vibrateLevel == lv, onClick = { setFeedback(fb.copy(vibrateLevel = lv)); feedbackPlayer.vibrate(lv) },
-                label = { Text(vibrateLevelName(lv)) }, modifier = Modifier.weight(1f).fillMaxHeight())
-        }
-    }
-    SettingsValueRow("按钮音效", settingsOnOffText(fb.soundOn)) { setFeedback(fb.copy(soundOn = !fb.soundOn)) }
-    AppOutlinedButton(onClick = { feedbackPlayer.playSound(fb.soundId) }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("🔊 试听当前音效", textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
-    Text("按钮音效（点一种立刻生效并试听）", fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = spec.gapDp.dp))
-    buttonSounds().symCardRows(2).forEach { row ->
-        Row(Modifier.fillMaxWidth().padding(top = spec.gapDp.dp).height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(spec.gapDp.dp)) {
-            row.forEach { snd ->
-                AppButton(
-                    onClick = { setFeedback(fb.copy(soundId = snd.id, soundOn = true)); feedbackPlayer.playSound(snd.id) },
-                    modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = spec.btnMinHeightDp.dp),
-                    colors = if (fb.soundId == snd.id) ButtonDefaults.buttonColors() else ButtonDefaults.outlinedButtonColors(),
-                    border = if (fb.soundId == snd.id) androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text((if (fb.soundId == snd.id) "✓ " else "") + snd.name, fontWeight = FontWeight.Bold)
-                        Text(snd.desc, fontSize = 11.sp)
-                    }
-                }
-            }
-            /* v2.24 对称: 奇数行等分整行 */
-        }
-    }
-    val hasCustom = remember(customTick) { state.store.customSoundFile().let { it.exists() && it.length() > 0 } }
-    Text("自定义音效（上传）", fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = spec.gapDp.dp))
-    Card(Modifier.fillMaxWidth().padding(top = 6.dp)) {
-        Text(btnAudioFormatText(), fontSize = 13.sp, modifier = Modifier.padding(12.dp))
-    }
-    Text(if (hasCustom) "已上传自定义音效${if (fb.soundId == "custom") "（正在使用）" else ""}，保存在本机。" else "还没上传自定义音效。可以从手机里选一段短音频（mp3/wav/ogg 等）当按钮音效。", fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
-    Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(spec.gapDp.dp)) {
-        AppButton(onClick = { soundLauncher.launch(arrayOf("audio/mpeg", "audio/wav", "audio/x-wav", "audio/ogg", "audio/mp4", "audio/aac", "audio/flac")) }, modifier = Modifier.weight(1f)) { Text("🎵 上传我的音效（MP3 / WAV 等）") }
-        if (hasCustom && fb.soundId != "custom") {
-            AppOutlinedButton(onClick = { setFeedback(fb.copy(soundId = "custom", soundOn = true)); feedbackPlayer.playSound("custom") }, modifier = Modifier.weight(1f)) { Text("使用自定义音效") }
-        }
-        if (hasCustom) {
-            AppOutlinedButton(onClick = {
-                state.store.customSoundFile().delete()
-                if (fb.soundId == "custom") setFeedback(fb.copy(soundId = "click"))
-                customTick++
-                fbMsg = "已删除自定义音效，恢复内置音效。"
-            }, modifier = Modifier.weight(1f)) { Text("删除自定义音效") }
-        }
-    }
-    if (fbMsg.isNotEmpty()) Text(fbMsg, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
-    Text("按钮自定义图片", fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = spec.gapLgDp.dp))
-    Text("先点要换图的按钮，再上传图片，立刻生效。优先级：单独按钮的图片 ＞ 分组图片 ＞「全部按钮」图片。图片保存在本机应用私有目录，卸载应用或清数据会没。", fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
-    Card(Modifier.fillMaxWidth().padding(top = 6.dp)) {
-        Text(btnImageFormatText(), fontSize = 13.sp, modifier = Modifier.padding(12.dp))
-    }
-    Text("按钮尺寸（照这个尺寸做图最清晰）", fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = spec.gapDp.dp))
-    Text("「当前屏幕实测」是按你现在的屏幕、布局和间距量出来的；建议尺寸是实测的 3 倍（高清屏清晰），至少做 2 倍。改了布局或换屏幕后，重新打开设置看新数字。图片比例和按钮差太多时，「铺满裁剪」会裁掉多余部分。", fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
-    val density = LocalDensity.current.density
-    val contentWDp = minOf(conf.screenWidthDp - 2 * spec.pageXDp, spec.contentMaxDp)
-    val sizeRows = btnSizeGuide(spec, contentWDp, density)
-    Card(Modifier.fillMaxWidth().padding(top = 6.dp)) {
-        Column(Modifier.padding(12.dp)) {
-            Row(Modifier.fillMaxWidth()) {
-                Text("按钮", fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1.2f))
-                Text("当前屏幕实测", fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                Text("建议上传图片尺寸", fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1.4f))
-            }
-            Row(Modifier.fillMaxWidth().padding(top = 6.dp)) {
-                Text("全部按钮（通用图）", fontSize = 12.sp, modifier = Modifier.weight(1.2f))
-                Text("大小不一", fontSize = 12.sp, modifier = Modifier.weight(1f))
-                Text("建议 900×300（约 3:1），配「铺满裁剪」", fontSize = 12.sp, modifier = Modifier.weight(1.4f))
-            }
-            sizeRows.forEach { r ->
-                val rec = btnImgRecommend(r.wPx, r.hPx)
-                Row(Modifier.fillMaxWidth().padding(top = 6.dp)) {
-                    Text(r.name, fontSize = 12.sp, modifier = Modifier.weight(1.2f))
-                    Text("约 ${r.wPx}×${r.hPx} px", fontSize = 12.sp, modifier = Modifier.weight(1f))
-                    Text("${rec.w}×${rec.h} px（至少 ${rec.minW}×${rec.minH}）", fontSize = 12.sp, modifier = Modifier.weight(1.4f))
-                }
-            }
-        }
-    }
-    Text("要换图的按钮", fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = spec.gapDp.dp))
-    val biAvailable = remember(biTick) { state.store.btnImgAvailable() }
-    val biMeta = remember(biTick) { state.store.loadBtnImgMeta() }
-    btnImgTargets().symCardRows(3).forEach { row ->
-        Row(Modifier.fillMaxWidth().padding(top = 6.dp).height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            row.forEach { t ->
-                AppFilterChip(
-                    selected = biTarget == t.id, onClick = { biTarget = t.id },
-                    label = { Text((if (t.id in biAvailable) "🖼 " else "") + t.name) },
-                    modifier = Modifier.weight(1f).fillMaxHeight()
-                )
-            }
-            /* v2.24 对称: 奇数行等分整行 */
-        }
-    }
-    val biMetaT = btnImgTargets().firstOrNull { it.id == biTarget } ?: btnImgTargets()[0]
-    val biFrom = btnImgInheritedFrom(biTarget, biAvailable)
-    val biPreviewBmp = remember(biTick, biTarget) {
-        if (biFrom.isEmpty()) null else state.store.btnImgBitmap(biFrom)?.asImageBitmap()
-    }
-    Box(
-        Modifier.fillMaxWidth().height(64.dp).padding(top = 8.dp)
-            .border(1.dp, Color.LightGray, RoundedCornerShape(12.dp))
-            .btnImgBg(biTarget, RoundedCornerShape(12.dp)),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            if (biPreviewBmp != null) "${biMetaT.name}预览" else "${biMetaT.name}：还没设置图片",
-            fontSize = 13.sp, color = if (biPreviewBmp != null) Color.White else MaterialTheme.colorScheme.onSurface
-        )
-    }
-    val biSizeTxt = if (biMetaT.sizeKey == "all") "建议图片 900×300 px（约 3:1）。"
-    else btnSizeForKey(sizeRows, biMetaT.sizeKey)?.let { sz ->
-        val r = btnImgRecommend(sz.wPx, sz.hPx)
-        "这个按钮当前约 ${sz.wPx}×${sz.hPx} px，建议图片 ${r.w}×${r.h} px（至少 ${r.minW}×${r.minH}）。"
-    } ?: ""
-    val biOwn = biMeta[biTarget]
-    val biStateTxt = when {
-        biTarget in biAvailable -> "已单独设置：${biOwn?.first?.ifEmpty { "图片" } ?: "图片"}${if (biOwn != null && biOwn.second > 0) "（${biOwn.second}×${biOwn.third} px）" else ""}。"
-        biFrom.isNotEmpty() -> "没单独设置，当前用的是「${btnImgTargets().firstOrNull { it.id == biFrom }?.name ?: biFrom}」的图片。"
-        else -> "还没设置图片，用的是默认按钮底色。"
-    }
-    Text("${biMetaT.desc}。$biStateTxt$biSizeTxt", fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
-    AppButton(
-        onClick = { biLauncher.launch(arrayOf("image/png", "image/jpeg", "image/webp", "image/gif", "image/bmp")) },
-        modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
-    ) { Text("🖼 上传图片给这个按钮（PNG / JPG 等）") }
-    Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        AppOutlinedButton(
-            onClick = {
-                state.store.deleteBtnImage(biTarget)
-                biTick++
-                onBtnImagesChanged()
-                biMsg = "这个按钮的图片已删除"
-            },
-            enabled = biTarget in biAvailable, modifier = Modifier.weight(1f)
-        ) { Text("删除这个按钮的图片") }
-        AppOutlinedButton(
-            onClick = {
-                state.store.clearBtnImages()
-                biTick++
-                onBtnImagesChanged()
-                biMsg = "全部按钮图片已清除"
-            },
-            modifier = Modifier.weight(1f)
-        ) { Text("清除全部按钮图片") }
-    }
-    if (biMsg.isNotEmpty()) Text(biMsg, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
-    Text("按钮图片构图方式", fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = spec.gapDp.dp))
-    btnImgFitModes().symCardRows(2).forEach { row ->
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp).height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            row.forEach { m ->
-                AppButton(
-                    onClick = { setBtnImg(btnImg.copy(fit = m.id)) },
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
-                    colors = if (btnImg.fit == m.id) ButtonDefaults.buttonColors() else ButtonDefaults.outlinedButtonColors(),
-                    border = if (btnImg.fit == m.id) androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text((if (btnImg.fit == m.id) "✓ " else "") + m.name, fontWeight = FontWeight.Bold)
-                        Text(m.desc, fontSize = 11.sp)
-                    }
-                }
-            }
-            /* v2.24 对称: 奇数行等分整行 */
-        }
-    }
-    SettingsValueRow("隐藏按钮文字（只显示图片）", settingsOnOffText(btnImg.hideText)) { setBtnImg(btnImg.copy(hideText = !btnImg.hideText)) }
-    Text("「隐藏按钮文字」适合图片本身已经带字的情况，只对设了图片的板块/分类/功能/卡片/学习页按钮生效，设置里的按钮文字不会隐藏。", fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
-
-    Text("水晶按钮与白底卡片", fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = spec.gapLgDp.dp))
-    Text("配色与透明度会实时应用到下方预览和全应用；形状可选直角或圆角。点预览按钮可以试水滴动画。「白底卡片不透明度」统一控制游戏列表、单词大卡片及卡片上的按钮、阅读和设置等白底区域，调低就能透出背景图。", fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
-    Card(Modifier.fillMaxWidth().padding(top = 10.dp)) {
-        Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            AppButton(onClick = { }, modifier = Modifier.weight(1f)) { Text("📖 词库") }
-            AppButton(onClick = { }, modifier = Modifier.weight(1f)) { BiText("🔍 搜索") }
-            AppButton(onClick = { }, modifier = Modifier.weight(1f)) { BiText("⭐ 收藏") }
-        }
-    }
-    Text("配色方案", fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 14.dp))
-    themeSchemes().symCardRows(2).forEach { row ->
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp).height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            row.forEach { sc ->
-                AppButton(
-                    onClick = { setTheme(t.copy(scheme = sc.id)) },
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
-                    shape = RoundedCornerShape(999.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(argbOf(sc.bg, 0.85)),
-                        contentColor = Color(argbOf(sc.text, 1.0))
-                    ),
-                    border = if (t.scheme == sc.id) androidx.compose.foundation.BorderStroke(2.dp, Color(argbOf(sc.accent, 1.0))) else null
-                ) { Text((if (t.scheme == sc.id) "✓ " else "💎 ") + sc.name) }
-            }
-            /* v2.24 对称: 奇数行等分整行 */
-        }
-    }
-    AppOutlinedButton(onClick = { setTheme(themeSchemeDefault(t)) }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("恢复默认配色（翡翠青绿）") }
-    Text("形状", fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 14.dp))
-    Row(Modifier.fillMaxWidth().padding(top = 8.dp).height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        AppButton(onClick = { setTheme(t.copy(shape = "round")) }, modifier = Modifier.weight(1f).fillMaxHeight(), shape = RoundedCornerShape(16.dp),
-            colors = if (t.shape == "round") ButtonDefaults.buttonColors() else ButtonDefaults.outlinedButtonColors()) { Text("⌒ 圆角矩形", textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
-        AppButton(onClick = { setTheme(t.copy(shape = "square")) }, modifier = Modifier.weight(1f).fillMaxHeight(), shape = RoundedCornerShape(3.dp),
-            colors = if (t.shape == "square") ButtonDefaults.buttonColors() else ButtonDefaults.outlinedButtonColors()) { Text("□ 直角矩形", textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
-    }
-    SettingsValueRow("按钮不透明度（点数值恢复90%）", "${t.btnOpacity}%") { setTheme(t.copy(btnOpacity = 90)) }
-    Slider(value = t.btnOpacity.toFloat(), onValueChange = { setTheme(t.copy(btnOpacity = clampOpacity(it))) }, valueRange = 0f..100f)
-    SettingsValueRow("白底卡片不透明度（点数值恢复95%）", "${t.cardOpacity}%") { setTheme(t.copy(cardOpacity = 95)) }
-    Slider(value = t.cardOpacity.toFloat(), onValueChange = { setTheme(t.copy(cardOpacity = clampOpacity(it))) }, valueRange = 0f..100f)
-    Card(Modifier.fillMaxWidth().padding(top = 6.dp)) {
-        Column(Modifier.padding(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("quickly", fontSize = 22.sp, fontWeight = FontWeight.Bold)
-            Text("白底卡片预览", fontSize = 13.sp)
-            AppButton(onClick = { }, modifier = Modifier.padding(top = 8.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Color(vars.cardBtnArgb), contentColor = Color(vars.inkArgb))) { BiText("🔊 单词发音") }
-        }
-    }
-    Text("学习页底部六个按钮颜色", fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp))
-    Text("先点下面要改的按钮（或「全部统一」），再点颜色：12 种颜色可选，也可以设成透明透出背景。点预览里的按钮也能选中它。", fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
-    var navTarget by remember { mutableStateOf("all") }
-    val navSel = navNormalizeColors(t.navColors)
-    fun pickNavColor(colorId: String) {
-        val updated = navSel.toMutableMap()
-        if (navTarget == "all") navBtnMeta().forEach { updated[it.id] = colorId } else updated[navTarget] = colorId
-        setTheme(t.copy(navColors = updated))
-    }
-    val curNavColor: String? = if (navTarget == "all") {
-        val vals = navBtnMeta().map { navSel[it.id] }
-        if (vals.all { it == vals[0] }) vals[0] else null
-    } else navSel[navTarget]
-    val allNavDefault = navBtnMeta().all { navSel[it.id] == "default" }
-    navBtnMeta().symCardRows(3).forEach { row ->
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp).height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            row.forEach { b ->
-                val nc = vars.nav[b.id] ?: NavBtnColors(vars.bgArgb, vars.textArgb, false)
-                AppButton(
-                    onClick = { navTarget = b.id },
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(nc.bgArgb), contentColor = Color(nc.textArgb)),
-                    elevation = if (nc.shadow) ButtonDefaults.buttonElevation(0.dp) else ButtonDefaults.buttonElevation(),
-                    border = if (navTarget == b.id) androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null
-                ) {
-                    if (nc.shadow) {
-                        Text(b.name, style = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.65f), Offset(0f, 1f), 4f)))
-                    } else {
-                        Text(b.name)
-                    }
-                }
-            }
-            /* v2.24 对称: 奇数行等分整行 */
-        }
-    }
-    Text(
-        if (navTarget == "all") "当前选择：全部统一（点颜色，六个一起变）"
-        else "当前选择：「${navBtnMeta().firstOrNull { it.id == navTarget }?.name ?: navTarget}」（点颜色，只改这一个）",
-        fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp)
-    )
-    (listOf(NavBtnMeta("all", "全部统一")) + navBtnMeta()).symCardRows(3).forEach { row ->
-        Row(Modifier.fillMaxWidth().padding(top = 6.dp).height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            row.forEach { b ->
-                AppFilterChip(selected = navTarget == b.id, onClick = { navTarget = b.id }, label = { Text(b.name) }, modifier = Modifier.weight(1f).fillMaxHeight())
-            }
-            /* v2.24 对称: 奇数行等分整行 */
-        }
-    }
-    navColorOptions().symCardRows(3).forEach { row ->
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp).height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            row.forEach { opt ->
-                AppButton(
-                    onClick = { pickNavColor(opt.id) },
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(argbOf(opt.rgb, 0.92)), contentColor = Color(opt.textArgb)),
-                    border = if (curNavColor == opt.id) androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null
-                ) { Text(opt.name) }
-            }
-            /* v2.24 对称: 奇数行等分整行 */
-        }
-    }
-    Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        AppOutlinedButton(onClick = { pickNavColor("transparent") }, modifier = Modifier.weight(1f),
-            border = if (curNavColor == "transparent") androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null) { Text("透明") }
-        AppOutlinedButton(onClick = { pickNavColor("default") }, modifier = Modifier.weight(1f),
-            border = if (curNavColor == "default") androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null) { Text("恢复默认") }
-    }
-    AppOutlinedButton(onClick = { setTheme(navColorsDefault(t)) }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-        border = if (allNavDefault) androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null) { Text("恢复默认（六按钮全部）") }
-    /* ---- button gradient panel (mirror web) ---- */
-    val g = gradNormalize(grad)
-    var gradMsg by remember { mutableStateOf("") }
-    var gradPickIdx by remember { mutableIntStateOf(-1) }
-    Text("按钮渐变", fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp))
-    Text(gradStatusText(g), fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
-    Box(
-        Modifier.fillMaxWidth().height(36.dp).padding(top = 8.dp)
-            .gradBg("all", RoundedCornerShape(vars.radiusDp.dp), force = true)
-            .border(1.5.dp, Color(vars.borderArgb), RoundedCornerShape(vars.radiusDp.dp))
-    )
-    Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-        listOf("📖 板块按钮", "⭐ 功能入口", "认识 ✓").forEach { label ->
-            Box(
-                Modifier.weight(1f).heightIn(min = spec.btnMinHeightSmDp.dp)
-                    .gradBg("all", RoundedCornerShape(vars.radiusDp.dp), force = true)
-                    .border(1.5.dp, Color(vars.borderArgb), RoundedCornerShape(vars.radiusDp.dp))
-                    .padding(horizontal = 4.dp, vertical = 14.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(label, color = gradTextColor(), style = gradTextStyle(), fontSize = spec.fsBigSp.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = spec.lsBigSp.sp, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-            }
-        }
-    }
-    SettingsValueRow("按钮渐变（点数值开关）", if (g.enabled) gradPresetNameFor(g.colors) else "关") {
-        setGrad(g.copy(enabled = !g.enabled))
-        gradMsg = if (!g.enabled) "按钮渐变已开启" else "按钮渐变已关闭，恢复原来的按钮颜色"
-    }
-    AppOutlinedButton(onClick = { setGrad(gradDefaults()); gradPickIdx = -1; gradMsg = "已恢复默认渐变（蓝紫 · 线性 · 左 → 右 · 全部按钮）" }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("恢复默认") }
-    if (gradMsg.isNotEmpty()) Text(gradMsg, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
-    Text("渐变应用范围", fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 14.dp))
-    gradScopes().symCardRows(3).forEach { row ->
-        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            row.forEach { sc ->
-                AppFilterChip(selected = g.scope == sc.id, onClick = { setGrad(g.copy(scope = sc.id)) }, label = { Text(sc.name) }, modifier = Modifier.weight(1f).fillMaxHeight())
-            }
-            /* v2.24 对称: 奇数行等分整行 */
-        }
-    }
-    Text("渐变形式（四种）", fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 14.dp))
-    gradForms().symCardRows(2).forEach { row ->
-        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            row.forEach { f ->
-                AppButton(
-                    onClick = { setGrad(g.copy(form = f.id)) },
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
-                    colors = if (g.form == f.id) ButtonDefaults.buttonColors() else ButtonDefaults.outlinedButtonColors(),
-                    border = if (g.form == f.id) androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text((if (g.form == f.id) "✓ " else "") + f.name, fontWeight = FontWeight.Bold)
-                        Text(f.desc, fontSize = 11.sp)
-                    }
-                }
-            }
-            /* v2.24 对称: 奇数行等分整行 */
-        }
-    }
-    Text("渐变方向（四个）", fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 14.dp))
-    gradDirections().symCardRows(2).forEach { row ->
-        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            row.forEach { d ->
-                AppButton(
-                    onClick = { setGrad(g.copy(direction = d.id)) },
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
-                    colors = if (g.direction == d.id) ButtonDefaults.buttonColors() else ButtonDefaults.outlinedButtonColors(),
-                    border = if (g.direction == d.id) androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text((if (g.direction == d.id) "✓ " else "") + d.arrow + " " + d.name, fontWeight = FontWeight.Bold)
-                        Text(d.desc, fontSize = 11.sp)
-                    }
-                }
-            }
-            /* v2.24 对称: 奇数行等分整行 */
-        }
-    }
-    Text("渐变颜色（${g.colors.size} 色，可增减到 2–5 色）", fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 14.dp))
-    Text("点色块取色，立刻生效；每种颜色可以单独删除，至少保留 2 色。", fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
-    g.colors.forEachIndexed { i, c ->
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("颜色 ${i + 1}", fontWeight = FontWeight.Bold, modifier = Modifier.width(52.dp))
-            Box(
-                Modifier.width(72.dp).height(48.dp)
-                    .background(Color(gradArgb(c)), RoundedCornerShape(12.dp))
-                    .border(1.5.dp, Color(vars.borderArgb), RoundedCornerShape(12.dp))
-                    .clickable { gradPickIdx = i }
-            )
-            Text(c.uppercase(), fontSize = 14.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, modifier = Modifier.weight(1f))
-            AppButton(
-                onClick = { setGrad(g.copy(colors = g.colors.filterIndexed { j, _ -> j != i })) },
-                enabled = g.colors.size > 2,
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFE9E9), contentColor = Color(0xFFC62828))
-            ) { BiText("删除") }
-        }
-    }
-    AppOutlinedButton(onClick = { if (g.colors.size < 5) setGrad(g.copy(colors = g.colors + gradAddSuggestion(g.colors))) }, enabled = g.colors.size < 5, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("＋ 增加一种颜色") }
-    Text("一键预设渐变", fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 14.dp))
-    gradPresets().symCardRows(if (spec.narrow) 2 else 3).forEach { row ->
-        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-            row.forEach { p ->
-                val on = g.colors == p.colors
-                Box(
-                    Modifier.weight(1f).fillMaxHeight().heightIn(min = spec.btnMinHeightSmDp.dp)
-                        .background(androidx.compose.ui.graphics.Brush.linearGradient(p.colors.map { Color(gradArgb(it)) }), RoundedCornerShape(vars.radiusDp.dp))
-                        .border(if (on) 2.5.dp else 1.5.dp, if (on) Color(vars.accentArgb) else Color(vars.borderArgb), RoundedCornerShape(vars.radiusDp.dp))
-                        .clickable { setGrad(g.copy(colors = p.colors, enabled = true)); gradMsg = "已应用「${p.name}」渐变" }
-                        .padding(horizontal = 4.dp, vertical = 15.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(p.name, color = Color.White, style = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.5f), androidx.compose.ui.geometry.Offset(0f, 1f), 4f)), fontSize = spec.fsBigSp.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = spec.lsBigSp.sp)
-                }
-            }
-            /* v2.24 对称: 奇数行等分整行 */
-        }
-    }
-    if (gradPickIdx >= 0 && gradPickIdx < g.colors.size) {
-        val pickIdx = gradPickIdx
-        val cur = g.colors[pickIdx]
-        var rV by remember(pickIdx, cur) { mutableIntStateOf(cur.substring(1, 3).toInt(16)) }
-        var gV by remember(pickIdx, cur) { mutableIntStateOf(cur.substring(3, 5).toInt(16)) }
-        var bV by remember(pickIdx, cur) { mutableIntStateOf(cur.substring(5, 7).toInt(16)) }
-        var hexTxt by remember(pickIdx, cur) { mutableStateOf(cur.uppercase()) }
-        fun applyRgb(r: Int, gg: Int, b: Int) {
-            val hex = "#" + listOf(r, gg, b).joinToString("") { it.coerceIn(0, 255).toString(16).padStart(2, '0') }
-            hexTxt = hex.uppercase()
-            setGrad(g.copy(colors = g.colors.mapIndexed { j, c2 -> if (j == pickIdx) hex else c2 }))
-        }
-        AlertDialog(onDismissRequest = { gradPickIdx = -1 },
-            title = { Text("选择颜色 ${pickIdx + 1}") },
-            text = {
-                Column(Modifier.verticalScroll(rememberScrollState())) {
-                    Box(Modifier.fillMaxWidth().height(44.dp).background(Color(gradArgb(g.colors[pickIdx])), RoundedCornerShape(12.dp)).border(1.5.dp, Color(vars.borderArgb), RoundedCornerShape(12.dp)))
-                    AppOutlinedButton(onClick = { val def = gradDefaultColorAt(pickIdx); rV = def.substring(1, 3).toInt(16); gV = def.substring(3, 5).toInt(16); bV = def.substring(5, 7).toInt(16); applyRgb(rV, gV, bV) }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("恢复默认颜色") }
-                    val palette = listOf("#3a5bd9", "#7a5fd0", "#ff9a3d", "#ff4d4d", "#0fb5a8", "#35c759", "#ff7eb6", "#9b5de5", "#1c1c22", "#c9a227", "#ffd54d", "#ffffff", "#000000", "#ff8a5c", "#79c0ff", "#7ee787", "#f5a623", "#e5484d", "#2b3f9e", "#8d9db6", "#5b4300", "#06280f", "#ff5a5a", "#79c0ff").distinct()
-                    palette.chunked(6).forEach { row ->
-                        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            row.forEach { pc ->
-                                Box(
-                                    Modifier.weight(1f).height(40.dp)
-                                        .background(Color(gradArgb(pc)), RoundedCornerShape(10.dp))
-                                        .border(if (pc == g.colors[pickIdx]) 3.dp else 1.dp, if (pc == g.colors[pickIdx]) MaterialTheme.colorScheme.primary else Color.LightGray, RoundedCornerShape(10.dp))
-                                        .clickable { rV = pc.substring(1, 3).toInt(16); gV = pc.substring(3, 5).toInt(16); bV = pc.substring(5, 7).toInt(16); applyRgb(rV, gV, bV) }
-                                )
+        SettingsSubGroup("整体布局与屏幕比例", "📐", defaultOpen = false) {
+            Text(layoutStatusText(lay, conf.screenWidthDp, conf.screenHeightDp), fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
+            layoutModes().symCardRows(2).forEach { row ->
+                Row(Modifier.fillMaxWidth().padding(top = spec.gapDp.dp).height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(spec.gapDp.dp)) {
+                    row.forEach { m ->
+                        AppButton(
+                            onClick = { setLayout(lay.copy(mode = m.id)) },
+                            modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = spec.btnMinHeightDp.dp),
+                            colors = if (lay.mode == m.id) ButtonDefaults.buttonColors() else ButtonDefaults.outlinedButtonColors(),
+                            border = if (lay.mode == m.id) androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text((if (lay.mode == m.id) "✓ " else "") + m.name, fontWeight = FontWeight.Bold)
+                                Text(m.desc, fontSize = 11.sp)
                             }
-                            if (row.size < 6) repeat(6 - row.size) { Spacer(Modifier.weight(1f)) }
                         }
                     }
-                    Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("红 R", fontSize = 13.sp, modifier = Modifier.width(40.dp))
-                        Slider(value = rV.toFloat(), onValueChange = { rV = it.toInt(); applyRgb(rV, gV, bV) }, valueRange = 0f..255f, modifier = Modifier.weight(1f))
-                        SettingsValueButton("$rV") { val def = gradDefaultColorAt(pickIdx); rV = def.substring(1, 3).toInt(16); applyRgb(rV, gV, bV) }
-                    }
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("绿 G", fontSize = 13.sp, modifier = Modifier.width(40.dp))
-                        Slider(value = gV.toFloat(), onValueChange = { gV = it.toInt(); applyRgb(rV, gV, bV) }, valueRange = 0f..255f, modifier = Modifier.weight(1f))
-                        SettingsValueButton("$gV") { val def = gradDefaultColorAt(pickIdx); gV = def.substring(3, 5).toInt(16); applyRgb(rV, gV, bV) }
-                    }
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("蓝 B", fontSize = 13.sp, modifier = Modifier.width(40.dp))
-                        Slider(value = bV.toFloat(), onValueChange = { bV = it.toInt(); applyRgb(rV, gV, bV) }, valueRange = 0f..255f, modifier = Modifier.weight(1f))
-                        SettingsValueButton("$bV") { val def = gradDefaultColorAt(pickIdx); bV = def.substring(5, 7).toInt(16); applyRgb(rV, gV, bV) }
-                    }
-                    OutlinedTextField(
-                        value = hexTxt,
-                        onValueChange = { v ->
-                            hexTxt = v
-                            val h = v.trim().removePrefix("#")
-                            if (h.length == 6 && h.all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' }) {
-                                rV = h.substring(0, 2).toInt(16); gV = h.substring(2, 4).toInt(16); bV = h.substring(4, 6).toInt(16)
-                                setGrad(g.copy(colors = g.colors.mapIndexed { j, c2 -> if (j == pickIdx) "#" + h.lowercase() else c2 }))
-                            }
-                        },
-                        label = { Text("十六进制颜色（如 #3A5BD9）") }, singleLine = true,
-                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
-                    )
+                    /* v2.24 对称: 奇数行等分整行 */
                 }
-            },
-            confirmButton = { AppButton(onClick = { gradPickIdx = -1 }) { BiText("确定") } },
-            dismissButton = { AppButton(onClick = { gradPickIdx = -1 }) { BiText("关闭") } })
-    }
-    SettingsValueRow("水滴动画", settingsOnOffText(t.waterdrop)) { setTheme(t.copy(waterdrop = !t.waterdrop)) }
-    AppOutlinedButton(onClick = { setTheme(ThemeSettings()) }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("恢复默认主题", textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
-    BgSettingsSection(state, bg, setBg)
-    Text("分享应用", fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp))
-    ShareAppButton(Modifier.fillMaxWidth().padding(top = 8.dp))
-    /* v2.24: 分享说明已移入分享面板顶部 (DESC_SHARE) */
-    Text("关于", fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp))
-    ContactAuthorButton(Modifier.fillMaxWidth().padding(top = 8.dp))
-    /* v2.24: 联系作者说明已并入复制成功提示 */
-}
+            }
+        }
+        SettingsSubGroup("间距密度", "↕️", defaultOpen = false) {
+            layoutDensities().symCardRows(3).forEach { row ->
+                Row(Modifier.fillMaxWidth().padding(top = spec.gapDp.dp).height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(spec.gapDp.dp)) {
+                    row.forEach { d ->
+                        AppButton(
+                            onClick = { setLayout(lay.copy(density = d.id)) },
+                            modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = spec.btnMinHeightDp.dp),
+                            colors = if (lay.density == d.id) ButtonDefaults.buttonColors() else ButtonDefaults.outlinedButtonColors(),
+                            border = if (lay.density == d.id) androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text((if (lay.density == d.id) "✓ " else "") + d.name, fontWeight = FontWeight.Bold)
+                                Text(d.desc, fontSize = 11.sp)
+                            }
+                        }
+                    }
+                    /* v2.24 对称: 奇数行等分整行 */
+                }
+            }
+        }
+        SettingsSubGroup("按钮自定义图片", "🖼️", defaultOpen = false) {
+            Text("先点要换图的按钮，再上传图片，立刻生效。优先级：单独按钮的图片 ＞ 分组图片 ＞「全部按钮」图片。图片保存在本机应用私有目录，卸载应用或清数据会没。", fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
+            Card(Modifier.fillMaxWidth().padding(top = 6.dp)) {
+                Text(btnImageFormatText(), fontSize = 13.sp, modifier = Modifier.padding(12.dp))
+            }
+            Text("按钮尺寸（照这个尺寸做图最清晰）", fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = spec.gapDp.dp))
+            Text("「当前屏幕实测」是按你现在的屏幕、布局和间距量出来的；建议尺寸是实测的 3 倍（高清屏清晰），至少做 2 倍。改了布局或换屏幕后，重新打开设置看新数字。图片比例和按钮差太多时，「铺满裁剪」会裁掉多余部分。", fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
+            val density = LocalDensity.current.density
+            val contentWDp = minOf(conf.screenWidthDp - 2 * spec.pageXDp, spec.contentMaxDp)
+            val sizeRows = btnSizeGuide(spec, contentWDp, density)
+            Card(Modifier.fillMaxWidth().padding(top = 6.dp)) {
+                Column(Modifier.padding(12.dp)) {
+                    Row(Modifier.fillMaxWidth()) {
+                        Text("按钮", fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1.2f))
+                        Text("当前屏幕实测", fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                        Text("建议上传图片尺寸", fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1.4f))
+                    }
+                    Row(Modifier.fillMaxWidth().padding(top = 6.dp)) {
+                        Text("全部按钮（通用图）", fontSize = 12.sp, modifier = Modifier.weight(1.2f))
+                        Text("大小不一", fontSize = 12.sp, modifier = Modifier.weight(1f))
+                        Text("建议 900×300（约 3:1），配「铺满裁剪」", fontSize = 12.sp, modifier = Modifier.weight(1.4f))
+                    }
+                    sizeRows.forEach { r ->
+                        val rec = btnImgRecommend(r.wPx, r.hPx)
+                        Row(Modifier.fillMaxWidth().padding(top = 6.dp)) {
+                            Text(r.name, fontSize = 12.sp, modifier = Modifier.weight(1.2f))
+                            Text("约 ${r.wPx}×${r.hPx} px", fontSize = 12.sp, modifier = Modifier.weight(1f))
+                            Text("${rec.w}×${rec.h} px（至少 ${rec.minW}×${rec.minH}）", fontSize = 12.sp, modifier = Modifier.weight(1.4f))
+                        }
+                    }
+                }
+            }
+            Text("要换图的按钮", fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = spec.gapDp.dp))
+            val biAvailable = remember(biTick) { state.store.btnImgAvailable() }
+            val biMeta = remember(biTick) { state.store.loadBtnImgMeta() }
+            btnImgTargets().symCardRows(3).forEach { row ->
+                Row(Modifier.fillMaxWidth().padding(top = 6.dp).height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    row.forEach { t ->
+                        AppFilterChip(
+                            selected = biTarget == t.id, onClick = { biTarget = t.id },
+                            label = { Text((if (t.id in biAvailable) "🖼 " else "") + t.name) },
+                            modifier = Modifier.weight(1f).fillMaxHeight()
+                        )
+                    }
+                    /* v2.24 对称: 奇数行等分整行 */
+                }
+            }
+            val biMetaT = btnImgTargets().firstOrNull { it.id == biTarget } ?: btnImgTargets()[0]
+            val biFrom = btnImgInheritedFrom(biTarget, biAvailable)
+            val biPreviewBmp = remember(biTick, biTarget) {
+                if (biFrom.isEmpty()) null else state.store.btnImgBitmap(biFrom)?.asImageBitmap()
+            }
+            Box(
+                Modifier.fillMaxWidth().height(64.dp).padding(top = 8.dp)
+                    .border(1.dp, Color.LightGray, RoundedCornerShape(12.dp))
+                    .btnImgBg(biTarget, RoundedCornerShape(12.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    if (biPreviewBmp != null) "${biMetaT.name}预览" else "${biMetaT.name}：还没设置图片",
+                    fontSize = 13.sp, color = if (biPreviewBmp != null) Color.White else MaterialTheme.colorScheme.onSurface
+                )
+            }
+            val biSizeTxt = if (biMetaT.sizeKey == "all") "建议图片 900×300 px（约 3:1）。"
+            else btnSizeForKey(sizeRows, biMetaT.sizeKey)?.let { sz ->
+                val r = btnImgRecommend(sz.wPx, sz.hPx)
+                "这个按钮当前约 ${sz.wPx}×${sz.hPx} px，建议图片 ${r.w}×${r.h} px（至少 ${r.minW}×${r.minH}）。"
+            } ?: ""
+            val biOwn = biMeta[biTarget]
+            val biStateTxt = when {
+                biTarget in biAvailable -> "已单独设置：${biOwn?.first?.ifEmpty { "图片" } ?: "图片"}${if (biOwn != null && biOwn.second > 0) "（${biOwn.second}×${biOwn.third} px）" else ""}。"
+                biFrom.isNotEmpty() -> "没单独设置，当前用的是「${btnImgTargets().firstOrNull { it.id == biFrom }?.name ?: biFrom}」的图片。"
+                else -> "还没设置图片，用的是默认按钮底色。"
+            }
+            Text("${biMetaT.desc}。$biStateTxt$biSizeTxt", fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
+            AppButton(
+                onClick = { biLauncher.launch(arrayOf("image/png", "image/jpeg", "image/webp", "image/gif", "image/bmp")) },
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+            ) { Text("🖼 上传图片给这个按钮（PNG / JPG 等）") }
+            Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AppOutlinedButton(
+                    onClick = {
+                        state.store.deleteBtnImage(biTarget)
+                        biTick++
+                        onBtnImagesChanged()
+                        biMsg = "这个按钮的图片已删除"
+                    },
+                    enabled = biTarget in biAvailable, modifier = Modifier.weight(1f).fillMaxHeight()
+                ) { Text("删除这个按钮的图片") }
+                AppOutlinedButton(
+                    onClick = {
+                        state.store.clearBtnImages()
+                        biTick++
+                        onBtnImagesChanged()
+                        biMsg = "全部按钮图片已清除"
+                    },
+                    modifier = Modifier.weight(1f).fillMaxHeight()
+                ) { Text("清除全部按钮图片") }
+            }
+            if (biMsg.isNotEmpty()) Text(biMsg, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
+            Text("按钮图片构图方式", fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = spec.gapDp.dp))
+            btnImgFitModes().symCardRows(2).forEach { row ->
+                Row(Modifier.fillMaxWidth().padding(top = 8.dp).height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    row.forEach { m ->
+                        AppButton(
+                            onClick = { setBtnImg(btnImg.copy(fit = m.id)) },
+                            modifier = Modifier.weight(1f).fillMaxHeight(),
+                            colors = if (btnImg.fit == m.id) ButtonDefaults.buttonColors() else ButtonDefaults.outlinedButtonColors(),
+                            border = if (btnImg.fit == m.id) androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text((if (btnImg.fit == m.id) "✓ " else "") + m.name, fontWeight = FontWeight.Bold)
+                                Text(m.desc, fontSize = 11.sp)
+                            }
+                        }
+                    }
+                    /* v2.24 对称: 奇数行等分整行 */
+                }
+            }
+            SettingsValueRow("隐藏按钮文字（只显示图片）", settingsOnOffText(btnImg.hideText)) { setBtnImg(btnImg.copy(hideText = !btnImg.hideText)) }
+            Text("「隐藏按钮文字」适合图片本身已经带字的情况，只对设了图片的板块/分类/功能/卡片/学习页按钮生效，设置里的按钮文字不会隐藏。", fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
 
-/* ================= v2.30 背景区（设置与顶部背景面板共用） ================= */
+        }
+        SettingsSubGroup("水晶按钮与白底卡片", "💎", defaultOpen = false) {
+            Text("配色与透明度会实时应用到下方预览和全应用；形状可选直角或圆角。点预览按钮可以试水滴动画。「白底卡片不透明度」统一控制游戏列表、单词大卡片及卡片上的按钮、阅读和设置等白底区域，调低就能透出背景图。", fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
+            Card(Modifier.fillMaxWidth().padding(top = 10.dp)) {
+                Row(Modifier.height(IntrinsicSize.Max).padding(14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    AppButton(onClick = { }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("📖 词库") }
+                    AppButton(onClick = { }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("🔍 搜索") }
+                    AppButton(onClick = { }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("⭐ 收藏") }
+                }
+            }
+        }
+        SettingsSubGroup("配色方案", "🎨", defaultOpen = false) {
+            themeSchemes().symCardRows(2).forEach { row ->
+                Row(Modifier.fillMaxWidth().padding(top = 8.dp).height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    row.forEach { sc ->
+                        AppButton(
+                            onClick = { setTheme(t.copy(scheme = sc.id)) },
+                            modifier = Modifier.weight(1f).fillMaxHeight(),
+                            shape = RoundedCornerShape(999.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color(argbOf(sc.bg, 0.85)),
+                                contentColor = Color(argbOf(sc.text, 1.0))
+                            ),
+                            border = if (t.scheme == sc.id) androidx.compose.foundation.BorderStroke(2.dp, Color(argbOf(sc.accent, 1.0))) else null
+                        ) { Text((if (t.scheme == sc.id) "✓ " else "💎 ") + sc.name) }
+                    }
+                    /* v2.24 对称: 奇数行等分整行 */
+                }
+            }
+            AppOutlinedButton(onClick = { setTheme(themeSchemeDefault(t)) }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("恢复默认配色（翡翠青绿）") }
+        }
+        SettingsSubGroup("形状", "🔷", defaultOpen = false) {
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp).height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AppButton(onClick = { setTheme(t.copy(shape = "round")) }, modifier = Modifier.weight(1f).fillMaxHeight(), shape = RoundedCornerShape(16.dp),
+                    colors = if (t.shape == "round") ButtonDefaults.buttonColors() else ButtonDefaults.outlinedButtonColors()) { Text("⌒ 圆角矩形", textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
+                AppButton(onClick = { setTheme(t.copy(shape = "square")) }, modifier = Modifier.weight(1f).fillMaxHeight(), shape = RoundedCornerShape(3.dp),
+                    colors = if (t.shape == "square") ButtonDefaults.buttonColors() else ButtonDefaults.outlinedButtonColors()) { Text("□ 直角矩形", textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
+            }
+            SettingsValueRow("按钮不透明度（点数值恢复90%）", "${t.btnOpacity}%") { setTheme(t.copy(btnOpacity = 90)) }
+            Slider(value = t.btnOpacity.toFloat(), onValueChange = { setTheme(t.copy(btnOpacity = clampOpacity(it))) }, valueRange = 0f..100f)
+            SettingsValueRow("白底卡片不透明度（点数值恢复95%）", "${t.cardOpacity}%") { setTheme(t.copy(cardOpacity = 95)) }
+            Slider(value = t.cardOpacity.toFloat(), onValueChange = { setTheme(t.copy(cardOpacity = clampOpacity(it))) }, valueRange = 0f..100f)
+            Card(Modifier.fillMaxWidth().padding(top = 6.dp)) {
+                Column(Modifier.padding(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("quickly", fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                    Text("白底卡片预览", fontSize = 13.sp)
+                    AppButton(onClick = { }, modifier = Modifier.padding(top = 8.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(vars.cardBtnArgb), contentColor = Color(vars.inkArgb))) { BiText("🔊 单词发音") }
+                }
+            }
+        }
+        SettingsSubGroup("学习页底部六个按钮颜色", "🌈", defaultOpen = false) {
+            Text("先点下面要改的按钮（或「全部统一」），再点颜色：12 种颜色可选，也可以设成透明透出背景。点预览里的按钮也能选中它。", fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
+            var navTarget by remember { mutableStateOf("all") }
+            val navSel = navNormalizeColors(t.navColors)
+            fun pickNavColor(colorId: String) {
+                val updated = navSel.toMutableMap()
+                if (navTarget == "all") navBtnMeta().forEach { updated[it.id] = colorId } else updated[navTarget] = colorId
+                setTheme(t.copy(navColors = updated))
+            }
+            val curNavColor: String? = if (navTarget == "all") {
+                val vals = navBtnMeta().map { navSel[it.id] }
+                if (vals.all { it == vals[0] }) vals[0] else null
+            } else navSel[navTarget]
+            val allNavDefault = navBtnMeta().all { navSel[it.id] == "default" }
+            navBtnMeta().symCardRows(3).forEach { row ->
+                Row(Modifier.fillMaxWidth().padding(top = 8.dp).height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    row.forEach { b ->
+                        val nc = vars.nav[b.id] ?: NavBtnColors(vars.bgArgb, vars.textArgb, false)
+                        AppButton(
+                            onClick = { navTarget = b.id },
+                            modifier = Modifier.weight(1f).fillMaxHeight(),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(nc.bgArgb), contentColor = Color(nc.textArgb)),
+                            elevation = if (nc.shadow) ButtonDefaults.buttonElevation(0.dp) else ButtonDefaults.buttonElevation(),
+                            border = if (navTarget == b.id) androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null
+                        ) {
+                            if (nc.shadow) {
+                                Text(b.name, style = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.65f), Offset(0f, 1f), 4f)))
+                            } else {
+                                Text(b.name)
+                            }
+                        }
+                    }
+                    /* v2.24 对称: 奇数行等分整行 */
+                }
+            }
+            Text(
+                if (navTarget == "all") "当前选择：全部统一（点颜色，六个一起变）"
+                else "当前选择：「${navBtnMeta().firstOrNull { it.id == navTarget }?.name ?: navTarget}」（点颜色，只改这一个）",
+                fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp)
+            )
+            (listOf(NavBtnMeta("all", "全部统一")) + navBtnMeta()).symCardRows(3).forEach { row ->
+                Row(Modifier.fillMaxWidth().padding(top = 6.dp).height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    row.forEach { b ->
+                        AppFilterChip(selected = navTarget == b.id, onClick = { navTarget = b.id }, label = { Text(b.name) }, modifier = Modifier.weight(1f).fillMaxHeight())
+                    }
+                    /* v2.24 对称: 奇数行等分整行 */
+                }
+            }
+            navColorOptions().symCardRows(3).forEach { row ->
+                Row(Modifier.fillMaxWidth().padding(top = 8.dp).height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    row.forEach { opt ->
+                        AppButton(
+                            onClick = { pickNavColor(opt.id) },
+                            modifier = Modifier.weight(1f).fillMaxHeight(),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(argbOf(opt.rgb, 0.92)), contentColor = Color(opt.textArgb)),
+                            border = if (curNavColor == opt.id) androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null
+                        ) { Text(opt.name) }
+                    }
+                    /* v2.24 对称: 奇数行等分整行 */
+                }
+            }
+            Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AppOutlinedButton(onClick = { pickNavColor("transparent") }, modifier = Modifier.weight(1f).fillMaxHeight(),
+                    border = if (curNavColor == "transparent") androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null) { Text("透明") }
+                AppOutlinedButton(onClick = { pickNavColor("default") }, modifier = Modifier.weight(1f).fillMaxHeight(),
+                    border = if (curNavColor == "default") androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null) { Text("恢复默认") }
+            }
+            AppOutlinedButton(onClick = { setTheme(navColorsDefault(t)) }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                border = if (allNavDefault) androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null) { Text("恢复默认（六按钮全部）") }
+        }
+        SettingsSubGroup("按钮渐变", "🌈", defaultOpen = false) {
+            /* ---- button gradient panel (mirror web) ---- */
+            val g = gradNormalize(grad)
+            var gradMsg by remember { mutableStateOf("") }
+            var gradPickIdx by remember { mutableIntStateOf(-1) }
+            Text(gradStatusText(g), fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
+            Box(
+                Modifier.fillMaxWidth().height(36.dp).padding(top = 8.dp)
+                    .gradBg("all", RoundedCornerShape(vars.radiusDp.dp), force = true)
+                    .border(1.5.dp, Color(vars.borderArgb), RoundedCornerShape(vars.radiusDp.dp))
+            )
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                listOf("📖 板块按钮", "⭐ 功能入口", "认识 ✓").forEach { label ->
+                    Box(
+                        Modifier.weight(1f).heightIn(min = spec.btnMinHeightSmDp.dp)
+                            .gradBg("all", RoundedCornerShape(vars.radiusDp.dp), force = true)
+                            .border(1.5.dp, Color(vars.borderArgb), RoundedCornerShape(vars.radiusDp.dp))
+                            .padding(horizontal = 4.dp, vertical = 14.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(label, color = gradTextColor(), style = gradTextStyle(), fontSize = spec.fsBigSp.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = spec.lsBigSp.sp, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    }
+                }
+            }
+            SettingsValueRow("按钮渐变（点数值开关）", if (g.enabled) gradPresetNameFor(g.colors) else "关") {
+                setGrad(g.copy(enabled = !g.enabled))
+                gradMsg = if (!g.enabled) "按钮渐变已开启" else "按钮渐变已关闭，恢复原来的按钮颜色"
+            }
+            AppOutlinedButton(onClick = { setGrad(gradDefaults()); gradPickIdx = -1; gradMsg = "已恢复默认渐变（蓝紫 · 线性 · 左 → 右 · 全部按钮）" }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("恢复默认") }
+            if (gradMsg.isNotEmpty()) Text(gradMsg, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
+            Text("渐变应用范围", fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 14.dp))
+            gradScopes().symCardRows(3).forEach { row ->
+                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    row.forEach { sc ->
+                        AppFilterChip(selected = g.scope == sc.id, onClick = { setGrad(g.copy(scope = sc.id)) }, label = { Text(sc.name) }, modifier = Modifier.weight(1f).fillMaxHeight())
+                    }
+                    /* v2.24 对称: 奇数行等分整行 */
+                }
+            }
+            Text("渐变形式（四种）", fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 14.dp))
+            gradForms().symCardRows(2).forEach { row ->
+                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    row.forEach { f ->
+                        AppButton(
+                            onClick = { setGrad(g.copy(form = f.id)) },
+                            modifier = Modifier.weight(1f).fillMaxHeight(),
+                            colors = if (g.form == f.id) ButtonDefaults.buttonColors() else ButtonDefaults.outlinedButtonColors(),
+                            border = if (g.form == f.id) androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text((if (g.form == f.id) "✓ " else "") + f.name, fontWeight = FontWeight.Bold)
+                                Text(f.desc, fontSize = 11.sp)
+                            }
+                        }
+                    }
+                    /* v2.24 对称: 奇数行等分整行 */
+                }
+            }
+            Text("渐变方向（四个）", fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 14.dp))
+            gradDirections().symCardRows(2).forEach { row ->
+                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    row.forEach { d ->
+                        AppButton(
+                            onClick = { setGrad(g.copy(direction = d.id)) },
+                            modifier = Modifier.weight(1f).fillMaxHeight(),
+                            colors = if (g.direction == d.id) ButtonDefaults.buttonColors() else ButtonDefaults.outlinedButtonColors(),
+                            border = if (g.direction == d.id) androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text((if (g.direction == d.id) "✓ " else "") + d.arrow + " " + d.name, fontWeight = FontWeight.Bold)
+                                Text(d.desc, fontSize = 11.sp)
+                            }
+                        }
+                    }
+                    /* v2.24 对称: 奇数行等分整行 */
+                }
+            }
+            Text("渐变颜色（${g.colors.size} 色，可增减到 2–5 色）", fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 14.dp))
+            Text("点色块取色，立刻生效；每种颜色可以单独删除，至少保留 2 色。", fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
+            g.colors.forEachIndexed { i, c ->
+                Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("颜色 ${i + 1}", fontWeight = FontWeight.Bold, modifier = Modifier.width(52.dp))
+                    Box(
+                        Modifier.width(72.dp).height(48.dp)
+                            .background(Color(gradArgb(c)), RoundedCornerShape(12.dp))
+                            .border(1.5.dp, Color(vars.borderArgb), RoundedCornerShape(12.dp))
+                            .clickable { gradPickIdx = i }
+                    )
+                    Text(c.uppercase(), fontSize = 14.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, modifier = Modifier.weight(1f))
+                    AppButton(
+                        onClick = { setGrad(g.copy(colors = g.colors.filterIndexed { j, _ -> j != i })) },
+                        enabled = g.colors.size > 2,
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFE9E9), contentColor = Color(0xFFC62828))
+                    ) { BiText("删除") }
+                }
+            }
+            AppOutlinedButton(onClick = { if (g.colors.size < 5) setGrad(g.copy(colors = g.colors + gradAddSuggestion(g.colors))) }, enabled = g.colors.size < 5, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("＋ 增加一种颜色") }
+            Text("一键预设渐变", fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 14.dp))
+            gradPresets().symCardRows(if (spec.narrow) 2 else 3).forEach { row ->
+                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                    row.forEach { p ->
+                        val on = g.colors == p.colors
+                        Box(
+                            Modifier.weight(1f).fillMaxHeight().heightIn(min = spec.btnMinHeightSmDp.dp)
+                                .background(androidx.compose.ui.graphics.Brush.linearGradient(p.colors.map { Color(gradArgb(it)) }), RoundedCornerShape(vars.radiusDp.dp))
+                                .border(if (on) 2.5.dp else 1.5.dp, if (on) Color(vars.accentArgb) else Color(vars.borderArgb), RoundedCornerShape(vars.radiusDp.dp))
+                                .clickable { setGrad(g.copy(colors = p.colors, enabled = true)); gradMsg = "已应用「${p.name}」渐变" }
+                                .padding(horizontal = 4.dp, vertical = 15.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(p.name, color = Color.White, style = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.5f), androidx.compose.ui.geometry.Offset(0f, 1f), 4f)), fontSize = spec.fsBigSp.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = spec.lsBigSp.sp)
+                        }
+                    }
+                    /* v2.24 对称: 奇数行等分整行 */
+                }
+            }
+            if (gradPickIdx >= 0 && gradPickIdx < g.colors.size) {
+                val pickIdx = gradPickIdx
+                val cur = g.colors[pickIdx]
+                var rV by remember(pickIdx, cur) { mutableIntStateOf(cur.substring(1, 3).toInt(16)) }
+                var gV by remember(pickIdx, cur) { mutableIntStateOf(cur.substring(3, 5).toInt(16)) }
+                var bV by remember(pickIdx, cur) { mutableIntStateOf(cur.substring(5, 7).toInt(16)) }
+                var hexTxt by remember(pickIdx, cur) { mutableStateOf(cur.uppercase()) }
+                fun applyRgb(r: Int, gg: Int, b: Int) {
+                    val hex = "#" + listOf(r, gg, b).joinToString("") { it.coerceIn(0, 255).toString(16).padStart(2, '0') }
+                    hexTxt = hex.uppercase()
+                    setGrad(g.copy(colors = g.colors.mapIndexed { j, c2 -> if (j == pickIdx) hex else c2 }))
+                }
+                AlertDialog(onDismissRequest = { gradPickIdx = -1 },
+                    title = { Text("选择颜色 ${pickIdx + 1}") },
+                    text = {
+                        Column(Modifier.verticalScroll(rememberScrollState())) {
+                            Box(Modifier.fillMaxWidth().height(44.dp).background(Color(gradArgb(g.colors[pickIdx])), RoundedCornerShape(12.dp)).border(1.5.dp, Color(vars.borderArgb), RoundedCornerShape(12.dp)))
+                            AppOutlinedButton(onClick = { val def = gradDefaultColorAt(pickIdx); rV = def.substring(1, 3).toInt(16); gV = def.substring(3, 5).toInt(16); bV = def.substring(5, 7).toInt(16); applyRgb(rV, gV, bV) }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("恢复默认颜色") }
+                            val palette = listOf("#3a5bd9", "#7a5fd0", "#ff9a3d", "#ff4d4d", "#0fb5a8", "#35c759", "#ff7eb6", "#9b5de5", "#1c1c22", "#c9a227", "#ffd54d", "#ffffff", "#000000", "#ff8a5c", "#79c0ff", "#7ee787", "#f5a623", "#e5484d", "#2b3f9e", "#8d9db6", "#5b4300", "#06280f", "#ff5a5a", "#79c0ff").distinct()
+                            palette.chunked(6).forEach { row ->
+                                Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    row.forEach { pc ->
+                                        Box(
+                                            Modifier.weight(1f).height(40.dp)
+                                                .background(Color(gradArgb(pc)), RoundedCornerShape(10.dp))
+                                                .border(if (pc == g.colors[pickIdx]) 3.dp else 1.dp, if (pc == g.colors[pickIdx]) MaterialTheme.colorScheme.primary else Color.LightGray, RoundedCornerShape(10.dp))
+                                                .clickable { rV = pc.substring(1, 3).toInt(16); gV = pc.substring(3, 5).toInt(16); bV = pc.substring(5, 7).toInt(16); applyRgb(rV, gV, bV) }
+                                        )
+                                    }
+                                    if (row.size < 6) repeat(6 - row.size) { Spacer(Modifier.weight(1f)) }
+                                }
+                            }
+                            Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("红 R", fontSize = 13.sp, modifier = Modifier.width(40.dp))
+                                Slider(value = rV.toFloat(), onValueChange = { rV = it.toInt(); applyRgb(rV, gV, bV) }, valueRange = 0f..255f, modifier = Modifier.weight(1f))
+                                SettingsValueButton("$rV") { val def = gradDefaultColorAt(pickIdx); rV = def.substring(1, 3).toInt(16); applyRgb(rV, gV, bV) }
+                            }
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("绿 G", fontSize = 13.sp, modifier = Modifier.width(40.dp))
+                                Slider(value = gV.toFloat(), onValueChange = { gV = it.toInt(); applyRgb(rV, gV, bV) }, valueRange = 0f..255f, modifier = Modifier.weight(1f))
+                                SettingsValueButton("$gV") { val def = gradDefaultColorAt(pickIdx); gV = def.substring(3, 5).toInt(16); applyRgb(rV, gV, bV) }
+                            }
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("蓝 B", fontSize = 13.sp, modifier = Modifier.width(40.dp))
+                                Slider(value = bV.toFloat(), onValueChange = { bV = it.toInt(); applyRgb(rV, gV, bV) }, valueRange = 0f..255f, modifier = Modifier.weight(1f))
+                                SettingsValueButton("$bV") { val def = gradDefaultColorAt(pickIdx); bV = def.substring(5, 7).toInt(16); applyRgb(rV, gV, bV) }
+                            }
+                            OutlinedTextField(
+                                value = hexTxt,
+                                onValueChange = { v ->
+                                    hexTxt = v
+                                    val h = v.trim().removePrefix("#")
+                                    if (h.length == 6 && h.all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' }) {
+                                        rV = h.substring(0, 2).toInt(16); gV = h.substring(2, 4).toInt(16); bV = h.substring(4, 6).toInt(16)
+                                        setGrad(g.copy(colors = g.colors.mapIndexed { j, c2 -> if (j == pickIdx) "#" + h.lowercase() else c2 }))
+                                    }
+                                },
+                                label = { Text("十六进制颜色（如 #3A5BD9）") }, singleLine = true,
+                                modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+                            )
+                        }
+                    },
+                    confirmButton = { AppButton(onClick = { gradPickIdx = -1 }) { BiText("确定") } },
+                    dismissButton = { AppButton(onClick = { gradPickIdx = -1 }) { BiText("关闭") } })
+            }
+        }
+        SettingsSubGroup("水滴动画", "💧") {
+            SettingsValueRow("水滴动画", settingsOnOffText(t.waterdrop)) { setTheme(t.copy(waterdrop = !t.waterdrop)) }
+            AppOutlinedButton(onClick = { setTheme(ThemeSettings()) }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("恢复默认主题", textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
+        }
+        SettingsSubGroup("App 背景", "🖼️", defaultOpen = false) {
+            BgSettingsSection(state, bg, setBg)
+        }
+    }
+    SettingsGroup("按钮音效", "🔊", defaultOpen = false) {
+        SettingsSubGroup("按钮震动与音效", "🔊", defaultOpen = false) {
+            Text("点全应用的主要按钮时会有震动和音效反馈，滚动页面时不会误触发。", fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
+            SettingsValueRow("按钮震动", settingsOnOffText(fb.vibrateOn)) { setFeedback(fb.copy(vibrateOn = !fb.vibrateOn)) }
+            AppOutlinedButton(onClick = { feedbackPlayer.vibrate(fb.vibrateLevel) }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("📳 试震动", textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
+            Text("震动强度", fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = spec.gapDp.dp))
+            Row(Modifier.fillMaxWidth().padding(top = 6.dp).height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(spec.gapDp.dp)) {
+                listOf(0, 1, 2).forEach { lv ->
+                    AppFilterChip(selected = fb.vibrateLevel == lv, onClick = { setFeedback(fb.copy(vibrateLevel = lv)); feedbackPlayer.vibrate(lv) },
+                        label = { Text(vibrateLevelName(lv)) }, modifier = Modifier.weight(1f).fillMaxHeight())
+                }
+            }
+            SettingsValueRow("按钮音效", settingsOnOffText(fb.soundOn)) { setFeedback(fb.copy(soundOn = !fb.soundOn)) }
+            AppOutlinedButton(onClick = { feedbackPlayer.playSound(fb.soundId) }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("🔊 试听当前音效", textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
+            Text("按钮音效（点一种立刻生效并试听）", fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = spec.gapDp.dp))
+            buttonSounds().symCardRows(2).forEach { row ->
+                Row(Modifier.fillMaxWidth().padding(top = spec.gapDp.dp).height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(spec.gapDp.dp)) {
+                    row.forEach { snd ->
+                        AppButton(
+                            onClick = { setFeedback(fb.copy(soundId = snd.id, soundOn = true)); feedbackPlayer.playSound(snd.id) },
+                            modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = spec.btnMinHeightDp.dp),
+                            colors = if (fb.soundId == snd.id) ButtonDefaults.buttonColors() else ButtonDefaults.outlinedButtonColors(),
+                            border = if (fb.soundId == snd.id) androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text((if (fb.soundId == snd.id) "✓ " else "") + snd.name, fontWeight = FontWeight.Bold)
+                                Text(snd.desc, fontSize = 11.sp)
+                            }
+                        }
+                    }
+                    /* v2.24 对称: 奇数行等分整行 */
+                }
+            }
+            val hasCustom = remember(customTick) { state.store.customSoundFile().let { it.exists() && it.length() > 0 } }
+            Text("自定义音效（上传）", fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = spec.gapDp.dp))
+            Card(Modifier.fillMaxWidth().padding(top = 6.dp)) {
+                Text(btnAudioFormatText(), fontSize = 13.sp, modifier = Modifier.padding(12.dp))
+            }
+            Text(if (hasCustom) "已上传自定义音效${if (fb.soundId == "custom") "（正在使用）" else ""}，保存在本机。" else "还没上传自定义音效。可以从手机里选一段短音频（mp3/wav/ogg 等）当按钮音效。", fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
+            Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(spec.gapDp.dp)) {
+                AppButton(onClick = { soundLauncher.launch(arrayOf("audio/mpeg", "audio/wav", "audio/x-wav", "audio/ogg", "audio/mp4", "audio/aac", "audio/flac")) }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("🎵 上传我的音效（MP3 / WAV 等）") }
+                if (hasCustom && fb.soundId != "custom") {
+                    AppOutlinedButton(onClick = { setFeedback(fb.copy(soundId = "custom", soundOn = true)); feedbackPlayer.playSound("custom") }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("使用自定义音效") }
+                }
+                if (hasCustom) {
+                    AppOutlinedButton(onClick = {
+                        state.store.customSoundFile().delete()
+                        if (fb.soundId == "custom") setFeedback(fb.copy(soundId = "click"))
+                        customTick++
+                        fbMsg = "已删除自定义音效，恢复内置音效。"
+                    }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("删除自定义音效") }
+                }
+            }
+            if (fbMsg.isNotEmpty()) Text(fbMsg, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
+        }
+    }
+    SettingsGroup("学习工具与提醒", "🧰", defaultOpen = false) {
+        SettingsSubGroup("MG动画讲解", "🎬", defaultOpen = false) {
+            AppButton(onClick = onMg, modifier = Modifier.fillMaxWidth()) { BiText("🎬 MG动画讲解（3 段视频）") }
+            if (bgPanelOpen) {
+                BgPanelDialog(state, bg = bg, setBg = setBg, onClose = { bgPanelOpen = false })
+            }
+        }
+        SettingsSubGroup("记录、记事与工具", "🏆", defaultOpen = false) {
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AppButton(onClick = onRecords, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("🏆 使用时长与战绩PK", textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
+                AppButton(onClick = onReminders, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("⏰ 定时记事·日历闹钟", textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
+            }
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp).height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AppOutlinedButton(onClick = onShot, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("📸 截图翻译") }
+                AppOutlinedButton(onClick = onHelp, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("📖 帮助中心·玩法大全", textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
+            }
+        }
+        SettingsSubGroup("语音引擎状态", "🔊", defaultOpen = false) {
+            Text("状态：${TtsBus.status}", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            if (TtsBus.engineName.isNotEmpty()) Text("当前引擎：${TtsBus.engineName}", fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp))
+            Text("中文发音：${if (TtsBus.zhOk) "可用" else "不可用"} · 英文发音：${if (TtsBus.enOk) "可用" else "不可用"}", fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp))
+            if (TtsBus.failReason.isNotEmpty()) Text("失败原因：${TtsBus.failReason}", fontSize = 13.sp, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 2.dp))
+            Text("发音不出声时先看这里：状态不是「就绪」就点「重新初始化」；中文/英文不可用点「安装语音数据」；引擎列表为空点「打开系统语音设置」选择或安装语音引擎。测完把状态文字发给作者即可定位。", fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp).height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AppButton(onClick = { TtsBus.speakTestZh() }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("🔊 测试中文发音", textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
+                AppButton(onClick = { TtsBus.speakTestEn() }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("🔊 测试英文发音", textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
+            }
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp).height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AppOutlinedButton(onClick = { TtsBus.reinit() }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("重新初始化", textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
+                AppOutlinedButton(onClick = { TtsBus.openSettings() }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("系统语音设置", textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
+                AppOutlinedButton(onClick = { TtsBus.installData() }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("安装语音数据", textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
+            }
+        }
+        SettingsSubGroup("浮动备忘录", "📝", defaultOpen = false) {
+            MemoSettingsSection(state)
+        }
+    }
+    SettingsGroup("数据与更新", "🔄", defaultOpen = false) {
+        UpdateSettingsSection(state)
+    }
+    SettingsGroup("关于", "ℹ️", defaultOpen = false) {
+        SettingsSubGroup("彩蛋功能", "🥚", defaultOpen = false) {
+            /* v2.24 对称: 两按钮等宽; 彩蛋/联系作者说明移入帮助与复制提示 */
+            SettingsValueRow(tripleTapToggleText(state.tripleTap), settingsOnOffText(state.tripleTap)) { state.setTripleTap(!state.tripleTap) }
+            AppOutlinedButton(onClick = { copyAuthorQQ(context) }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { BiText("📞 联系作者") }
+        }
+        SettingsSubGroup("分享应用", "📤", defaultOpen = false) {
+            ShareAppButton(Modifier.fillMaxWidth().padding(top = 8.dp))
+            /* v2.24: 分享说明已移入分享面板顶部 (DESC_SHARE) */
+        }
+        SettingsSubGroup("关于", "ℹ️", defaultOpen = false) {
+            ContactAuthorButton(Modifier.fillMaxWidth().padding(top = 8.dp))
+            /* v2.24: 联系作者说明已并入复制成功提示 */
+        }
+
+        /* ================= v2.30 背景区（设置与顶部背景面板共用） ================= */
+        }
+    }
 
 @Composable
 fun BgSettingsSection(state: AppState, bg: BgSettings, setBg: (BgSettings) -> Unit) {
@@ -1579,7 +1738,7 @@ fun BgSettingsSection(state: AppState, bg: BgSettings, setBg: (BgSettings) -> Un
         } catch (e: Exception) { }
     }
 
-    Text("App 背景", fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp))
+    SettingsSubHeader("App 背景")
     Text(
         when (s.type) {
             "custom" -> "当前：我的图片 · ${bgFitName(s.fit)} · 透明度 ${s.opacity}%"
@@ -1607,15 +1766,15 @@ fun BgSettingsSection(state: AppState, bg: BgSettings, setBg: (BgSettings) -> Un
             }
         }
     }
-    Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        AppOutlinedButton(onClick = { setBg(BgSettings()) }, modifier = Modifier.weight(1f)) { Text("恢复默认（无背景）") }
+    Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        AppOutlinedButton(onClick = { setBg(BgSettings()) }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("恢复默认（无背景）") }
         AppOutlinedButton(onClick = {
             state.store.bgCustomFile().delete()
             setBg(s.copy(type = if (s.type == "custom") "none" else s.type))
-        }, modifier = Modifier.weight(1f)) { Text("移除我的图片") }
+        }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("移除我的图片") }
     }
     AppButton(onClick = { imgLauncher.launch(arrayOf("image/*")) }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("📷 上传我的图片作背景") }
-    Text("背景构图方式", fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 14.dp))
+    SettingsSubHeader("背景构图方式")
     Text("点一种立刻生效，预设图和你上传的图片都适用；还没选背景图时可以先选好，选图后就按这个方式显示。", fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
     bgFitModes().symCardRows(2).forEach { row ->
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1641,7 +1800,7 @@ fun BgSettingsSection(state: AppState, bg: BgSettings, setBg: (BgSettings) -> Un
     SettingsValueRow("学习页用背景", settingsOnOffText(s.studyOn)) { setBg(s.copy(studyOn = !s.studyOn)) }
 
     /* v2.30：背景颜色 12 款（水晶 12 色系），每款可调色相/深浅 */
-    Text("背景颜色（12 款）", fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp))
+    SettingsSubHeader("背景颜色（12 款）")
     Text("点一款立刻换背景色；下面滑杆调色相（-60°~60°）与深浅（-50%~50%），实时生效并保存在本机。点「恢复默认」清除所选背景色，并把色相/深浅归零。", fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
     bgColorOptions().symCardRows(3).forEach { row ->
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1665,12 +1824,12 @@ fun BgSettingsSection(state: AppState, bg: BgSettings, setBg: (BgSettings) -> Un
     Slider(value = s.hue.toFloat(), onValueChange = { setBg(s.copy(hue = it.toInt().coerceIn(-60, 60), type = if (s.type == "color" || s.type == "gradient") s.type else "color", colorId = s.colorId.ifEmpty { "ice" })) }, valueRange = -60f..60f, steps = 119)
     SettingsValueRow("深浅调节（点数值归零）", "${s.light}%") { setBg(s.copy(light = 0)) }
     Slider(value = s.light.toFloat(), onValueChange = { setBg(s.copy(light = it.toInt().coerceIn(-50, 50), type = if (s.type == "color" || s.type == "gradient") s.type else "color", colorId = s.colorId.ifEmpty { "ice" })) }, valueRange = -50f..50f, steps = 99)
-    Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        AppOutlinedButton(onClick = { setBg(bgColorDefault(s)) }, modifier = Modifier.weight(1f)) { Text("恢复默认") }
-        AppOutlinedButton(onClick = { setBg(s.copy(type = "color", colorId = s.colorId.ifEmpty { "ice" })) }, modifier = Modifier.weight(1f)) { Text("使用当前颜色") }
+    Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        AppOutlinedButton(onClick = { setBg(bgColorDefault(s)) }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("恢复默认") }
+        AppOutlinedButton(onClick = { setBg(s.copy(type = "color", colorId = s.colorId.ifEmpty { "ice" })) }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("使用当前颜色") }
     }
     /* v2.30：背景渐变（与按钮渐变同一套编辑逻辑） */
-    Text("背景渐变", fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp))
+    SettingsSubHeader("背景渐变")
     Text("2–5 色、4 种形式、4 个方向、6 套预设，与设置「按钮渐变」同一套编辑逻辑；点色块取色，实时预览。", fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
     val bgrad = bgGradSettings(s)
     var bgGradPickIdx by remember { mutableIntStateOf(-1) }
@@ -1685,7 +1844,7 @@ fun BgSettingsSection(state: AppState, bg: BgSettings, setBg: (BgSettings) -> Un
         setBg(s.copy(type = if (on) "gradient" else "color", gradOn = on, colorId = s.colorId.ifEmpty { "ice" }))
     }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text(if (s.type == "gradient" && s.gradOn) "✅ 背景渐变开" else "⬜ 背景渐变关（点开启用）") }
     AppOutlinedButton(onClick = { setBg(bgGradientDefault(s)); bgGradPickIdx = -1 }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("恢复默认") }
-    Text("渐变形式（四种）", fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
+    SettingsSubHeader("渐变形式（四种）")
     gradForms().symCardRows(2).forEach { row ->
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             row.forEach { f ->
@@ -1703,7 +1862,7 @@ fun BgSettingsSection(state: AppState, bg: BgSettings, setBg: (BgSettings) -> Un
             }
         }
     }
-    Text("渐变方向（四个）", fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
+    SettingsSubHeader("渐变方向（四个）")
     gradDirections().symCardRows(2).forEach { row ->
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             row.forEach { d ->
@@ -1721,7 +1880,7 @@ fun BgSettingsSection(state: AppState, bg: BgSettings, setBg: (BgSettings) -> Un
             }
         }
     }
-    Text("渐变颜色（${bgrad.colors.size} 色，可增减到 2–5 色）", fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
+    SettingsSubHeader("渐变颜色（${bgrad.colors.size} 色，可增减到 2–5 色）")
     bgrad.colors.forEachIndexed { i, c ->
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("颜色 ${i + 1}", fontWeight = FontWeight.Bold, modifier = Modifier.width(52.dp))
@@ -1740,7 +1899,7 @@ fun BgSettingsSection(state: AppState, bg: BgSettings, setBg: (BgSettings) -> Un
         }
     }
     AppOutlinedButton(onClick = { if (bgrad.colors.size < 5) setBg(s.copy(type = "gradient", gradOn = true, gradColors = bgrad.colors + gradAddSuggestion(bgrad.colors))) }, enabled = bgrad.colors.size < 5, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("＋ 增加一种颜色") }
-    Text("一键预设渐变", fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
+    SettingsSubHeader("一键预设渐变")
     gradPresets().symCardRows(if (spec.narrow) 2 else 3).forEach { row ->
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
             row.forEach { pr ->
