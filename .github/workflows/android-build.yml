@@ -67,7 +67,7 @@ jobs:
             echo "===== 构建 $name ($app) ====="
             cd "$GITHUB_WORKSPACE/$app"
             chmod +x gradlew
-            ./gradlew assembleDebug bundleRelease --stacktrace
+            ./gradlew assembleDebug bundleRelease --stacktrace < /dev/null
             find . \( -path '*/outputs/apk/*' -name '*.apk' \) -o \( -path '*/outputs/bundle/*' -name '*.aab' \) | while IFS= read -r f; do
               cp "$f" "$GITHUB_WORKSPACE/artifacts/${name}-$(basename "$f")"
             done
