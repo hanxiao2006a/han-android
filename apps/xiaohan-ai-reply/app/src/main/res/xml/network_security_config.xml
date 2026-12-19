@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- 允许连接同一局域网内电脑运行的 HTTP 服务；公网部署仍建议使用 HTTPS。 -->
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>
