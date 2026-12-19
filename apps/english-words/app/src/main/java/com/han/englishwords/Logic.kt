@@ -1233,6 +1233,117 @@ waterdrop = s.waterdrop
 )
 }
 
+/* ================= v2.46 霓虹电竞视觉效果（版二 · 霓虹电竞，用户 2026-12-19 改方向） =================
+   手机端改版二：深色底 + 青/品红/紫霓虹描边光晕、深色霓虹玻璃卡、星尘粒子
+   默认开（帧率低自动减粒直至停用）、扫光按钮、3D 倾斜单词卡、霓虹灵动岛、
+   连击反馈、交错入场、数字滚动；4 套霓虹配色为默认，水晶 12 配色保留可选
+   （关视觉总开关即回水晶浅色）。网页端仍为版一水晶极光。
+   fxEffective 是唯一生效口径：总开关关或强度=关 → 全部停用；
+   省电降级 → 关粒子/光晕/倾斜并缩短动效；炫酷 → 动效略放慢加大幅度。
+   持久化走 Store 的 fx JSON（ew_store prefs），与既有设置同路。 */
+
+data class FxSettings(
+    val master: Boolean = true,
+    val particles: Boolean = true,
+    val aurora: Boolean = true,
+    val beam: Boolean = true,
+    val island: Boolean = true,
+    val tilt: Boolean = true,
+    val intensity: String = "standard",
+    val powerSave: Boolean = false,
+    val neonScheme: String = "cyber"
+)
+
+/* 版二 4 套霓虹配色（与版二演示同值）：a 主霓虹 / b 副霓虹 / c 第三色 */
+data class NeonScheme(val id: String, val name: String, val a: Long, val b: Long, val c: Long)
+
+fun neonSchemes(): List<NeonScheme> = listOf(
+    NeonScheme("cyber", "青紫霓虹", 0xFF00F0FF, 0xFFFF2EA6, 0xFF8B5CF6),
+    NeonScheme("venom", "毒液电竞", 0xFF84FF3D, 0xFF00F0FF, 0xFFA78BFA),
+    NeonScheme("magma", "熔火品红", 0xFFFF7847, 0xFFFF2EA6, 0xFFFFD166),
+    NeonScheme("ice", "冰蓝电紫", 0xFF38BDF8, 0xFF818CF8, 0xFF22D3EE)
+)
+
+fun neonSchemeOf(id: String): NeonScheme = neonSchemes().firstOrNull { it.id == id } ?: neonSchemes()[0]
+
+/* 连击：答对 +1、答错清零；连击 ≥2 时灵动岛显示连击数 */
+fun fxComboNext(combo: Int, ok: Boolean): Int = if (ok) combo + 1 else 0
+
+fun fxComboLabel(combo: Int): String = when {
+    combo >= 5 -> "🔥 连击 x$combo · 燃起来了"
+    combo >= 2 -> "🔥 连击 x$combo"
+    else -> ""
+}
+
+/* 粒子帧率自动降级（纯逻辑，Fx.kt 逐帧喂 dt）：EMA 帧时 >30ms 记慢帧，
+   慢帧累计超阈值先减半粒数（下限 14），仍慢（EMA>42）停用粒子并提示一次。 */
+data class FxParticleCtl(val count: Int, val emaMs: Float = 16f, val slow: Int = 0, val stopped: Boolean = false, val degraded: Boolean = false)
+
+fun fxParticleBaseCount(cores: Int): Int = when { cores >= 8 -> 64; cores >= 4 -> 44; else -> 26 }
+
+fun fxParticleStep(ctl: FxParticleCtl, dtMs: Float): FxParticleCtl {
+    if (ctl.stopped) return ctl
+    val ema = ctl.emaMs * 0.92f + dtMs * 0.08f
+    val slow = if (ema > 30f) ctl.slow + 1 else maxOf(0, ctl.slow - 1)
+    if (slow > 45) {
+        return if (ctl.count > 14) ctl.copy(count = maxOf(14, ctl.count / 2), emaMs = ema, slow = 0, degraded = true)
+        else if (ema > 42f) ctl.copy(emaMs = ema, slow = 0, stopped = true, degraded = true)
+        else ctl.copy(emaMs = ema, slow = 0)
+    }
+    return ctl.copy(emaMs = ema, slow = slow)
+}
+
+data class FxEffective(
+    val animOn: Boolean,
+    val aurora: Boolean,
+    val particles: Boolean,
+    val beam: Boolean,
+    val island: Boolean,
+    val tilt: Boolean,
+    val glass: Boolean,
+    val stagger: Boolean,
+    val shine: Boolean,
+    val durScale: Float
+)
+
+fun fxNormalize(s: FxSettings): FxSettings = s.copy(
+    intensity = if (s.intensity in listOf("off", "standard", "flashy")) s.intensity else "standard",
+    neonScheme = neonSchemeOf(s.neonScheme).id
+)
+
+fun fxEffective(raw: FxSettings): FxEffective {
+    val s = fxNormalize(raw)
+    if (!s.master || s.intensity == "off") {
+        return FxEffective(false, false, false, false, false, false, false, false, false, 1f)
+    }
+    val flashy = s.intensity == "flashy"
+    return FxEffective(
+        animOn = true,
+        aurora = s.aurora && !s.powerSave,
+        particles = s.particles && !s.powerSave,
+        beam = s.beam,
+        island = s.island,
+        tilt = s.tilt && !s.powerSave,
+        glass = true,
+        stagger = true,
+        shine = true,
+        durScale = when { s.powerSave -> 0.6f; flashy -> 1.3f; else -> 1f }
+    )
+}
+
+fun fxIntensityLabel(id: String): String = when (fxNormalize(FxSettings(intensity = id)).intensity) {
+    "off" -> "关"; "flashy" -> "炫酷"; else -> "标准"
+}
+
+/* 答题反馈 → 霓虹灵动岛胶囊：✅ 开头=答对（连击≥2 显示连击），❌ 开头=答错；
+   其余反馈（收藏提示等）不弹岛，返回 null。combo 为本次答题后的连击数。 */
+fun fxIslandFor(feedback: String, combo: Int = 0): Pair<String, Boolean>? = when {
+    feedback.startsWith("✅") -> (fxComboLabel(combo).ifEmpty { "✅ 答对了" }) to true
+    feedback.startsWith("❌") -> "❌ 再想想 · 连击清零" to false
+    feedback.startsWith("🎉") -> "🎉 太棒了" to true
+    else -> null
+}
+
 /* v2.32 颜色恢复默认：配色方案只回翡翠青绿；六按钮颜色全部回默认 */
 fun themeSchemeDefault(t: ThemeSettings): ThemeSettings = themeNormalize(themeNormalize(t).copy(scheme = "emerald"))
 fun navColorsDefault(t: ThemeSettings): ThemeSettings = themeNormalize(themeNormalize(t).copy(navColors = emptyMap()))
@@ -2953,6 +3064,12 @@ const val DEV_DOC_APP = "晓寒词典"
 const val DEV_DOC_RULE = "每增加新功能，本文件同步更新（开发进度实时追加，最新版本在最上面）。"
 
 val DEV_DOC_PROGRESS: List<DevProgress> = listOf(
+    DevProgress("v2.46", "2026-12-19", "版二霓虹电竞视觉升级（手机端改版二，网页端仍版一）", listOf(
+        "方向变更：作者 2026-12-19 改主意「所有手机端先改成第二版」——Android 改版二「霓虹电竞」，不再做版一水晶极光；网页端仍为版一水晶极光。本轮 Android = 版二霓虹电竞。",
+        "版二核心元素 Compose 原生实现（新增 Fx.kt，原理借鉴 Magic UI/Cult UI/Motion Primitives 的 MIT 元素与 React Bits/Aceternity 效果原理、全部原创重实现，未复制其源码）：深色底+青/品红/紫霓虹描边光晕（视觉开启时走深色变量 darkVars、霓虹配色为默认，关总开关/强度=关回水晶 12 配色浅色，水晶保留可选）；今日任务卡霓虹流光边框（sweep Brush 旋转描边+外发光）；深色霓虹玻璃卡（半透明深底+霓虹高光描边）；霓虹光晕背景（Canvas 三团径向光斑漂移）；星尘粒子默认开（按 CPU 核数定粒数 64/44/26，逐帧 EMA 帧时监测：>30ms 记慢帧、累计超阈值减半粒数下限 14、仍慢 EMA>42 停用并弹灵动岛提示一次，设置「粒子状态」行可见运行/降级/停用状态，纯逻辑 fxParticleStep）；扫光 CTA（霓虹高光带，单元「学习」与词库「开始背」）；3D 倾斜单词卡（graphicsLayer rotationX/Y 跟随按压、Initial 通道只观察不消费）；霓虹描边灵动岛答题反馈（深底+霓虹边，答对主霓虹/答错品红）；连击反馈（答对连击+1、灵动岛与学习页进度行显示 🔥 连击 xN、答错清连击+单词卡抖动 keyframes）；列表交错入场；战绩数字滚动（animateIntAsState）。4 套霓虹配色（青紫霓虹/毒液电竞/熔火品红/冰蓝电紫，与版二演示同值）设置可切、持久化。",
+        "设置新增「视觉效果 · 霓虹电竞」子集（显示与外观组内，经典列表行式）：霓虹配色四等宽按钮、总开关、霓虹光晕、星尘粒子（默认开）+粒子状态行、流光边框、灵动岛与连击、单词卡倾斜、省电降级（关粒子/光晕/倾斜并缩短动效）、动效强度关/标准/炫酷；持久化沿用 ew_store prefs 的 fx JSON（含 neonScheme），生效口径唯一走 fxEffective。不破坏既有成果：对称双语网格等宽约束未动（交错入场只包行外层）、TTS 全引擎+语音引擎状态行未动、左右滑动切页未动、设置经典列表样式未动、进度键与数据格式未改（仅新增 fx 设置键）。",
+        "版本号升 v2.46（versionCode 49，高于 v2.45 的 48，可覆盖安装、数据保留）；手表模块同步升 2.46/49（本轮不做视觉大改）；固定签名 keystore 不动；热更新清单同步 2.46/49（发布后回填 APK 的 SHA256 与大小）。帮助同步：装扮章新增「霓虹电竞视觉效果」条目（版二元素+配色/粒子降级/连击/省电说明+去试试直达）。本轮无既有 BUG 修复项（纯视觉增量）；真机复测点：粒子帧率与自动降级、倾斜跟手、连击/抖动、深色底下各页可读性、省电开关即时效果，以作者真机为准。"
+    )),
     DevProgress("v2.45", "2026-12-18", "更新日志 TXT 入口 + 全部按钮对齐 + 设置列表式 + 滑动重做 + TTS 彻底修复", listOf(
         "更新日志改 TXT 文档入口（作者 2026-12-18 17:42 原话「更新日子，以txt文档形式放在这个位置，节省点位置」）：原因——「关于与更新」页把清单 changelog 历次条目逐条内嵌成 Text 长文，页面被长文占满。修法：页面移除内嵌长文，原位置放「📄 更新日志.txt」贯穿长条入口（与页面其他行同款 SettingsValueRow），点开以文本形式查看完整更新日志（可滚动、长按可选、复制全文、导出 TXT、一键分享走统一分享面板）；日志内容为上次检查到的清单 changelog 全量条目（与 manifest 一致、不截断），未检查过时提示先检查；上次检查清单信息、仅 WiFi 开关、检查更新按钮等原有元素位置不变。网页端同理（v51）。",
         "BUG 修复（全部按钮大小对齐，作者 2026-12-18 17:43 原话「还是按钮大小，对齐的问题」「是所有按钮，每一个页面的每一个按钮」，真机截图：单元卡三按钮高低不一、英文 Exercis 截断、底部五钮大小不齐）：逐项根因——①按钮行只给了 weight 等宽、没给等高：Compose Row 高度取最高子项，但子按钮各按自身内容定高（中文标题换行两行的按钮更高，学习按钮矮一截）；②双语英文行 maxLines=1+省略号截断，长英文（Exercises）在窄槽位被截成「Exercis…」，且词条本身应为 Exercise；③底部导航选中钮拼「● 」前缀+ExtraBold、单行文字在系统字体缩放×App 字号叠加下竖排挤压，五钮高低不一；④单行按钮无统一最小高度，堆叠时参差。修法（逐页盘点每一个页面的每一个按钮，不抽查）：全部含等宽按钮的 Row 统一 height(IntrinsicSize.Max)+按钮 fillMaxHeight（311 个按钮、170 行，覆盖首页/学习/教材树/单元/单词卡/游戏中心/12 游戏内/战绩/PK/我的/设置/帮助/搜索/收藏笔记错题/记事/拍照翻译/关于与更新/弹窗与面板）；双语英文行改自适应缩字（一行内缩到完整显示、永不截断），词条 Exercises 改 Exercise；底部导航五钮重建为五等分等高、图标+标签纵向居中单行、选中只用颜色+固定占位圆点（不放大不加粗）；AppButton/AppOutlinedButton 统一最小高 48dp、AppFilterChip 40dp；等宽行在系统字体缩放 1.0/1.15/1.3 × App 字号 80–150% 下靠等宽槽位+等高行+英文缩字+中文换行保证不变形（真机最终以作者复测为准）。",

@@ -463,13 +463,14 @@ fun TitleColorPickerDialog(topModes: TopModes, setTopModes: (TopModes) -> Unit, 
 @Composable
 fun <T> AdaptiveCardRows(items: List<T>, content: @Composable (T) -> Unit) {
     val spec = LocalLayoutSpec.current
-    items.chunked(spec.listColumns).forEach { row ->
+    items.chunked(spec.listColumns).forEachIndexed { ri, row ->
         Row(
             Modifier.fillMaxWidth().padding(vertical = (spec.gapDp / 2).dp),
             horizontalArrangement = Arrangement.spacedBy(spec.gapDp.dp)
         ) {
-            /* v2.30 按钮/卡片横向对齐：末行不足列数时等宽拉伸填满整行 */
-            row.forEach { item -> Box(Modifier.weight(1f)) { content(item) } }
+            /* v2.30 按钮/卡片横向对齐：末行不足列数时等宽拉伸填满整行；
+               v2.46 交错入场：逐行延迟淡入上移（StaggerItem 内部闸门） */
+            row.forEachIndexed { ci, item -> Box(Modifier.weight(1f)) { StaggerItem(ri * spec.listColumns + ci) { content(item) } } }
         }
     }
 }
@@ -1868,6 +1869,22 @@ class Store(private val context: Context) {
     }
     fun loadFolderAnim(): Boolean = prefs.getBoolean("folderAnim", true)
     fun saveFolderAnim(v: Boolean) { prefs.edit().putBoolean("folderAnim", v).apply() }
+    /* v2.46 版二霓虹电竞视觉效果设置（JSON 存 ew_store，与既有设置同路） */
+    fun loadFx(): FxSettings {
+        val o = getJson("fx")
+        return fxNormalize(FxSettings(
+            master = o.optBoolean("master", true), particles = o.optBoolean("particles", true),
+            aurora = o.optBoolean("aurora", true), beam = o.optBoolean("beam", true),
+            island = o.optBoolean("island", true), tilt = o.optBoolean("tilt", true),
+            intensity = o.optString("intensity", "standard"), powerSave = o.optBoolean("powerSave", false),
+            neonScheme = o.optString("neonScheme", "cyber")
+        ))
+    }
+    fun saveFx(s: FxSettings) {
+        val n = fxNormalize(s)
+        putJson("fx", JSONObject().put("master", n.master).put("particles", n.particles).put("aurora", n.aurora)
+            .put("beam", n.beam).put("island", n.island).put("tilt", n.tilt).put("intensity", n.intensity).put("powerSave", n.powerSave).put("neonScheme", n.neonScheme))
+    }
     fun loadHomeStyle(): String = prefs.getString("homeStyle", "auto") ?: "auto"
     fun saveHomeStyle(v: String) { prefs.edit().putString("homeStyle", v).apply() }
     fun loadRateIdx(): Int = prefs.getInt("rateIdx", 1).coerceIn(0, 2)
@@ -2175,6 +2192,8 @@ class AppState(val data: AppData, val store: Store) {
     fun setFolderAnim(v: Boolean) { folderAnim = v; store.saveFolderAnim(v) }
     @set:JvmName("setHomeStyleState") var homeStyle by mutableStateOf(store.loadHomeStyle())
     fun setHomeStyle(v: String) { homeStyle = v; store.saveHomeStyle(v) }
+    @set:JvmName("setFxState") var fx by mutableStateOf(store.loadFx())
+    fun setFx(v: FxSettings) { fx = fxNormalize(v); store.saveFx(fx) }
     val idiomByWord: Map<String, Word> by lazy { data.zh.idioms.associateBy { it.w } }
     val charByChar: Map<String, Word> by lazy { data.zh.chars.associateBy { it.w } }
     val zhEnIndex: ZhEnIndex by lazy { buildZhEnIndex(data.lookup) }
@@ -2706,9 +2725,12 @@ fun App(data: AppData) {
     fun setFontScalePct(pct: Int) { fontScalePct = clampFontScalePct(pct); state.store.saveFontScalePct(fontScalePct) }
     var clickAnim by remember { mutableStateOf(state.store.loadClickAnim()) }
     fun setClickAnim(id: String) { clickAnim = clickAnimNormalize(id); state.store.saveClickAnim(clickAnim) }
-    /* v2.30：黑色模式换深色变量，文字透明度只作用于文字颜色 */
+    /* v2.30：黑色模式换深色变量，文字透明度只作用于文字颜色；
+       v2.46 版二霓虹电竞默认深色底：视觉效果开启时走深色变量（霓虹配色为默认），
+       关总开关/强度=关即回水晶 12 配色浅色（水晶保留为可选主题组）。 */
+    val neonDark = fxEffective(state.fx).animOn
     val vars = textOpacityVars(
-        if (topModes.dark) darkVars(themeVars(theme.scheme, theme.btnOpacity, theme.shape, theme.cardOpacity, theme.navColors))
+        if (topModes.dark || neonDark) darkVars(themeVars(theme.scheme, theme.btnOpacity, theme.shape, theme.cardOpacity, theme.navColors))
         else themeVars(theme.scheme, theme.btnOpacity, theme.shape, theme.cardOpacity, theme.navColors),
         topModes.textOpacity
     )
@@ -2795,7 +2817,7 @@ fun App(data: AppData) {
         val baseDensity = LocalDensity.current
         val scaledDensity = remember(baseDensity, fontScalePct) { Density(baseDensity.density, baseDensity.fontScale * fontScaleFactor(fontScalePct)) }
         MaterialTheme(colorScheme = scheme, shapes = shapes, typography = typography) {
-        CompositionLocalProvider(LocalDensity provides scaledDensity, LocalClickAnim provides clickAnim, LocalLayoutSpec provides spec, LocalBtnImages provides btnImagesState, LocalGrad provides grad) {
+        CompositionLocalProvider(LocalDensity provides scaledDensity, LocalClickAnim provides clickAnim, LocalLayoutSpec provides spec, LocalBtnImages provides btnImagesState, LocalGrad provides grad, LocalFxEff provides fxEffective(state.fx), LocalNeon provides neonSchemeOf(state.fx.neonScheme)) {
         /* v2.45 左右滑动切页：根节点指针观察（判定口径见 tabSwipeTarget） */
         val swipeThresholdPx = with(LocalDensity.current) { 64.dp.toPx() }
         Box(
@@ -2854,7 +2876,7 @@ fun App(data: AppData) {
                 }
                 .tapFeedback(onDown = { WaterdropBus.drop(it) }) { feedbackPlayer.click(feedbackState.value) }
         ) {
-        AppBackground(bg, screen, state.store.bgCustomFile(), vars)
+        AppBackground(bg, screen, state.store.bgCustomFile(), vars, fxEffective(state.fx))
         val effectiveMax = when (screen) {
             Screen.STUDY, Screen.POEM, Screen.READER, Screen.RECITE, Screen.LESSON, Screen.EXERCISE, Screen.IPA, Screen.OCR -> minOf(spec.contentMaxDp, spec.readMaxDp)
             Screen.GAMEPLAY -> minOf(spec.contentMaxDp, spec.gameMaxDp)
@@ -2970,6 +2992,7 @@ fun App(data: AppData) {
                     fontScalePct = fontScalePct, setFontScalePct = { setFontScalePct(it) },
                     clickAnim = clickAnim, setClickAnim = { setClickAnim(it) },
                     onMg = { screen = Screen.MG },
+                    fx = state.fx, setFx = { state.setFx(it) },
                     back = { screen = Screen.ME })
                 Screen.BOOKS -> BooksScreen(state, back = { screen = Screen.HOME }, onRead = { ReaderNav.book = it; screen = Screen.READER })
                 Screen.READER -> ReaderScreen(state, speakText = ::speakText, back = { screen = Screen.BOOKS },
@@ -3089,6 +3112,8 @@ fun App(data: AppData) {
         SharePanelHost()
         DevDocHost()
         AppToastHost()
+        /* v2.46 答题反馈灵动岛胶囊（顶部悬浮层，最后绘制不被内容盖住；自身不拦截触摸） */
+        Box(Modifier.fillMaxSize()) { FxIslandHost(fxEffective(state.fx)) }
         if (pkError.isNotEmpty()) {
             AlertDialog(onDismissRequest = { pkError = "" },
                 title = { Text("⚔️ 这场 PK 打不了") },
@@ -3244,10 +3269,22 @@ fun HomeScreen(
     /* v2.29 ptbj21：今日学习卡片（真实数据）+ 分类 chips + 继续学习 */
     var chip by remember { mutableStateOf("all") }
     val hstyle = homeStyleResolve(state.homeStyle)
-    Card(Modifier.fillMaxWidth().padding(bottom = spec.gapDp.dp)) {
+    /* v2.46 版二霓虹电竞：今日任务卡 = 霓虹流光边框 + 深色霓虹玻璃 + 数字滚动战绩 */
+    val fxEff = LocalFxEff.current
+    Card(
+        Modifier.fillMaxWidth().padding(bottom = spec.gapDp.dp)
+            .beamFx(fxEff, MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.secondary)
+            .glassFx(fxEff),
+        colors = if (fxEff.glass) CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f)) else CardDefaults.cardColors()
+    ) {
         Column(Modifier.padding(horizontal = spec.cardPadHDp.dp, vertical = spec.cardPadVDp.dp)) {
             Text("📅 今日学习", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
             Text("今日学习 ${fmtDur(todaySec)} · 连续打卡 $streak 天 · 待复习错题 ${state.wrong.size} 个 · 已学会 ${state.known.size} 词", fontSize = 13.sp)
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) { TickerText(streak, fontSize = 20.sp, color = MaterialTheme.colorScheme.primary); Text("连续打卡(天)", fontSize = 11.sp) }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) { TickerText(state.wrong.size, fontSize = 20.sp, color = MaterialTheme.colorScheme.primary); Text("待复习错题", fontSize = 11.sp) }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) { TickerText(state.known.size, fontSize = 20.sp, color = MaterialTheme.colorScheme.primary); Text("已学会(词)", fontSize = 11.sp) }
+            }
             LinearProgressIndicator(progress = { todayGoalProgress(todaySec) }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
             Text("每日目标 20 分钟 · 完成 ${(todayGoalProgress(todaySec) * 100).toInt()}%", fontSize = 11.sp)
         }
@@ -3270,7 +3307,10 @@ fun HomeScreen(
     val contGrade = contSeries?.grades?.getOrNull(contPath.gi)
     val contBook = contGrade?.books?.getOrNull(contPath.bi)
     if (contSeries != null && contGrade != null && contBook != null) {
-        Card(Modifier.fillMaxWidth().padding(bottom = spec.gapDp.dp).clickable { sect = "en"; cat = 0 }) {
+        Card(
+            Modifier.fillMaxWidth().padding(bottom = spec.gapDp.dp).glassFx(fxEff).clickable { sect = "en"; cat = 0 },
+            colors = if (fxEff.glass) CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f)) else CardDefaults.cardColors()
+        ) {
             Column(Modifier.padding(horizontal = spec.cardPadHDp.dp, vertical = spec.cardPadVDp.dp)) {
                 Text("▶ 继续学习", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
                 Text("${contSeries.name} · ${contGrade.name}${contBook.name} · 已学会 ${state.knownCount(contBook.allWords)}/${contBook.allWords.size} 词，点这里接着学", fontSize = 13.sp)
@@ -3376,12 +3416,15 @@ fun HomeScreen(
                 }
             }
         }
-    } else homeActions.chunked(spec.actionColumns).forEach { row ->
+    } else homeActions.chunked(spec.actionColumns).forEachIndexed { rowIdx, row ->
+        /* v2.46 交错入场：首页入口网格逐行淡入上移（等宽等高约束不变） */
+        StaggerItem(rowIdx) {
         Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(vertical = (spec.gapDp / 2).dp), horizontalArrangement = Arrangement.spacedBy(spec.gapDp.dp)) {
             row.forEach { (label, act) ->
                 ImgButton("act", act, label, Modifier.weight(1f).fillMaxHeight(), outlined = true, minHeightDp = spec.btnMinHeightDp)
             }
             /* v2.24 对称: 奇数最后一行按钮等分整行，不再空占位 */
+        }
         }
         /* 游戏子集框：紧跟游戏按钮所在行下方展开（缩进虚线嵌套框 +
            树形连接线 +「子」标识，与文件夹父子风格一致） */
@@ -3487,7 +3530,7 @@ fun HomeScreen(
                         modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
                     )
                     Row(Modifier.height(IntrinsicSize.Max).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        AppButton(onClick = { onStudy(title, u.words, bw, uk) }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("🃏 学习") }
+                        AppButton(onClick = { onStudy(title, u.words, bw, uk) }, modifier = Modifier.weight(1f).fillMaxHeight().shineFx(fxEff)) { BiText("🃏 学习") }
                         AppOutlinedButton(onClick = { onLesson(title, u, uk, bw) }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("📖 重点讲解") }
                         AppOutlinedButton(onClick = { onExercise(title, u, uk, bw) }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("✏️ 课后练习") }
                     }
@@ -3511,7 +3554,7 @@ fun HomeScreen(
                         progress = { if (e.words.isEmpty()) 0f else k.toFloat() / e.words.size },
                         modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
                     )
-                    AppButton(onClick = { onStudy("考试词库 · ${e.name}", e.words, e.words, null) }, modifier = Modifier.padding(top = 8.dp)) { BiText("开始背") }
+                    AppButton(onClick = { onStudy("考试词库 · ${e.name}", e.words, e.words, null) }, modifier = Modifier.padding(top = 8.dp).shineFx(fxEff)) { BiText("开始背") }
                 }
             }
         }
@@ -3529,7 +3572,7 @@ fun HomeScreen(
                         progress = { if (d.words.isEmpty()) 0f else k.toFloat() / d.words.size },
                         modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
                     )
-                    AppButton(onClick = { onStudy("我的词库 · ${d.name}", d.words, d.words, null) }, modifier = Modifier.padding(top = 8.dp)) { BiText("开始背") }
+                    AppButton(onClick = { onStudy("我的词库 · ${d.name}", d.words, d.words, null) }, modifier = Modifier.padding(top = 8.dp).shineFx(fxEff)) { BiText("开始背") }
                 }
             }
         }
@@ -3633,6 +3676,16 @@ fun StudyScreen(
     val zhWord = isZh(word)
     fun speakW(w: Word) { if (w.kind == "poemline") speakZh(w.m + w.w) else if (isZh(w)) speakZh(w.w) else speakText(w.w) }
     LaunchedEffect(word.w, autoSpeak, mode) { if (autoSpeak && mode == 0) speakW(word) }
+    /* v2.46 版二连击反馈：答对连击+1（灵动岛显示连击数），答错清连击+单词卡品红抖动 */
+    var combo by remember(StudyNav.nonce) { mutableIntStateOf(0) }
+    LaunchedEffect(feedback) {
+        val hit = fxIslandFor(feedback, 0)
+        if (hit != null) {
+            combo = fxComboNext(combo, hit.second)
+            fxIslandFor(feedback, combo)?.let { (m, ok) -> FxBus.island(m, ok) }
+            if (!hit.second) FxBus.shake()
+        }
+    }
     fun next() { wordIdx = (wordIdx + 1) % order.size; showAnswer = false; feedback = ""; spellInput = "" }
     fun prev() { wordIdx = (wordIdx - 1 + order.size) % order.size; showAnswer = false; feedback = ""; spellInput = "" }
 
@@ -3652,9 +3705,14 @@ fun StudyScreen(
     }
     Spacer(Modifier.height(10.dp))
     LinearProgressIndicator(progress = { state.knownCount(words).toFloat() / words.size }, modifier = Modifier.fillMaxWidth())
-    Text("第 ${wordIdx + 1} / ${order.size} 个 · 本组已学会 ${state.knownCount(words)} · 本次答对 $rightCount", fontSize = 13.sp, modifier = Modifier.padding(vertical = 6.dp))
+    Text("第 ${wordIdx + 1} / ${order.size} 个 · 本组已学会 ${state.knownCount(words)} · 本次答对 $rightCount" + if (combo >= 2) " · 🔥 连击 x$combo" else "", fontSize = 13.sp, modifier = Modifier.padding(vertical = 6.dp))
 
-    Card(Modifier.fillMaxWidth()) {
+    /* v2.46 版二单词卡：深色霓虹玻璃 + 按压光晕/3D 倾斜/答错抖动（只观察不消费，卡内按钮照常点） */
+    val fxEffStudy = LocalFxEff.current
+    Card(
+        Modifier.fillMaxWidth().glassFx(fxEffStudy).tiltSpotFx(fxEffStudy, word.w),
+        colors = if (fxEffStudy.glass) CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f)) else CardDefaults.cardColors()
+    ) {
         Column(Modifier.padding(horizontal = spec.cardPadHDp.dp, vertical = spec.cardPadVDp.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             if (mode == 2 && word.kind == "idiom") {
                 Text("✍️ 成语默写", fontSize = 20.sp, fontWeight = FontWeight.Bold)
@@ -4430,6 +4488,15 @@ fun ExerciseScreen(state: AppState, speakText: (String) -> Unit, back: () -> Uni
     var score by remember(LessonNav.nonce, round) { mutableIntStateOf(0) }
     var answered by remember(LessonNav.nonce, round) { mutableStateOf(false) }
     var feedback by remember(LessonNav.nonce, round) { mutableStateOf("") }
+    /* v2.46 课后练习连击反馈：答对连击+1，答错清连击（灵动岛同步） */
+    var combo by remember(LessonNav.nonce, round) { mutableIntStateOf(0) }
+    LaunchedEffect(feedback) {
+        val hit = fxIslandFor(feedback, 0)
+        if (hit != null) {
+            combo = fxComboNext(combo, hit.second)
+            fxIslandFor(feedback, combo)?.let { (m, ok) -> FxBus.island(m, ok) }
+        }
+    }
     var spellInput by remember(LessonNav.nonce, round) { mutableStateOf("") }
     val wrongs = remember(LessonNav.nonce, round) { mutableStateListOf<Pair<ExQ, String>>() }
     var finished by remember(LessonNav.nonce, round) { mutableStateOf(false) }

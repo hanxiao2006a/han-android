@@ -1221,7 +1221,13 @@ private fun RecCard(modifier: Modifier = Modifier, content: @Composable ColumnSc
 private fun RecStatLine(label: String, value: String) {
     Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), horizontalArrangement = Arrangement.SpaceBetween) {
         Text(label, fontSize = 14.sp)
-        Text(value, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        /* v2.46 战绩数字滚动：纯数字开头的统计值滚动到目标值（时长等非纯数字保持原文） */
+        val m = Regex("^(\\d+)([^\\d].*)?$").find(value)
+        if (m != null && !value.contains("小时") && !value.contains("分")) {
+            TickerText(m.groupValues[1].toInt(), m.groupValues[2], fontSize = 14.sp)
+        } else {
+            Text(value, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        }
     }
 }
 

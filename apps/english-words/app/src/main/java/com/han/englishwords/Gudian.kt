@@ -114,7 +114,7 @@ fun ContactAuthorButton(modifier: Modifier = Modifier) {
 /* ---------------- background layer ---------------- */
 
 @Composable
-fun AppBackground(bg: BgSettings, screen: Screen, customFile: File, vars: ThemeVars) {
+fun AppBackground(bg: BgSettings, screen: Screen, customFile: File, vars: ThemeVars, fxEff: FxEffective = fxEffective(FxSettings())) {
     val view = when (screen) {
         Screen.POEM, Screen.RECITE -> "poem"
         Screen.STUDY -> "study"
@@ -158,6 +158,8 @@ fun AppBackground(bg: BgSettings, screen: Screen, customFile: File, vars: ThemeV
             val mask = bgMaskAlpha(bg.opacity, lum)
             if (mask > 0) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = mask.toFloat())))
         }
+        /* v2.46 版二霓虹电竞：深色霓虹底 + 光晕光斑 + 星尘粒子层（省电/总开关由 fxEff 闸门） */
+        FxBackgroundLayer(fxEff, Color(vars.accentArgb), Color(vars.onBgArgb))
     }
 }
 
@@ -977,7 +979,7 @@ fun SettingsSubHeader(text: String) {
 }
 
 @Composable
-fun SettingsScreen(state: AppState, theme: ThemeSettings, bg: BgSettings, setTheme: (ThemeSettings) -> Unit, setBg: (BgSettings) -> Unit, layout: LayoutSettings, setLayout: (LayoutSettings) -> Unit, feedback: FeedbackSettings, setFeedback: (FeedbackSettings) -> Unit, feedbackPlayer: FeedbackPlayer, btnImg: BtnImgSettings, setBtnImg: (BtnImgSettings) -> Unit, grad: GradSettings, setGrad: (GradSettings) -> Unit, onBtnImagesChanged: () -> Unit, onRecords: () -> Unit = {}, onReminders: () -> Unit = {}, onShot: () -> Unit = {}, onHelp: () -> Unit = {}, topModes: TopModes = TopModes(), setTopModes: (TopModes) -> Unit = {}, fontScalePct: Int = FONT_SCALE_DEFAULT_PCT, setFontScalePct: (Int) -> Unit = {}, clickAnim: String = "bounce", setClickAnim: (String) -> Unit = {}, onMg: () -> Unit = {}, back: () -> Unit) {
+fun SettingsScreen(state: AppState, theme: ThemeSettings, bg: BgSettings, setTheme: (ThemeSettings) -> Unit, setBg: (BgSettings) -> Unit, layout: LayoutSettings, setLayout: (LayoutSettings) -> Unit, feedback: FeedbackSettings, setFeedback: (FeedbackSettings) -> Unit, feedbackPlayer: FeedbackPlayer, btnImg: BtnImgSettings, setBtnImg: (BtnImgSettings) -> Unit, grad: GradSettings, setGrad: (GradSettings) -> Unit, onBtnImagesChanged: () -> Unit, onRecords: () -> Unit = {}, onReminders: () -> Unit = {}, onShot: () -> Unit = {}, onHelp: () -> Unit = {}, topModes: TopModes = TopModes(), setTopModes: (TopModes) -> Unit = {}, fontScalePct: Int = FONT_SCALE_DEFAULT_PCT, setFontScalePct: (Int) -> Unit = {}, clickAnim: String = "bounce", setClickAnim: (String) -> Unit = {}, onMg: () -> Unit = {}, fx: FxSettings = FxSettings(), setFx: (FxSettings) -> Unit = {}, back: () -> Unit) {
     val spec = LocalLayoutSpec.current
     val context = LocalContext.current
     val t = themeNormalize(theme)
@@ -1110,6 +1112,38 @@ fun SettingsScreen(state: AppState, theme: ThemeSettings, bg: BgSettings, setThe
         }
         SettingsSubGroup("文件夹选教材", "📁", defaultOpen = false) {
             SettingsValueRow(folderAnimToggleText(state.folderAnim), settingsOnOffText(state.folderAnim)) { state.setFolderAnim(!state.folderAnim) }
+            AppOutlinedButton(onClick = onHelp, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { BiText("📖 查看说明") }
+        }
+        /* v2.46 版二霓虹电竞视觉效果组：霓虹配色/总开关/粒子(默认开)/光晕/流光/灵动岛/倾斜/强度/省电 */
+        SettingsSubGroup("视觉效果 · 霓虹电竞", "⚡", defaultOpen = false) {
+            val fxn = fxNormalize(fx)
+            Text("版二「霓虹电竞」视觉（手机端默认）：深色底+霓虹描边光晕、深色霓虹玻璃卡、星尘粒子（默认开，帧率低自动减粒直至停用保流畅）、扫光按钮、3D 倾斜单词卡、霓虹灵动岛答题反馈与连击、战绩数字滚动、列表交错入场。关总开关或把动效强度设为「关」可全部停用并回到水晶浅色（水晶 12 配色仍在上方配色方案里可选）；省电降级会关掉粒子、光晕与倾斜。所有选择保存在本机、立刻生效。", fontSize = 13.sp)
+            Text("霓虹配色（当前：${neonSchemeOf(fxn.neonScheme).name}）", fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
+            Row(Modifier.fillMaxWidth().padding(top = 6.dp).height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                neonSchemes().forEach { ns ->
+                    val sel = fxn.neonScheme == ns.id
+                    AppOutlinedButton(onClick = { setFx(fxn.copy(neonScheme = ns.id)) }, modifier = Modifier.weight(1f).fillMaxHeight()) {
+                        Text((if (sel) "● " else "") + ns.name, fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                    }
+                }
+            }
+            SettingsValueRow("⚡ 视觉效果总开关", settingsOnOffText(fxn.master)) { setFx(fxn.copy(master = !fxn.master)) }
+            SettingsValueRow("🌌 霓虹光晕背景", settingsOnOffText(fxn.aurora)) { setFx(fxn.copy(aurora = !fxn.aurora)) }
+            SettingsValueRow("✨ 星尘粒子（默认开）", settingsOnOffText(fxn.particles)) { setFx(fxn.copy(particles = !fxn.particles)) }
+            SettingsValueRow("粒子状态", FxBus.particleState) { }
+            SettingsValueRow("💫 今日任务卡流光边框", settingsOnOffText(fxn.beam)) { setFx(fxn.copy(beam = !fxn.beam)) }
+            SettingsValueRow("🏝️ 答题灵动岛与连击", settingsOnOffText(fxn.island)) { setFx(fxn.copy(island = !fxn.island)) }
+            SettingsValueRow("🃏 单词卡倾斜与按压光晕", settingsOnOffText(fxn.tilt)) { setFx(fxn.copy(tilt = !fxn.tilt)) }
+            SettingsValueRow("🔋 省电降级（关粒子/光晕/倾斜）", settingsOnOffText(fxn.powerSave)) { setFx(fxn.copy(powerSave = !fxn.powerSave)) }
+            Text("动效强度（当前：${fxIntensityLabel(fxn.intensity)}）", fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
+            Row(Modifier.fillMaxWidth().padding(top = 6.dp).height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("off" to "关", "standard" to "标准", "flashy" to "炫酷").forEach { (v, label) ->
+                    val sel = fxn.intensity == v
+                    AppOutlinedButton(onClick = { setFx(fxn.copy(intensity = v)) }, modifier = Modifier.weight(1f).fillMaxHeight()) {
+                        Text((if (sel) "● " else "") + label, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                    }
+                }
+            }
             AppOutlinedButton(onClick = onHelp, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { BiText("📖 查看说明") }
         }
         SettingsSubGroup("主界面风格", "🏠", defaultOpen = false) {
