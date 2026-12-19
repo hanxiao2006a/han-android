@@ -855,14 +855,15 @@ fun ReciteScreen(state: AppState, speakZh: (String) -> Unit, back: () -> Unit, o
 
 /* ---------------- settings (crystal theme + background) ---------------- */
 
-/* v2.36 设置行右侧数值按钮：固定宽 64dp、右对齐成列、文字居中（两字/100% 不溢出） */
+/* v2.36 设置行右侧数值按钮：固定宽 64dp、右对齐成列、文字居中（两字/100% 不溢出）；
+   v2.47 改霓虹胶囊圆（固定宽成列不变，文字按长度自动缩小保可读） */
 @Composable
 fun SettingsValueButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    AppOutlinedButton(
+    NeonCapsuleButton(
         onClick = onClick,
-        modifier = modifier.width(SETTINGS_VALUE_WIDTH_DP.dp).heightIn(min = 40.dp),
-        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp)
-    ) { Text(text, fontSize = 13.sp, textAlign = TextAlign.Center, maxLines = 1, modifier = Modifier.fillMaxWidth()) }
+        modifier = modifier.width(SETTINGS_VALUE_WIDTH_DP.dp),
+        minHeightDp = 42
+    ) { Text(text, fontSize = circleZhFitSp(text, 13f).sp, fontWeight = FontWeight.Bold, color = neonBtnContentColor(false), textAlign = TextAlign.Center, maxLines = 1) }
 }
 
 /* v2.45 设置页经典列表式（Han 2026-12-18 参考图）：整宽列表行、左图标+
@@ -902,17 +903,12 @@ fun SettingsValueRow(label: String, valueText: String, onClick: () -> Unit) {
         ) {
             SettingsRowName(label, Modifier.weight(1f))
             if (isSwitch) {
-                androidx.compose.material3.Switch(
-                    checked = valueText == "开",
-                    onCheckedChange = null,
-                    colors = androidx.compose.material3.SwitchDefaults.colors(
-                        checkedTrackColor = MaterialTheme.colorScheme.primary,
-                        uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant
-                    )
-                )
+                /* v2.47 设置行圆形操作钮：46dp 霓虹圆（开=整圆点亮、关=描边常态），
+                   整行可点不变（圆钮只显示状态、点击由整行承载，避免双重触发） */
+                NeonRoundOpButton(valueText, onClick = {}, selected = valueText == "开", passive = true)
             } else {
                 Text(valueText, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-                Text("›", fontSize = 18.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                NeonNavIconCircle("›", false, sizeDp = 32)
             }
         }
         androidx.compose.material3.HorizontalDivider(
@@ -1114,10 +1110,20 @@ fun SettingsScreen(state: AppState, theme: ThemeSettings, bg: BgSettings, setThe
             SettingsValueRow(folderAnimToggleText(state.folderAnim), settingsOnOffText(state.folderAnim)) { state.setFolderAnim(!state.folderAnim) }
             AppOutlinedButton(onClick = onHelp, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { BiText("📖 查看说明") }
         }
-        /* v2.46 版二霓虹电竞视觉效果组：霓虹配色/总开关/粒子(默认开)/光晕/流光/灵动岛/倾斜/强度/省电 */
+        /* v2.46 版二霓虹电竞视觉效果组：霓虹配色/总开关/粒子(默认开)/光晕/流光/灵动岛/倾斜/强度/省电；
+           v2.47 按钮风格轮：按钮统一霓虹正圆、默认浅色背景（背景主题可切深色霓虹） */
         SettingsSubGroup("视觉效果 · 霓虹电竞", "⚡", defaultOpen = false) {
             val fxn = fxNormalize(fx)
-            Text("版二「霓虹电竞」视觉（手机端默认）：深色底+霓虹描边光晕、深色霓虹玻璃卡、星尘粒子（默认开，帧率低自动减粒直至停用保流畅）、扫光按钮、3D 倾斜单词卡、霓虹灵动岛答题反馈与连击、战绩数字滚动、列表交错入场。关总开关或把动效强度设为「关」可全部停用并回到水晶浅色（水晶 12 配色仍在上方配色方案里可选）；省电降级会关掉粒子、光晕与倾斜。所有选择保存在本机、立刻生效。", fontSize = 13.sp)
+            Text("版二「霓虹电竞」视觉 + v2.47 按钮风格（霓虹描边发光正圆）：全应用按钮为霓虹描边圆钮（按压辉光扩散、选中整圆点亮），默认浅色背景（深色霓虹可在下方切换）；霓虹玻璃卡、星尘粒子（默认开，帧率低自动减粒直至停用保流畅）、扫光按钮、3D 倾斜单词卡、霓虹灵动岛答题反馈与连击、战绩数字滚动、列表交错入场。关总开关或把动效强度设为「关」可全部停用并回到水晶浅色（水晶 12 配色仍在上方配色方案里可选）；省电降级会关掉粒子、光晕、倾斜与按钮辉光扩散。所有选择保存在本机、立刻生效。", fontSize = 13.sp)
+            Text("背景主题（当前：${fxThemeLabel(fxn.darkNeon)}）", fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
+            Row(Modifier.fillMaxWidth().padding(top = 6.dp).height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(false to "浅色霓虹（默认）", true to "深色霓虹").forEach { (v, label) ->
+                    val sel = fxn.darkNeon == v
+                    AppOutlinedButton(onClick = { setFx(fxn.copy(darkNeon = v)) }, modifier = Modifier.weight(1f).fillMaxHeight()) {
+                        Text((if (sel) "● " else "") + label, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                    }
+                }
+            }
             Text("霓虹配色（当前：${neonSchemeOf(fxn.neonScheme).name}）", fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
             Row(Modifier.fillMaxWidth().padding(top = 6.dp).height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 neonSchemes().forEach { ns ->

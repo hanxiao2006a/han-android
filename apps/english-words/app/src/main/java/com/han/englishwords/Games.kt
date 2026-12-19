@@ -1702,12 +1702,13 @@ fun MazeGame(rt: GameRuntime) {
             }
         }
     }
+    /* v2.47 游戏操作圆形方向钮（霓虹正圆，等径 52dp） */
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
-        AppOutlinedButton(onClick = { tryMove(me.first, me.second - 1) }) { Text("⬆") }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            AppOutlinedButton(onClick = { tryMove(me.first - 1, me.second) }) { Text("⬅") }
-            AppOutlinedButton(onClick = { tryMove(me.first, me.second + 1) }) { Text("⬇") }
-            AppOutlinedButton(onClick = { tryMove(me.first + 1, me.second) }) { Text("➡") }
+        NeonRoundOpButton("⬆", onClick = { tryMove(me.first, me.second - 1) }, sizeDp = 52)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
+            NeonRoundOpButton("⬅", onClick = { tryMove(me.first - 1, me.second) }, sizeDp = 52)
+            NeonRoundOpButton("⬇", onClick = { tryMove(me.first, me.second + 1) }, sizeDp = 52)
+            NeonRoundOpButton("➡", onClick = { tryMove(me.first + 1, me.second) }, sizeDp = 52)
         }
     }
     if (feedback.isNotEmpty()) Text(feedback, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
@@ -2373,7 +2374,10 @@ fun ActionGame(rt: GameRuntime) {
                     keyboardActions = KeyboardActions(onGo = { fire() }),
                     modifier = Modifier.weight(1f)
                 )
-                AppButton(onClick = { fire() }) { Text("⚔️ 攻击") }
+                /* v2.47 游戏操作大开火圆钮（霓虹正圆 72dp） */
+                NeonCircleButton(onClick = { fire() }, modifier = Modifier.size(72.dp)) {
+                    BiText("⚔️ 攻击", color = neonBtnContentColor(false), fontWeight = FontWeight.ExtraBold, circle = true)
+                }
             }
             Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 AppOutlinedButton(onClick = { target?.let { rt.gameSpeak(it) } }) { BiText("🔊 听发音") }

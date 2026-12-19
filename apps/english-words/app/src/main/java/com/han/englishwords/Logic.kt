@@ -1238,8 +1238,12 @@ waterdrop = s.waterdrop
    默认开（帧率低自动减粒直至停用）、扫光按钮、3D 倾斜单词卡、霓虹灵动岛、
    连击反馈、交错入场、数字滚动；4 套霓虹配色为默认，水晶 12 配色保留可选
    （关视觉总开关即回水晶浅色）。网页端仍为版一水晶极光。
+   v2.47 按钮风格轮：全应用按钮统一「霓虹描边发光」正圆（演示套 1：
+   描边+外发光、按压辉光扩散；网格等径正圆、双语圆内排布长英文自动
+   缩小、主 CTA 胶囊圆、设置行圆形操作钮、底部导航圆形图标底），
+   默认浅色背景（darkNeon=false，深色霓虹保留设置可切），省电默认关。
    fxEffective 是唯一生效口径：总开关关或强度=关 → 全部停用；
-   省电降级 → 关粒子/光晕/倾斜并缩短动效；炫酷 → 动效略放慢加大幅度。
+   省电降级 → 关粒子/光晕/倾斜/按钮辉光扩散并缩短动效；炫酷 → 动效略放慢加大幅度。
    持久化走 Store 的 fx JSON（ew_store prefs），与既有设置同路。 */
 
 data class FxSettings(
@@ -1251,7 +1255,11 @@ data class FxSettings(
     val tilt: Boolean = true,
     val intensity: String = "standard",
     val powerSave: Boolean = false,
-    val neonScheme: String = "cyber"
+    val neonScheme: String = "cyber",
+    /* v2.47 按钮风格轮：默认浅色背景 + 霓虹正圆按钮；darkNeon=true 切回
+       v2.46 深色霓虹底（设置「视觉效果」组可切）。旧 fx JSON 无此键时
+       按默认 false（浅色）读，其余旧值原样保留。 */
+    val darkNeon: Boolean = false
 )
 
 /* 版二 4 套霓虹配色（与版二演示同值）：a 主霓虹 / b 副霓虹 / c 第三色 */
@@ -1303,7 +1311,11 @@ data class FxEffective(
     val glass: Boolean,
     val stagger: Boolean,
     val shine: Boolean,
-    val durScale: Float
+    val durScale: Float,
+    /* v2.47：darkBg=true 走深色霓虹底（darkVars + 深色背景层），false 为
+       默认浅色底；glow=按钮霓虹辉光扩散（省电时关，只留静态描边+柔影）。 */
+    val darkBg: Boolean = false,
+    val glow: Boolean = false
 )
 
 fun fxNormalize(s: FxSettings): FxSettings = s.copy(
@@ -1314,7 +1326,7 @@ fun fxNormalize(s: FxSettings): FxSettings = s.copy(
 fun fxEffective(raw: FxSettings): FxEffective {
     val s = fxNormalize(raw)
     if (!s.master || s.intensity == "off") {
-        return FxEffective(false, false, false, false, false, false, false, false, false, 1f)
+        return FxEffective(false, false, false, false, false, false, false, false, false, 1f, darkBg = false, glow = false)
     }
     val flashy = s.intensity == "flashy"
     return FxEffective(
@@ -1327,13 +1339,83 @@ fun fxEffective(raw: FxSettings): FxEffective {
         glass = true,
         stagger = true,
         shine = true,
-        durScale = when { s.powerSave -> 0.6f; flashy -> 1.3f; else -> 1f }
+        durScale = when { s.powerSave -> 0.6f; flashy -> 1.3f; else -> 1f },
+        darkBg = s.darkNeon,
+        glow = !s.powerSave
     )
 }
 
 fun fxIntensityLabel(id: String): String = when (fxNormalize(FxSettings(intensity = id)).intensity) {
     "off" -> "关"; "flashy" -> "炫酷"; else -> "标准"
 }
+
+/* v2.47 按钮主题文案：浅色霓虹为默认，深色霓虹为可选项 */
+fun fxThemeLabel(darkNeon: Boolean): String = if (darkNeon) "深色霓虹" else "浅色霓虹（默认）"
+
+/* v2.47 正圆按钮圆内文字自适应（纯逻辑，BiText 圆内模式与测试共用）：
+   英文越长缩得越多（与演示 .en.long 同口径），下限 6.5sp 保可读；
+   中文按字数分档缩小，长标题在圆内两行内放下不溢出。 */
+fun circleEnFitSp(en: String, baseSp: Float): Float {
+    /* v53 实测规格：长英文折两行、字号下限 11（3 列直径约 103dp 时
+       全部真实标签 12 装下；低于下限改 3 列，见 circleGridColumns） */
+    val f = when {
+        en.length <= 8 -> 1f
+        en.length <= 12 -> 0.92f
+        en.length <= 16 -> 0.88f
+        else -> 0.85f
+    }
+    return (baseSp * f).coerceAtLeast(11f)
+}
+
+/* v53 实测规格 · 浅色霓虹描边色（浅底 #eef4fb WCAG 实测）：
+   深色原色放浅底全部太淡（青 1.63/品红 2.22/紫 2.69），浅色描边
+   加深一档：青紫霓虹 深青 #0284C7=3.70 / 深品红 #C026D3=4.25 /
+   紫 #7C3AED=5.15；其余配色同口径加深（对比度均 ≥3.5）。
+   辉光保留亮色（Fx.kt neonGlowFx 用原色半透明），深色模式不变。 */
+fun neonLightEdges(schemeId: String): Triple<Long, Long, Long> = when (neonSchemeOf(schemeId).id) {
+    "venom" -> Triple(0xFF15803D, 0xFF0284C7, 0xFF7C3AED)
+    "magma" -> Triple(0xFFC2410C, 0xFFC026D3, 0xFFB45309)
+    "ice" -> Triple(0xFF0284C7, 0xFF4F46E5, 0xFF0E7490)
+    else -> Triple(0xFF0284C7, 0xFFC026D3, 0xFF7C3AED)
+}
+
+/* v53 实测规格 · 浅色按钮文字色：深海军蓝 #0C2A4D（对比度 14.44）；
+   熔火配色用深棕橙同口径。选中/CTA 浅色用深色字 #0B1E3F（品红段 6.71）。 */
+fun neonLightTextArgb(schemeId: String): Long = when (neonSchemeOf(schemeId).id) {
+    "magma" -> 0xFF431407
+    "venom" -> 0xFF052E16
+    else -> 0xFF0C2A4D
+}
+
+const val NEON_SELECTED_TEXT_ARGB: Long = 0xFF0B1E3F
+
+/* v53 实测规格 · 正圆网格列数：默认 3 列；4 列只放英文 ≤12 字符的
+   短入口；含长英文时直径须 ≥100dp（3 列 360 宽直径约 103）才许
+   多列，否则降到 3 列。触摸目标由直径保证（≥44）。 */
+fun circleDiameterDp(contentWidthDp: Int, gapDp: Int, cols: Int): Int =
+    if (cols <= 0) contentWidthDp else (contentWidthDp - (cols - 1) * gapDp) / cols
+
+fun circleGridColumns(enLens: List<Int>, contentWidthDp: Int, gapDp: Int, maxCols: Int): Int {
+    var cols = maxCols.coerceAtLeast(3)
+    val hasLong = enLens.any { it > 12 }
+    while (cols > 3 && hasLong && circleDiameterDp(contentWidthDp, gapDp, cols) < 100) cols--
+    return cols
+}
+
+fun circleZhFitSp(zh: String, baseSp: Float): Float {
+    val n = zh.count { it in '\u4e00'..'\u9fff' }
+    val f = when {
+        n <= 3 -> 1f
+        n <= 4 -> 0.92f
+        n <= 5 -> 0.84f
+        n <= 6 -> 0.76f
+        else -> 0.68f
+    }
+    return (baseSp * f).coerceAtLeast(9f)
+}
+
+/* v2.47 粒子适配浅色底：浅色底粒子透明度缩放（颜色另在 Fx.kt 加深） */
+fun fxParticleAlphaScale(darkBg: Boolean): Float = if (darkBg) 1f else 0.45f
 
 /* 答题反馈 → 霓虹灵动岛胶囊：✅ 开头=答对（连击≥2 显示连击），❌ 开头=答错；
    其余反馈（收藏提示等）不弹岛，返回 null。combo 为本次答题后的连击数。 */
@@ -3064,6 +3146,15 @@ const val DEV_DOC_APP = "晓寒词典"
 const val DEV_DOC_RULE = "每增加新功能，本文件同步更新（开发进度实时追加，最新版本在最上面）。"
 
 val DEV_DOC_PROGRESS: List<DevProgress> = listOf(
+    DevProgress("v2.47", "2026-12-19", "按钮统一「霓虹描边发光」正圆 + 默认浅色背景（用户选定演示套 1）", listOf(
+        "用户选定规格（按钮风格演示套 1，2026-12-19 选定）：霓虹描边发光（描边+外发光、按压辉光扩散），正圆（网格等径正圆、双语圆内排布长英文自动缩小、主 CTA 胶囊圆、设置行内圆形操作钮、底部导航圆形图标底），浅色背景默认，省电默认关（开关保留）。本轮按此规格全应用落地。",
+        "统一圆形按钮组件（Fx.kt 视觉层新增）：NeonCircleButton（CircleShape + aspectRatio 等径约束 + 霓虹渐变描边 + 外发光辉光 + interactionSource 按压缩放/辉光扩散动画）、NeonCapsuleButton（主 CTA/学习选项胶囊圆）、NeonOptionButton（胶囊+圆形字母徽标）、NeonRoundOpButton（设置行 46dp 圆形操作钮）、NeonNavIconCircle（底部导航 42dp 圆形图标底）；常态/按压/禁用/选中四态齐全（禁用降透明去辉光、选中整圆霓虹渐变点亮）。AppButton/AppOutlinedButton/AppFilterChip 统一接入霓虹描边+辉光（neonGlowFx），全应用按钮同一语言；自定义按钮图片/渐变优先规则不变（图片仍盖过霓虹底，辉光描边保留）。",
+        "双语圆内排布：BiText 新增圆内模式——英文在上、中文在下居中排布，英文按长度自动缩小（circleEnFitSp，长英文如 Vocabulary/Exercises 完整显示不截断）、中文按字数分档缩小（circleZhFitSp）并保留溢出再缩兜底；内容/答题选项文字仍不加英文小字（anbj01 规则不变）。",
+        "默认浅色背景 + 霓虹圆按钮：FxSettings 新增 darkNeon（默认 false=浅色）；浅色底用加深霓虹描边保对比度（浅色专用描边色+深青文字）、背景层改浅色霓虹底（浅蓝白渐变+低透明光斑）、粒子适配浅色底（颜色加深、透明度缩放 0.45，帧率降级逻辑不变）；深色霓虹保留（设置「视觉效果」组新增「背景主题：浅色霓虹（默认）/深色霓虹」两等宽按钮，fxEffective.darkBg 为唯一闸门，关总开关仍回水晶浅色）；省电默认关，省电开时按钮辉光扩散停用只留静态描边+柔影（fxEffective.glow）。连击/倾斜/粒子/流光/灵动岛/数字滚动/交错入场全部保留，灵动岛与玻璃卡适配浅色底。",
+        "等宽保持（anbj01）：首页入口网格改等径正圆（每行等分+aspectRatio(1)，末行补等宽占位保全行同径，不再末行放大），行高随直径、字号圆内自适应微调；学习选项改胶囊+圆形徽标（整宽等高）；学习页导航六钮、单元卡三钮等既有等宽行约束（IntrinsicSize.Max + weight）原样保留，只换按钮语言。进度键与数据格式不改（仅 fx JSON 新增 darkNeon 键，旧值兼容）。",
+        "帮助同步（bztb13）：装扮章新增「按钮风格：霓虹描边发光正圆」条目（四态/圆内双语/浅色默认与深色可切/省电/去试试直达设置与首页），「霓虹电竞视觉效果」条目同步浅色默认说法；本条目即本轮开发者文档记录（用户选定规格如上）。无 BUG 修复项（本轮为用户选定风格轮；TTS/滑动/设置列表/等宽约束静态核查未回退）。",
+        "v53 浅色霓虹实测修正（2026-12-19 实测规格并入）：浅色描边加深一档（青紫霓虹 深青 #0284C7 对比度 3.70 / 深品红 #C026D3 4.25 / 紫 #7C3AED 5.15，其余配色同口径 neonLightEdges），辉光保留亮色半透明，深色模式不变；浅色文字深海军蓝 #0C2A4D（14.44）、选中/CTA 深色字 #0B1E3F（品红段 6.71）；正圆网格默认 3 列、4 列只放英文 ≤12 字符短入口、长英文折两行且字号下限 11（circleGridColumns/circleEnFitSp，低于下限降 3 列）；设置长按钮用胶囊行不进圆（数值钮/选项组胶囊、开关 46dp 圆钮）；触摸目标 ≥44（网格圆/方向钮 52/开火 72/导航整格）。"
+    )),
     DevProgress("v2.46", "2026-12-19", "版二霓虹电竞视觉升级（手机端改版二，网页端仍版一）", listOf(
         "方向变更：作者 2026-12-19 改主意「所有手机端先改成第二版」——Android 改版二「霓虹电竞」，不再做版一水晶极光；网页端仍为版一水晶极光。本轮 Android = 版二霓虹电竞。",
         "版二核心元素 Compose 原生实现（新增 Fx.kt，原理借鉴 Magic UI/Cult UI/Motion Primitives 的 MIT 元素与 React Bits/Aceternity 效果原理、全部原创重实现，未复制其源码）：深色底+青/品红/紫霓虹描边光晕（视觉开启时走深色变量 darkVars、霓虹配色为默认，关总开关/强度=关回水晶 12 配色浅色，水晶保留可选）；今日任务卡霓虹流光边框（sweep Brush 旋转描边+外发光）；深色霓虹玻璃卡（半透明深底+霓虹高光描边）；霓虹光晕背景（Canvas 三团径向光斑漂移）；星尘粒子默认开（按 CPU 核数定粒数 64/44/26，逐帧 EMA 帧时监测：>30ms 记慢帧、累计超阈值减半粒数下限 14、仍慢 EMA>42 停用并弹灵动岛提示一次，设置「粒子状态」行可见运行/降级/停用状态，纯逻辑 fxParticleStep）；扫光 CTA（霓虹高光带，单元「学习」与词库「开始背」）；3D 倾斜单词卡（graphicsLayer rotationX/Y 跟随按压、Initial 通道只观察不消费）；霓虹描边灵动岛答题反馈（深底+霓虹边，答对主霓虹/答错品红）；连击反馈（答对连击+1、灵动岛与学习页进度行显示 🔥 连击 xN、答错清连击+单词卡抖动 keyframes）；列表交错入场；战绩数字滚动（animateIntAsState）。4 套霓虹配色（青紫霓虹/毒液电竞/熔火品红/冰蓝电紫，与版二演示同值）设置可切、持久化。",

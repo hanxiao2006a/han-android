@@ -71,6 +71,8 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -1217,7 +1219,7 @@ fun ImgChip(
         )
         return
     }
-    val shape = RoundedCornerShape(8.dp)
+    val shape = RoundedCornerShape(50)
     val ringMod = if (selected && gradOn) {
         Modifier.border(2.5.dp, Color.White.copy(alpha = 0.92f), shape).border(5.dp, Color.Black.copy(alpha = 0.22f), shape)
     } else {
@@ -1255,29 +1257,47 @@ fun BiText(
     maxLines: Int = Int.MAX_VALUE,
     textAlign: TextAlign? = null,
     style: TextStyle = TextStyle.Default,
-    lineHeight: androidx.compose.ui.unit.TextUnit = androidx.compose.ui.unit.TextUnit.Unspecified
+    lineHeight: androidx.compose.ui.unit.TextUnit = androidx.compose.ui.unit.TextUnit.Unspecified,
+    /* v2.47 正圆按钮圆内模式：英文按长度自动缩小、中文按字数分档缩小、
+       两行内居中排布（circleEnFitSp/circleZhFitSp），溢出再缩兜底 */
+    circle: Boolean = false
 ) {
     val en = btnEn(text)
-    if (en == null) {
-        Text(text, modifier = modifier, color = color, fontSize = fontSize, fontWeight = fontWeight,
-            letterSpacing = letterSpacing, maxLines = maxLines, textAlign = textAlign, style = style, lineHeight = lineHeight)
-        return
-    }
     val spec = LocalLayoutSpec.current
     val baseSp = if (fontSize != androidx.compose.ui.unit.TextUnit.Unspecified) fontSize.value else spec.fsRowSp.toFloat()
-    val enSp = (baseSp * if (spec.narrow) 0.56f else 0.62f).coerceAtLeast(8f)
+    if (en == null) {
+        if (!circle) {
+            Text(text, modifier = modifier, color = color, fontSize = fontSize, fontWeight = fontWeight,
+                letterSpacing = letterSpacing, maxLines = maxLines, textAlign = textAlign, style = style, lineHeight = lineHeight)
+            return
+        }
+        var zhFitSp by remember(text, baseSp) { mutableFloatStateOf(circleZhFitSp(text, baseSp)) }
+        Text(text, modifier = modifier, color = color, fontSize = zhFitSp.sp, fontWeight = fontWeight,
+            letterSpacing = letterSpacing, maxLines = 2, textAlign = TextAlign.Center, style = style,
+            lineHeight = (zhFitSp * 1.15f).sp,
+            onTextLayout = { r -> if (r.hasVisualOverflow && zhFitSp > 9f) zhFitSp = (zhFitSp * 0.9f).coerceAtLeast(9f) })
+        return
+    }
+    /* v53 实测：圆内英文基准 13、长英文折两行、下限 11（3 列全标签装下） */
+    val enSp = if (circle) circleEnFitSp(en, 13f)
+    else (baseSp * if (spec.narrow) 0.56f else 0.62f).coerceAtLeast(8f)
     /* v2.45: English line auto-shrinks to fit one line, never truncated
        (was maxLines=1 + ellipsis: "Exercises" showed as "Exercis…") */
     var enFitSp by remember(en, enSp) { mutableFloatStateOf(enSp) }
+    var zhFitSp by remember(text, baseSp, circle) { mutableFloatStateOf(if (circle) circleZhFitSp(text, baseSp) else baseSp) }
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         /* v2.26 对称双语网格: English line first (on top), Chinese below */
         Text(en, color = if (color == Color.Unspecified) Color.Unspecified else color.copy(alpha = 0.82f),
-            fontSize = enFitSp.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false,
+            fontSize = enFitSp.sp, fontWeight = FontWeight.SemiBold,
+            maxLines = if (circle) 2 else 1, softWrap = circle,
             textAlign = TextAlign.Center, style = style,
-            onTextLayout = { r -> if (r.hasVisualOverflow && enFitSp > 6.5f) enFitSp = (enFitSp * 0.92f).coerceAtLeast(6.5f) })
-        Text(text, color = color, fontSize = fontSize, fontWeight = fontWeight,
-            letterSpacing = letterSpacing, maxLines = maxLines,
-            textAlign = textAlign ?: TextAlign.Center, style = style, lineHeight = lineHeight)
+            lineHeight = if (circle) (enFitSp * 1.12f).sp else androidx.compose.ui.unit.TextUnit.Unspecified,
+            onTextLayout = { r -> val floor = if (circle) 11f else 6.5f; if (r.hasVisualOverflow && enFitSp > floor) enFitSp = (enFitSp * 0.94f).coerceAtLeast(floor) })
+        Text(text, color = color, fontSize = if (circle) zhFitSp.sp else fontSize, fontWeight = fontWeight,
+            letterSpacing = letterSpacing, maxLines = if (circle) 2 else maxLines,
+            textAlign = textAlign ?: TextAlign.Center, style = style,
+            lineHeight = if (circle) (zhFitSp * 1.15f).sp else lineHeight,
+            onTextLayout = { r -> if (circle && r.hasVisualOverflow && zhFitSp > 9f) zhFitSp = (zhFitSp * 0.9f).coerceAtLeast(9f) })
     }
 }
 
@@ -1294,7 +1314,13 @@ fun ImgButton(
     outlinedColors: androidx.compose.material3.ButtonColors? = null,
     hideTextWhenImage: Boolean = true,
     minHeightDp: Int = 0,
-    optStyle: Boolean = false
+    optStyle: Boolean = false,
+    /* v2.47：circle=true 走 NeonCircleButton 正圆（首页入口网格等径圆）；
+       optStyle 且 optLetter 非空走 NeonOptionButton（胶囊+圆形字母徽标） */
+    circle: Boolean = false,
+    selected: Boolean = false,
+    optLetter: String = "",
+    optWrong: Boolean = false
 ) {
     val st = LocalBtnImages.current
     val spec = LocalLayoutSpec.current
@@ -1302,25 +1328,37 @@ fun ImgButton(
     val minH = if (minHeightDp > 0) minHeightDp else bt.minHDp
     val hasImg = st.imageFor(target) != null
     val gradOn = !hasImg && gradAppliesTo(LocalGrad.current, target)
+    /* v2.47 学习选项：胶囊圆 + 圆形字母徽标（自定义图片/渐变仍优先走下方旧路径） */
+    if (optStyle && optLetter.isNotEmpty() && !hasImg && !gradOn) {
+        NeonOptionButton(optLetter, text, onClick, modifier = modifier, selected = selected, wrong = optWrong)
+        return
+    }
     /* v2.26 对称双语网格: bilingual label (English on top, Chinese below);
        quiz options (optStyle) stay plain per spec. */
     val label: @Composable () -> Unit = {
         if (optStyle) {
             if (gradOn) Text(text, color = gradTextColor(), style = gradTextStyle(), fontSize = bt.fontSp.sp, fontWeight = bt.weight, letterSpacing = bt.lsSp.sp, maxLines = 3, textAlign = TextAlign.Center)
             else Text(text, fontSize = bt.fontSp.sp, fontWeight = bt.weight, letterSpacing = bt.lsSp.sp, maxLines = 3, textAlign = TextAlign.Center)
-        } else if (gradOn) BiText(text, color = gradTextColor(), style = gradTextStyle(), fontSize = bt.fontSp.sp, fontWeight = bt.weight, letterSpacing = bt.lsSp.sp, maxLines = 3, textAlign = TextAlign.Center)
-        else BiText(text, fontSize = bt.fontSp.sp, fontWeight = bt.weight, letterSpacing = bt.lsSp.sp, maxLines = 3, textAlign = TextAlign.Center)
+        } else if (gradOn) BiText(text, color = gradTextColor(), style = gradTextStyle(), fontSize = bt.fontSp.sp, fontWeight = bt.weight, letterSpacing = bt.lsSp.sp, maxLines = 3, textAlign = TextAlign.Center, circle = circle)
+        else BiText(text, fontSize = bt.fontSp.sp, fontWeight = bt.weight, letterSpacing = bt.lsSp.sp, maxLines = 3, textAlign = TextAlign.Center, circle = circle)
     }
     if (!hasImg && !gradOn) {
+        /* v2.47 正圆入口：等径圆 + 圆内双语（调用方 weight 等分，本组件锁径） */
+        if (circle) {
+            NeonCircleButton(onClick = onClick, modifier = modifier, selected = selected) {
+                BiText(text, color = neonBtnContentColor(selected), fontSize = bt.fontSp.sp, fontWeight = bt.weight, letterSpacing = bt.lsSp.sp, textAlign = TextAlign.Center, circle = true)
+            }
+            return
+        }
         val pad = PaddingValues(horizontal = bt.padHDp.dp, vertical = bt.padVDp.dp)
         if (outlined) AppOutlinedButton(onClick = onClick, modifier = modifier.heightIn(min = minH.dp), colors = outlinedColors, contentPadding = pad) { label() }
         else AppButton(onClick = onClick, modifier = modifier.heightIn(min = minH.dp), colors = colors ?: ButtonDefaults.buttonColors(), contentPadding = pad) { label() }
         return
     }
-    val shape = RoundedCornerShape(999.dp)
+    val shape = if (circle) CircleShape else RoundedCornerShape(999.dp)
     val animSource = remember { MutableInteractionSource() }
     Box(
-        modifier.heightIn(min = minH.dp)
+        modifier.then(if (circle) Modifier.aspectRatio(1f) else Modifier.heightIn(min = minH.dp))
             .then(if (hasImg) Modifier.btnImgBg(target, shape) else Modifier.gradBg(target, shape))
             .clickAnimLayer(animSource)
             .clickable(interactionSource = animSource, indication = null) { onClick() }
@@ -1330,7 +1368,7 @@ fun ImgButton(
         if (!(hideTextWhenImage && btnImgHideText(target))) {
             if (gradOn) label()
             else if (optStyle) Text(text, color = Color.White, style = btnImgTextShadow, fontSize = bt.fontSp.sp, fontWeight = bt.weight, letterSpacing = bt.lsSp.sp, maxLines = 3, textAlign = TextAlign.Center)
-            else BiText(text, color = Color.White, style = btnImgTextShadow, fontSize = bt.fontSp.sp, fontWeight = bt.weight, letterSpacing = bt.lsSp.sp, maxLines = 3, textAlign = TextAlign.Center)
+            else BiText(text, color = Color.White, style = btnImgTextShadow, fontSize = bt.fontSp.sp, fontWeight = bt.weight, letterSpacing = bt.lsSp.sp, maxLines = 3, textAlign = TextAlign.Center, circle = circle)
         }
     }
 }
@@ -1352,18 +1390,23 @@ fun AppButton(
 ) {
     val gradOn = colors == null && gradAppliesTo(LocalGrad.current, "all")
     val animSource = remember { MutableInteractionSource() }
+    /* v2.47 霓虹统一：胶囊圆 + 霓虹渐变描边 + 按压辉光扩散（视觉关时自动中性） */
+    val fxEff = LocalFxEff.current
+    val pressed by animSource.collectIsPressedAsState()
+    val neonMod = Modifier.neonGlowFx(fxEff, pressed, enabled = enabled)
+    val effBorder = border ?: neonBtnBorder()
     if (!gradOn) {
-        androidx.compose.material3.Button(onClick = onClick, modifier = modifier.heightIn(min = 48.dp).clickAnimLayer(animSource), enabled = enabled, colors = colors ?: ButtonDefaults.buttonColors(), elevation = elevation, border = border, shape = shape, contentPadding = contentPadding, interactionSource = animSource, content = { CenteredBtnText { content() } })
+        androidx.compose.material3.Button(onClick = onClick, modifier = modifier.heightIn(min = 48.dp).then(neonMod).clickAnimLayer(animSource), enabled = enabled, colors = colors ?: ButtonDefaults.buttonColors(), elevation = elevation, border = effBorder, shape = shape, contentPadding = contentPadding, interactionSource = animSource, content = { CenteredBtnText { content() } })
         return
     }
     val spec = LocalLayoutSpec.current
     val bt = btnTypeFor(spec, "all")
     androidx.compose.material3.Button(
         onClick = onClick,
-        modifier = modifier.heightIn(min = bt.minHDp.dp).gradBg("all", shape).clickAnimLayer(animSource),
+        modifier = modifier.heightIn(min = bt.minHDp.dp).then(neonMod).gradBg("all", shape).clickAnimLayer(animSource),
         enabled = enabled,
         colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent, contentColor = gradTextColor()),
-        elevation = elevation, border = border, shape = shape, contentPadding = contentPadding,
+        elevation = elevation, border = effBorder, shape = shape, contentPadding = contentPadding,
         interactionSource = animSource,
         content = {
             androidx.compose.runtime.CompositionLocalProvider(
@@ -1386,20 +1429,25 @@ fun AppOutlinedButton(
 ) {
     val gradOn = colors == null && gradAppliesTo(LocalGrad.current, "all")
     val animSource = remember { MutableInteractionSource() }
+    /* v2.47 霓虹统一：霓虹渐变描边 + 按压辉光扩散（调用方显式 border 时保留其边） */
+    val fxEff = LocalFxEff.current
+    val pressed by animSource.collectIsPressedAsState()
+    val neonMod = Modifier.neonGlowFx(fxEff, pressed, enabled = enabled)
+    val effBorder = border ?: neonBtnBorder()
     if (!gradOn) {
         /* v2.35 所有按钮有背景色：描边按钮默认主题容器色填充（不再透明） */
         val filled = colors ?: ButtonDefaults.outlinedButtonColors(containerColor = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer)
-        androidx.compose.material3.OutlinedButton(onClick = onClick, modifier = modifier.heightIn(min = 48.dp).clickAnimLayer(animSource), enabled = enabled, colors = filled, border = border, shape = shape, contentPadding = contentPadding, interactionSource = animSource, content = { CenteredBtnText { content() } })
+        androidx.compose.material3.OutlinedButton(onClick = onClick, modifier = modifier.heightIn(min = 48.dp).then(neonMod).clickAnimLayer(animSource), enabled = enabled, colors = filled, border = effBorder, shape = shape, contentPadding = contentPadding, interactionSource = animSource, content = { CenteredBtnText { content() } })
         return
     }
     val spec = LocalLayoutSpec.current
     val bt = btnTypeFor(spec, "all")
     androidx.compose.material3.OutlinedButton(
         onClick = onClick,
-        modifier = modifier.heightIn(min = bt.minHDp.dp).gradBg("all", shape).clickAnimLayer(animSource),
+        modifier = modifier.heightIn(min = bt.minHDp.dp).then(neonMod).gradBg("all", shape).clickAnimLayer(animSource),
         enabled = enabled,
         colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.Transparent, contentColor = gradTextColor()),
-        border = border, shape = shape, contentPadding = contentPadding,
+        border = effBorder, shape = shape, contentPadding = contentPadding,
         interactionSource = animSource,
         content = {
             androidx.compose.runtime.CompositionLocalProvider(
@@ -1424,19 +1472,26 @@ fun AppFilterChip(
     val centeredLabel: @Composable () -> Unit = { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { label() } }
     if (!gradOn) {
         val animSource = remember { MutableInteractionSource() }
-        if (border != null) {
-            androidx.compose.material3.FilterChip(selected = selected, onClick = onClick, label = centeredLabel, modifier = modifier.fillMaxWidth().heightIn(min = 40.dp).clickAnimLayer(animSource), enabled = enabled, colors = colors ?: FilterChipDefaults.filterChipColors(), border = border, interactionSource = animSource)
+        /* v2.47 芯片胶囊圆 + 霓虹描边/辉光（选中描边点亮） */
+        val fxEff = LocalFxEff.current
+        val pressed by animSource.collectIsPressedAsState()
+        val chipMod = modifier.fillMaxWidth().heightIn(min = 40.dp).neonGlowFx(fxEff, pressed, selected, enabled).clickAnimLayer(animSource)
+        val effBorder = border ?: neonBtnBorder(selected)
+        if (effBorder != null) {
+            androidx.compose.material3.FilterChip(selected = selected, onClick = onClick, label = centeredLabel, modifier = chipMod, enabled = enabled, colors = colors ?: FilterChipDefaults.filterChipColors(), shape = RoundedCornerShape(50), border = effBorder, interactionSource = animSource)
         } else {
-            androidx.compose.material3.FilterChip(selected = selected, onClick = onClick, label = centeredLabel, modifier = modifier.fillMaxWidth().heightIn(min = 40.dp).clickAnimLayer(animSource), enabled = enabled, colors = colors ?: FilterChipDefaults.filterChipColors(), interactionSource = animSource)
+            androidx.compose.material3.FilterChip(selected = selected, onClick = onClick, label = centeredLabel, modifier = chipMod, enabled = enabled, colors = colors ?: FilterChipDefaults.filterChipColors(), shape = RoundedCornerShape(50), interactionSource = animSource)
         }
         return
     }
     val spec = LocalLayoutSpec.current
     val bt = btnTypeFor(spec, "chip")
-    val shape = RoundedCornerShape(8.dp)
+    val shape = RoundedCornerShape(50)
     val animSource = remember { MutableInteractionSource() }
+    val fxEffG = LocalFxEff.current
+    val pressedG by animSource.collectIsPressedAsState()
     Box(
-        modifier.fillMaxWidth().heightIn(min = bt.minHDp.dp).gradBg("all", shape)
+        modifier.fillMaxWidth().heightIn(min = bt.minHDp.dp).neonGlowFx(fxEffG, pressedG, selected, enabled).gradBg("all", shape)
             .then(if (selected) Modifier.border(2.5.dp, Color.White.copy(alpha = 0.92f), shape).border(5.dp, Color.Black.copy(alpha = 0.22f), shape) else Modifier.border(1.dp, Color.White.copy(alpha = 0.5f), shape))
             .clickAnimLayer(animSource)
             .clickable(interactionSource = animSource, indication = null, enabled = enabled) { onClick() }
@@ -1869,7 +1924,8 @@ class Store(private val context: Context) {
     }
     fun loadFolderAnim(): Boolean = prefs.getBoolean("folderAnim", true)
     fun saveFolderAnim(v: Boolean) { prefs.edit().putBoolean("folderAnim", v).apply() }
-    /* v2.46 版二霓虹电竞视觉效果设置（JSON 存 ew_store，与既有设置同路） */
+    /* v2.46 版二霓虹电竞视觉效果设置（JSON 存 ew_store，与既有设置同路）；
+       v2.47 新增 darkNeon（默认 false=浅色霓虹，旧 JSON 无此键按浅色读、其余旧值保留） */
     fun loadFx(): FxSettings {
         val o = getJson("fx")
         return fxNormalize(FxSettings(
@@ -1877,13 +1933,13 @@ class Store(private val context: Context) {
             aurora = o.optBoolean("aurora", true), beam = o.optBoolean("beam", true),
             island = o.optBoolean("island", true), tilt = o.optBoolean("tilt", true),
             intensity = o.optString("intensity", "standard"), powerSave = o.optBoolean("powerSave", false),
-            neonScheme = o.optString("neonScheme", "cyber")
+            neonScheme = o.optString("neonScheme", "cyber"), darkNeon = o.optBoolean("darkNeon", false)
         ))
     }
     fun saveFx(s: FxSettings) {
         val n = fxNormalize(s)
         putJson("fx", JSONObject().put("master", n.master).put("particles", n.particles).put("aurora", n.aurora)
-            .put("beam", n.beam).put("island", n.island).put("tilt", n.tilt).put("intensity", n.intensity).put("powerSave", n.powerSave).put("neonScheme", n.neonScheme))
+            .put("beam", n.beam).put("island", n.island).put("tilt", n.tilt).put("intensity", n.intensity).put("powerSave", n.powerSave).put("neonScheme", n.neonScheme).put("darkNeon", n.darkNeon))
     }
     fun loadHomeStyle(): String = prefs.getString("homeStyle", "auto") ?: "auto"
     fun saveHomeStyle(v: String) { prefs.edit().putString("homeStyle", v).apply() }
@@ -2726,9 +2782,10 @@ fun App(data: AppData) {
     var clickAnim by remember { mutableStateOf(state.store.loadClickAnim()) }
     fun setClickAnim(id: String) { clickAnim = clickAnimNormalize(id); state.store.saveClickAnim(clickAnim) }
     /* v2.30：黑色模式换深色变量，文字透明度只作用于文字颜色；
-       v2.46 版二霓虹电竞默认深色底：视觉效果开启时走深色变量（霓虹配色为默认），
+       v2.47 按钮风格轮：默认浅色背景 + 霓虹正圆按钮——仅当用户切到
+       深色霓虹（fx.darkNeon，fxEffective.darkBg）才走深色变量；
        关总开关/强度=关即回水晶 12 配色浅色（水晶保留为可选主题组）。 */
-    val neonDark = fxEffective(state.fx).animOn
+    val neonDark = fxEffective(state.fx).darkBg
     val vars = textOpacityVars(
         if (topModes.dark || neonDark) darkVars(themeVars(theme.scheme, theme.btnOpacity, theme.shape, theme.cardOpacity, theme.navColors))
         else themeVars(theme.scheme, theme.btnOpacity, theme.shape, theme.cardOpacity, theme.navColors),
@@ -3058,10 +3115,11 @@ fun App(data: AppData) {
             val curTab = navTabForScreen(screen.name)
             if (screen == Screen.HOME && hstyle2 == "android") {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomEnd) {
-                    AppButton(
+                    /* v2.47 主 CTA 胶囊圆（霓虹描边发光） */
+                    NeonCapsuleButton(
                         onClick = { screen = Screen.WRONG },
                         modifier = Modifier.padding(end = 16.dp, bottom = 96.dp)
-                    ) { BiText("⚡ 快速复习") }
+                    ) { BiText("⚡ 快速复习", color = neonBtnContentColor(false), fontWeight = FontWeight.ExtraBold) }
                 }
             }
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
@@ -3071,35 +3129,37 @@ fun App(data: AppData) {
                        选中只用颜色+固定占位圆点（圆点槽常驻、未选透明），
                        不放大、不加粗变高（此前选中钮加「● 」前缀+ExtraBold
                        且单行文字在大字体下竖排挤压，五钮高低不一） */
-                    Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         navTabsFor(state.homeStyle).forEach { (tid, label) ->
                             val sel = tid == curTab
                             val icon = when (tid) {
                                 "home" -> "🏠"; "learn" -> "📖"; "games" -> "🎮"; "records" -> "🏆"; else -> "👤"
                             }
-                            AppOutlinedButton(
-                                onClick = {
-                                    when (tid) {
-                                        "home" -> screen = Screen.HOME
-                                        "learn" -> { HomeNav.go("en", 0, "dict"); screen = Screen.HOME }
-                                        "games" -> screen = Screen.GAMES
-                                        "records" -> screen = Screen.RECORDS
-                                        else -> screen = Screen.ME
+                            /* v2.47 底部导航圆形图标底：42dp 霓虹圆底 + 标签 + 圆点槽
+                               （五格等宽、固定件高，五钮同高；选中圆底整圆点亮，
+                               不放大不变高，沿用 v2.45 等高口径） */
+                            val navSource = remember(tid) { MutableInteractionSource() }
+                            val navPressed by navSource.collectIsPressedAsState()
+                            Column(
+                                Modifier.weight(1f)
+                                    .graphicsLayer { val sc = if (navPressed) 0.93f else 1f; scaleX = sc; scaleY = sc }
+                                    .clickable(interactionSource = navSource, indication = null) {
+                                        when (tid) {
+                                            "home" -> screen = Screen.HOME
+                                            "learn" -> { HomeNav.go("en", 0, "dict"); screen = Screen.HOME }
+                                            "games" -> screen = Screen.GAMES
+                                            "records" -> screen = Screen.RECORDS
+                                            else -> screen = Screen.ME
+                                        }
                                     }
-                                },
-                                modifier = Modifier.weight(1f).fillMaxHeight(),
-                                colors = if (sel) androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
-                                    containerColor = MaterialTheme.colorScheme.primary,
-                                    contentColor = MaterialTheme.colorScheme.onPrimary
-                                ) else null,
-                                contentPadding = PaddingValues(horizontal = 2.dp, vertical = 6.dp)
+                                    .padding(vertical = 2.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
                             ) {
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Text(icon, fontSize = 16.sp, maxLines = 1, softWrap = false)
-                                    Text(label, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
-                                    Text("●", fontSize = 6.sp, maxLines = 1, softWrap = false,
-                                        color = if (sel) MaterialTheme.colorScheme.onPrimary else Color.Transparent)
-                                }
+                                NeonNavIconCircle(icon, sel)
+                                Text(label, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false,
+                                    color = if (sel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text("●", fontSize = 6.sp, maxLines = 1, softWrap = false,
+                                    color = if (sel) MaterialTheme.colorScheme.primary else Color.Transparent)
                             }
                         }
                     }
@@ -3416,14 +3476,25 @@ fun HomeScreen(
                 }
             }
         }
-    } else homeActions.chunked(spec.actionColumns).forEachIndexed { rowIdx, row ->
-        /* v2.46 交错入场：首页入口网格逐行淡入上移（等宽等高约束不变） */
+    } else {
+        /* v53 实测列数规则：默认 3 列；宽屏多列只放英文 ≤12 字符短入口，
+           含长英文且直径 <100dp 时降 3 列（circleGridColumns） */
+        val confW = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
+        val circleCols = circleGridColumns(
+            homeActions.map { btnEn(it.first)?.length ?: 0 },
+            minOf(confW, spec.contentMaxDp) - 2 * spec.pageXDp, spec.gapDp, spec.actionColumns
+        )
+        homeActions.chunked(circleCols).forEachIndexed { rowIdx, row ->
+        /* v2.46 交错入场：首页入口网格逐行淡入上移；
+           v2.47 入口网格改等径正圆（霓虹描边发光，圆内双语）：每行等分
+           宽度 + aspectRatio(1) 锁径，末行不足时补等宽占位保全行同径
+           （anbj01 等宽保持，不再末行放大）；行高随直径、字号圆内自适应 */
         StaggerItem(rowIdx) {
-        Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(vertical = (spec.gapDp / 2).dp), horizontalArrangement = Arrangement.spacedBy(spec.gapDp.dp)) {
+        Row(Modifier.fillMaxWidth().padding(vertical = (spec.gapDp / 2).dp), horizontalArrangement = Arrangement.spacedBy(spec.gapDp.dp)) {
             row.forEach { (label, act) ->
-                ImgButton("act", act, label, Modifier.weight(1f).fillMaxHeight(), outlined = true, minHeightDp = spec.btnMinHeightDp)
+                ImgButton("act", act, label, Modifier.weight(1f), outlined = true, minHeightDp = spec.btnMinHeightDp, circle = true)
             }
-            /* v2.24 对称: 奇数最后一行按钮等分整行，不再空占位 */
+            repeat(circleCols - row.size) { Spacer(Modifier.weight(1f)) }
         }
         }
         /* 游戏子集框：紧跟游戏按钮所在行下方展开（缩进虚线嵌套框 +
@@ -3476,6 +3547,7 @@ fun HomeScreen(
                     }
                 }
             }
+        }
         }
     }
     val todayRem = remember { remTodayCount(ReminderStore(context)) }
@@ -3678,6 +3750,9 @@ fun StudyScreen(
     LaunchedEffect(word.w, autoSpeak, mode) { if (autoSpeak && mode == 0) speakW(word) }
     /* v2.46 版二连击反馈：答对连击+1（灵动岛显示连击数），答错清连击+单词卡品红抖动 */
     var combo by remember(StudyNav.nonce) { mutableIntStateOf(0) }
+    /* v2.47 学习选项选中/答错态：点选后该选项整圆点亮（答对）或品红边（答错），换词/换模式清除 */
+    var pickedOpt by remember(StudyNav.nonce) { mutableStateOf<String?>(null) }
+    LaunchedEffect(word.w, mode) { pickedOpt = null }
     LaunchedEffect(feedback) {
         val hit = fxIslandFor(feedback, 0)
         if (hit != null) {
@@ -3731,11 +3806,12 @@ fun StudyScreen(
                 val pool = StudyNav.pool.filter { it.kind == "char" }.ifEmpty { state.data.zh.chars }
                 val q = remember(word.w, words) { makeCharQuiz(word, pool) }
                 if (q != null) {
-                    q.opts.forEach { opt ->
+                    q.opts.forEachIndexed { oi, opt ->
                         ImgButton("ctrl", {
+                            pickedOpt = opt
                             if (opt == q.ans) { rightCount++; state.updateKnown(state.known + keyOf(word)); feedback = "✅ 答对了！${q.why}"; speakZh(word.w) }
                             else { feedback = "❌ ${q.why}"; state.addWrong(word) }
-                        }, opt, Modifier.fillMaxWidth().padding(vertical = (spec.gapDp / 2).dp), outlined = true, outlinedColors = cardOutColors, hideTextWhenImage = false, minHeightDp = spec.btnMinHeightDp, optStyle = true)
+                        }, opt, Modifier.fillMaxWidth().padding(vertical = (spec.gapDp / 2).dp), outlined = true, outlinedColors = cardOutColors, hideTextWhenImage = false, minHeightDp = spec.btnMinHeightDp, optStyle = true, selected = pickedOpt == opt, optLetter = "ABCD".getOrElse(oi) { '?' }.toString(), optWrong = pickedOpt == opt && opt != q.ans)
                     }
                 }
             } else if (mode == 2 && word.kind == "poemline") {
@@ -3819,13 +3895,14 @@ fun StudyScreen(
                     Spacer(Modifier.height(12.dp))
                     if (q != null) {
                         Text(q.q, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                        q.opts.forEach { opt ->
+                        q.opts.forEachIndexed { oi, opt ->
                             ImgButton("ctrl", {
+                                pickedOpt = opt
                                 if (opt == q.ans) {
                                     rightCount++; state.updateKnown(state.known + keyOf(word))
                                     feedback = "✅ 答对了！${q.why}"; speakZh(word.w)
                                 } else { feedback = "❌ ${q.why}"; state.addWrong(word) }
-                            }, opt, Modifier.fillMaxWidth().padding(vertical = (spec.gapDp / 2).dp), outlined = true, outlinedColors = cardOutColors, hideTextWhenImage = false, minHeightDp = spec.btnMinHeightDp, optStyle = true)
+                            }, opt, Modifier.fillMaxWidth().padding(vertical = (spec.gapDp / 2).dp), outlined = true, outlinedColors = cardOutColors, hideTextWhenImage = false, minHeightDp = spec.btnMinHeightDp, optStyle = true, selected = pickedOpt == opt, optLetter = "ABCD".getOrElse(oi) { '?' }.toString(), optWrong = pickedOpt == opt && opt != q.ans)
                         }
                     } else {
                         Text("这一组内容太少，出不了选择题。", fontSize = 14.sp)
@@ -3833,13 +3910,14 @@ fun StudyScreen(
                 } else {
                     val options = remember(word.w, words) { makeMcq(word.m, StudyNav.pool.filter { !isZh(it) }.ifEmpty { StudyNav.pool }) { it.m } }
                     Spacer(Modifier.height(12.dp))
-                    options.forEach { opt ->
+                    options.forEachIndexed { oi, opt ->
                         ImgButton("ctrl", {
+                            pickedOpt = opt
                             if (opt == word.m) {
                                 rightCount++; state.updateKnown(state.known + keyOf(word))
                                 feedback = "✅ 答对了！${word.e}"
                             } else { feedback = "❌ 正确释义：${word.m} · ${word.e}"; state.addWrong(word) }
-                        }, opt, Modifier.fillMaxWidth().padding(vertical = (spec.gapDp / 2).dp), outlined = true, outlinedColors = cardOutColors, hideTextWhenImage = false, minHeightDp = spec.btnMinHeightDp, optStyle = true)
+                        }, opt, Modifier.fillMaxWidth().padding(vertical = (spec.gapDp / 2).dp), outlined = true, outlinedColors = cardOutColors, hideTextWhenImage = false, minHeightDp = spec.btnMinHeightDp, optStyle = true, selected = pickedOpt == opt, optLetter = "ABCD".getOrElse(oi) { '?' }.toString(), optWrong = pickedOpt == opt && opt != word.m)
                     }
                 }
             }
