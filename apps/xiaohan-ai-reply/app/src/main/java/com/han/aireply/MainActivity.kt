@@ -12,6 +12,8 @@ import android.net.http.SslError
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
+import android.os.Handler
+import android.os.Looper
 import android.provider.MediaStore
 import android.util.Base64
 import android.view.ViewGroup
@@ -35,6 +37,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -57,6 +61,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -97,7 +102,6 @@ import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.net.HttpURLConnection
-import java.net.URI
 import java.net.URL
 import java.util.Locale
 
@@ -108,6 +112,7 @@ private val Cyan = Color(0xFF22D3EE)
 private val Violet = Color(0xFFA78BFA)
 private val Muted = Color(0xFF9FB3C8)
 private val Danger = Color(0xFFFB7185)
+private val OkGreen = Color(0xFF34D399)
 
 private enum class Screen { Setup, Web, Error }
 
@@ -284,8 +289,20 @@ private fun AppRoot(activity: MainActivity, onBridgeReady: (DownloadBridge) -> U
     val prefs = remember { context.getSharedPreferences("xiaohan_ai_reply", Context.MODE_PRIVATE) }
     var serverUrl by remember { mutableStateOf(prefs.getString("server_url", "") ?: "") }
     var currentUrl by remember { mutableStateOf(serverUrl) }
-    var screen by remember { mutableStateOf(if (serverUrl.isBlank()) Screen.Setup else Screen.Web) }
+    var screen by remember {
+        mutableStateOf(
+            when {
+                serverUrl.isBlank() -> Screen.Setup
+                // 真机上保存的是模拟器专用地址时，直接进向导重新填写，避免先报错
+                hostOnlyOf(serverUrl) == "10.0.2.2" && !isEmulator() -> Screen.Setup
+                else -> Screen.Web
+            }
+        )
+    }
     var pageError by remember { mutableStateOf<PageError?>(null) }
+    var statusText by remember {
+        mutableStateOf(if (serverUrl.isBlank()) "尚未连接" else "已保存地址，尚未验证")
+    }
     var progress by remember { mutableIntStateOf(0) }
     var refreshing by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
@@ -307,12 +324,13 @@ private fun AppRoot(activity: MainActivity, onBridgeReady: (DownloadBridge) -> U
     LaunchedEffect(bridge) { onBridgeReady(bridge) }
 
     fun connect(raw: String): String? {
-        val normalized = normalizeServerUrl(raw)
-        if (normalized == null) return "地址格式不正确，请填写类似 http://192.168.1.10:8765 的地址"
+        val normalized = buildServerUrl(guessMode(raw), raw)
+            ?: return "地址格式不正确：云端请填 https://域名，局域网请填电脑 IP（如 192.168.1.10）"
         serverUrl = normalized
         currentUrl = normalized
         prefs.edit().putString("server_url", normalized).apply()
         pageError = null
+        statusText = "正在连接 ${hostOf(normalized)}"
         screen = Screen.Web
         webViewRef?.loadUrl(normalized)
         notify("正在连接 ${hostOf(normalized)}")
@@ -321,6 +339,7 @@ private fun AppRoot(activity: MainActivity, onBridgeReady: (DownloadBridge) -> U
 
     fun retry() {
         pageError = null
+        statusText = "正在重新连接"
         screen = Screen.Web
         val target = currentUrl.ifBlank { serverUrl }
         if (target.isNotBlank()) webViewRef?.loadUrl(target) else webViewRef?.reload()
@@ -349,7 +368,7 @@ private fun AppRoot(activity: MainActivity, onBridgeReady: (DownloadBridge) -> U
                     Column(Modifier.weight(1f)) {
                         Text("晓寒AI回复", fontWeight = FontWeight.Bold, fontSize = 18.sp)
                         Text(
-                            if (serverUrl.isBlank()) "尚未连接服务器" else hostOf(currentUrl.ifBlank { serverUrl }),
+                            if (serverUrl.isBlank()) "尚未连接服务器" else serverUrl,
                             color = Muted,
                             fontSize = 12.sp,
                             maxLines = 1
@@ -401,8 +420,10 @@ private fun AppRoot(activity: MainActivity, onBridgeReady: (DownloadBridge) -> U
                                     onProgress = { progress = it },
                                     onRefreshing = { refreshing = it },
                                     onUrl = { currentUrl = it },
+                                    onLoaded = { statusText = "已连接" },
                                     onError = { error ->
                                         pageError = error
+                                        statusText = "连接失败"
                                         screen = Screen.Error
                                         refreshing = false
                                     },
@@ -459,13 +480,16 @@ private fun AppRoot(activity: MainActivity, onBridgeReady: (DownloadBridge) -> U
                             prefs.edit().remove("server_url").apply()
                             serverUrl = ""
                             currentUrl = ""
+                            statusText = "尚未连接"
                             notify("已清除保存的服务器地址")
                         }
                     )
                     Screen.Error -> ErrorScreen(
                         error = pageError ?: PageError("连接失败", "无法打开服务器页面。", serverUrl),
+                        serverUrl = serverUrl,
                         onRetry = { retry() },
-                        onChangeServer = { screen = Screen.Setup }
+                        onChangeServer = { screen = Screen.Setup },
+                        onStatus = { statusText = it }
                     )
                     Screen.Web -> Unit
                 }
@@ -480,6 +504,7 @@ private fun AppRoot(activity: MainActivity, onBridgeReady: (DownloadBridge) -> U
     if (showSettings) {
         SettingsDialog(
             initialUrl = serverUrl,
+            statusText = statusText,
             onDismiss = { showSettings = false },
             onSave = { raw ->
                 val error = connect(raw)
@@ -489,7 +514,8 @@ private fun AppRoot(activity: MainActivity, onBridgeReady: (DownloadBridge) -> U
             onOpenSetup = {
                 showSettings = false
                 screen = Screen.Setup
-            }
+            },
+            onStatus = { statusText = it }
         )
     }
 }
@@ -501,6 +527,7 @@ private fun WebView.configureWebView(
     onProgress: (Int) -> Unit,
     onRefreshing: (Boolean) -> Unit,
     onUrl: (String) -> Unit,
+    onLoaded: () -> Unit,
     onError: (PageError) -> Unit,
     onExternal: (Uri) -> Unit
 ) {
@@ -517,7 +544,7 @@ private fun WebView.configureWebView(
         setSupportZoom(true)
         builtInZoomControls = true
         displayZoomControls = false
-        userAgentString = "$userAgentString XiaohanAIReply/1.0"
+        userAgentString = "$userAgentString XiaohanAIReply/1.0.1"
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) safeBrowsingEnabled = true
     }
     CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
@@ -545,6 +572,7 @@ private fun WebView.configureWebView(
 
         override fun onPageFinished(view: WebView, url: String) {
             onUrl(url)
+            onLoaded()
             onProgress(100)
             onRefreshing(false)
             CookieManager.getInstance().flush()
@@ -629,10 +657,41 @@ private fun SetupScreen(
     onConnect: (String) -> String?,
     onClear: () -> Unit
 ) {
-    var input by remember(initialUrl) {
-        mutableStateOf(initialUrl.ifBlank { "http://192.168.1.10:8765" })
+    var mode by remember(initialUrl) {
+        mutableStateOf(if (initialUrl.startsWith("https://")) ConnMode.CLOUD else ConnMode.LAN)
     }
+    var input by remember(initialUrl) { mutableStateOf(initialUrl) }
     var error by remember { mutableStateOf<String?>(null) }
+    var testing by remember { mutableStateOf(false) }
+    var testResult by remember { mutableStateOf<ConnTestResult?>(null) }
+
+    fun resetTest() {
+        testResult = null
+        error = null
+    }
+
+    fun runTest() {
+        val built = buildServerUrl(mode, input)
+        if (built == null) {
+            error = "地址格式不正确：云端请填 https://域名，局域网请填电脑 IP（如 192.168.1.10）"
+            return
+        }
+        testing = true
+        testResult = null
+        runConnectionTest(built) { result ->
+            testing = false
+            testResult = result
+        }
+    }
+
+    fun save() {
+        val built = buildServerUrl(mode, input)
+        if (built == null) {
+            error = "地址格式不正确：云端请填 https://域名，局域网请填电脑 IP（如 192.168.1.10）"
+            return
+        }
+        error = onConnect(built)
+    }
 
     BoxWithConstraints(
         Modifier.fillMaxSize().background(Bg).padding(18.dp)
@@ -658,7 +717,7 @@ private fun SetupScreen(
                 Text("连接服务器", fontSize = 28.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "手机 App 是客服后台的移动客户端，后台服务运行在电脑或云端。",
+                    "手机 App 是客服后台的移动客户端，后台服务运行在电脑或云端。先选连接方式，再填地址并测试。",
                     color = Muted,
                     textAlign = TextAlign.Center,
                     lineHeight = 21.sp
@@ -672,37 +731,68 @@ private fun SetupScreen(
                     shape = RoundedCornerShape(18.dp)
                 ) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text("第一步：选择连接方式", fontWeight = FontWeight.Bold, color = Cyan)
+                        ModeOption(
+                            title = "云端服务器",
+                            desc = "服务已部署到云端，有 https:// 域名，任何网络都能连",
+                            selected = mode == ConnMode.CLOUD,
+                            onClick = { mode = ConnMode.CLOUD; resetTest() }
+                        )
+                        ModeOption(
+                            title = "同一 Wi-Fi 的电脑",
+                            desc = "服务运行在家里/办公室电脑上，手机与电脑连同一个 Wi-Fi",
+                            selected = mode == ConnMode.LAN,
+                            onClick = { mode = ConnMode.LAN; resetTest() }
+                        )
+                        Text("第二步：填写地址并测试", fontWeight = FontWeight.Bold, color = Cyan)
                         OutlinedTextField(
                             value = input,
-                            onValueChange = { input = it; error = null },
+                            onValueChange = { input = it; resetTest() },
                             modifier = Modifier.fillMaxWidth().semantics {
                                 contentDescription = "服务器地址输入框"
                             },
-                            label = { Text("服务器地址") },
-                            placeholder = { Text("http://192.168.1.10:8765") },
+                            label = { Text(if (mode == ConnMode.CLOUD) "服务器域名" else "电脑 IP 地址") },
+                            placeholder = {
+                                Text(if (mode == ConnMode.CLOUD) "https://ai.example.com" else "192.168.1.10")
+                            },
                             singleLine = true,
                             isError = error != null,
                             supportingText = {
-                                Text(error ?: "可填写局域网地址或部署后的 HTTPS 地址")
+                                Text(
+                                    error ?: if (mode == ConnMode.CLOUD) {
+                                        "可只填域名，将自动补 https://"
+                                    } else {
+                                        "只填 IP 即可，端口默认 $DEFAULT_LAN_PORT；也可填 192.168.1.10:$DEFAULT_LAN_PORT"
+                                    }
+                                )
                             },
                             keyboardOptions = KeyboardOptions(
                                 keyboardType = KeyboardType.Uri,
                                 imeAction = ImeAction.Done
                             )
                         )
-                        Button(
-                            onClick = { error = onConnect(input) },
-                            modifier = Modifier.fillMaxWidth().height(50.dp)
-                        ) { Text("保存并连接", fontWeight = FontWeight.Bold) }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             OutlinedButton(
-                                onClick = { input = "http://192.168.1.10:8765"; error = null },
-                                modifier = Modifier.weight(1f)
-                            ) { Text("局域网示例") }
-                            OutlinedButton(
-                                onClick = { input = "http://10.0.2.2:8765"; error = null },
-                                modifier = Modifier.weight(1f)
-                            ) { Text("模拟器演示") }
+                                onClick = { runTest() },
+                                enabled = !testing,
+                                modifier = Modifier.weight(1f).height(50.dp)
+                            ) {
+                                if (testing) {
+                                    CircularProgressIndicator(Modifier.size(18.dp), color = Cyan, strokeWidth = 2.dp)
+                                    Spacer(Modifier.width(8.dp))
+                                    Text("测试中…")
+                                } else {
+                                    Text("测试连接")
+                                }
+                            }
+                            Button(
+                                onClick = { save() },
+                                enabled = !testing,
+                                modifier = Modifier.weight(1f).height(50.dp)
+                            ) { Text("保存并连接", fontWeight = FontWeight.Bold) }
+                        }
+                        testResult?.let { result ->
+                            TestResultCard(result = result, mode = mode, url = buildServerUrl(mode, input) ?: input)
                         }
                         if (initialUrl.isNotBlank()) {
                             TextButton(onClick = onClear, modifier = Modifier.align(Alignment.End)) {
@@ -716,12 +806,25 @@ private fun SetupScreen(
                     shape = RoundedCornerShape(18.dp)
                 ) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                        Text("本机演示说明", fontWeight = FontWeight.Bold, color = Cyan)
-                        Text("• 电脑先启动晓寒AI回复系统服务，手机与电脑连接同一 Wi-Fi。", color = Muted)
-                        Text("• 地址填电脑的局域网 IP，例如 http://192.168.1.10:8765。", color = Muted)
-                        Text("• Android 模拟器访问电脑服务时使用 http://10.0.2.2:8765。", color = Muted)
-                        Text("• 不要填 127.0.0.1，它在手机上代表手机自己，不是电脑。", color = Muted)
-                        Text("• 公网使用请部署 HTTPS 地址，账号和客户数据更安全。", color = Muted)
+                        if (mode == ConnMode.LAN) {
+                            Text("怎样查看电脑 IP", fontWeight = FontWeight.Bold, color = Cyan)
+                            Text("• Windows：打开「设置 → 网络和 Internet → WLAN」，点已连接的 Wi-Fi，在属性里看 IPv4 地址。", color = Muted)
+                            Text("• 也可以按 Win+R 输入 cmd 回车，再输入 ipconfig 回车，看 IPv4 地址一行。", color = Muted)
+                            Text("• 电脑先启动晓寒AI回复服务，端口默认 $DEFAULT_LAN_PORT（启动窗口会显示）。", color = Muted)
+                            Text("• 手机与电脑要连同一个 Wi-Fi；手机开着 VPN 时局域网会被拦截，请先关闭 VPN 再试。", color = Muted)
+                            Text("• 不要填 127.0.0.1，它在手机上代表手机自己，不是电脑。", color = Muted)
+                        } else {
+                            Text("云端连接说明", fontWeight = FontWeight.Bold, color = Cyan)
+                            Text("• 填部署后得到的 https 地址，例如 https://ai.example.com。", color = Muted)
+                            Text("• 云端地址在任何网络下都能连，不受 Wi-Fi 和 VPN 影响。", color = Muted)
+                            Text("• 证书过期或域名解析失败时，测试连接会给出具体原因。", color = Muted)
+                        }
+                        if (isEmulator()) {
+                            Text("检测到模拟器：可用 10.0.2.2 访问电脑服务（真机不可用）。", color = OkGreen)
+                            OutlinedButton(
+                                onClick = { mode = ConnMode.LAN; input = "10.0.2.2:$DEFAULT_LAN_PORT"; resetTest() }
+                            ) { Text("填入模拟器地址") }
+                        }
                     }
                 }
             }
@@ -751,7 +854,98 @@ private fun SetupScreen(
 }
 
 @Composable
-private fun ErrorScreen(error: PageError, onRetry: () -> Unit, onChangeServer: () -> Unit) {
+private fun ModeOption(title: String, desc: String, selected: Boolean, onClick: () -> Unit) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = if (selected) Surface2 else SurfaceColor),
+        shape = RoundedCornerShape(14.dp),
+        modifier = Modifier.fillMaxWidth()
+            .border(if (selected) 2.dp else 1.dp, if (selected) Cyan else Surface2, RoundedCornerShape(14.dp))
+            .clickable { onClick() }
+            .semantics { contentDescription = "连接方式：$title" }
+    ) {
+        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(20.dp).clip(CircleShape)
+                    .border(2.dp, if (selected) Cyan else Muted, CircleShape)
+                    .background(if (selected) Cyan else Color.Transparent)
+            )
+            Spacer(Modifier.width(12.dp))
+            Column {
+                Text(title, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text(desc, color = Muted, fontSize = 12.sp, lineHeight = 17.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun TestResultCard(result: ConnTestResult, mode: ConnMode, url: String) {
+    val ok = result is ConnTestResult.Success
+    Card(
+        colors = CardDefaults.cardColors(containerColor = if (ok) Color(0xFF0B2B22) else Color(0xFF2B1220)),
+        shape = RoundedCornerShape(14.dp),
+        modifier = Modifier.fillMaxWidth()
+            .border(1.dp, if (ok) OkGreen else Danger, RoundedCornerShape(14.dp))
+    ) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                diagnosisTitle(result),
+                color = if (ok) OkGreen else Danger,
+                fontWeight = FontWeight.Bold,
+                fontSize = 16.sp
+            )
+            Text(diagnosisText(result, mode, url), color = Muted, lineHeight = 20.sp, fontSize = 13.sp)
+        }
+    }
+}
+
+/** 在后台线程测试连接，结果回调到主线程。 */
+private fun runConnectionTest(url: String, onDone: (ConnTestResult) -> Unit) {
+    Thread {
+        val result = testConnection(url)
+        Handler(Looper.getMainLooper()).post { onDone(result) }
+    }.start()
+}
+
+/** 是否运行在 Android 模拟器上（模拟器可用 10.0.2.2 访问宿主电脑，真机不可用）。 */
+private fun isEmulator(): Boolean =
+    Build.FINGERPRINT.startsWith("generic") ||
+        Build.FINGERPRINT.contains("emulator", ignoreCase = true) ||
+        Build.MODEL.contains("Emulator", ignoreCase = true) ||
+        Build.MODEL.contains("Android SDK", ignoreCase = true) ||
+        Build.MANUFACTURER.contains("Genymotion", ignoreCase = true) ||
+        Build.HARDWARE.contains("ranchu", ignoreCase = true) ||
+        Build.HARDWARE.contains("goldfish", ignoreCase = true)
+
+@Composable
+private fun ErrorScreen(
+    error: PageError,
+    serverUrl: String,
+    onRetry: () -> Unit,
+    onChangeServer: () -> Unit,
+    onStatus: (String) -> Unit
+) {
+    val mode = if (serverUrl.startsWith("https://")) ConnMode.CLOUD else ConnMode.LAN
+    var testing by remember { mutableStateOf(false) }
+    var testResult by remember { mutableStateOf<ConnTestResult?>(null) }
+    val emulatorOnlyHost = hostOnlyOf(serverUrl) == "10.0.2.2" && !isEmulator()
+
+    fun runTest() {
+        testing = true
+        testResult = null
+        runConnectionTest(serverUrl) { result ->
+            testing = false
+            testResult = result
+            onStatus(
+                if (result is ConnTestResult.Success) {
+                    "测试成功" + (result.version?.let { "（服务器 v$it）" } ?: "")
+                } else {
+                    "测试失败：${diagnosisTitle(result)}"
+                }
+            )
+        }
+    }
+
     BoxWithConstraints(Modifier.fillMaxSize().background(Bg).padding(20.dp)) {
         val landscape = maxWidth > maxHeight || maxWidth > 700.dp
         val content: @Composable () -> Unit = {
@@ -766,19 +960,50 @@ private fun ErrorScreen(error: PageError, onRetry: () -> Unit, onChangeServer: (
                 Text(error.title, fontSize = 25.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                 Text(error.message, color = Muted, textAlign = TextAlign.Center, lineHeight = 22.sp)
                 Card(colors = CardDefaults.cardColors(containerColor = SurfaceColor)) {
-                    Text(error.url, Modifier.padding(12.dp), color = Cyan, fontSize = 12.sp)
+                    Text(serverUrl.ifBlank { error.url }, Modifier.padding(12.dp), color = Cyan, fontSize = 12.sp)
+                }
+                if (emulatorOnlyHost) {
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFF2B1220)),
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth().border(1.dp, Danger, RoundedCornerShape(14.dp))
+                    ) {
+                        Text(
+                            "当前地址 10.0.2.2 是模拟器专用地址，真机无法使用。请点「修改服务器地址」，改填电脑的局域网 IP（如 192.168.1.10）或云端域名。",
+                            Modifier.padding(14.dp),
+                            color = Danger,
+                            lineHeight = 20.sp
+                        )
+                    }
                 }
                 Text(
-                    "请确认：后台服务已启动、手机与电脑在同一 Wi-Fi、IP 和端口正确、云端地址可从公网访问。",
+                    "请确认：后台服务已启动、手机与电脑在同一 Wi-Fi、IP 和端口正确、云端地址可从公网访问。同一 Wi-Fi 连接时若手机开着 VPN，局域网地址会被拦截，请先关闭 VPN 再试。",
                     color = Muted,
-                    textAlign = TextAlign.Center
+                    textAlign = TextAlign.Center,
+                    lineHeight = 20.sp
                 )
+                testResult?.let { result ->
+                    TestResultCard(result = result, mode = mode, url = serverUrl)
+                }
             }
         }
         val actions: @Composable () -> Unit = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Button(onClick = onRetry, modifier = Modifier.fillMaxWidth().height(50.dp)) {
                     Text("重试连接", fontWeight = FontWeight.Bold)
+                }
+                OutlinedButton(
+                    onClick = { runTest() },
+                    enabled = !testing,
+                    modifier = Modifier.fillMaxWidth().height(50.dp)
+                ) {
+                    if (testing) {
+                        CircularProgressIndicator(Modifier.size(18.dp), color = Cyan, strokeWidth = 2.dp)
+                        Spacer(Modifier.width(8.dp))
+                        Text("测试中…")
+                    } else {
+                        Text("测试连接")
+                    }
                 }
                 OutlinedButton(onClick = onChangeServer, modifier = Modifier.fillMaxWidth().height(50.dp)) {
                     Text("修改服务器地址")
@@ -810,28 +1035,71 @@ private fun ErrorScreen(error: PageError, onRetry: () -> Unit, onChangeServer: (
 @Composable
 private fun SettingsDialog(
     initialUrl: String,
+    statusText: String,
     onDismiss: () -> Unit,
     onSave: (String) -> String?,
-    onOpenSetup: () -> Unit
+    onOpenSetup: () -> Unit,
+    onStatus: (String) -> Unit
 ) {
     var input by remember(initialUrl) { mutableStateOf(initialUrl) }
     var error by remember { mutableStateOf<String?>(null) }
+    var testing by remember { mutableStateOf(false) }
+    var testResult by remember { mutableStateOf<ConnTestResult?>(null) }
+
+    fun runTest() {
+        val built = buildServerUrl(guessMode(input), input)
+        if (built == null) {
+            error = "地址格式不正确：云端请填 https://域名，局域网请填电脑 IP（如 192.168.1.10）"
+            return
+        }
+        testing = true
+        testResult = null
+        runConnectionTest(built) { result ->
+            testing = false
+            testResult = result
+            onStatus(
+                if (result is ConnTestResult.Success) {
+                    "测试成功" + (result.version?.let { "（服务器 v$it）" } ?: "")
+                } else {
+                    "测试失败：${diagnosisTitle(result)}"
+                }
+            )
+        }
+    }
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("服务器设置") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text("当前地址：${initialUrl.ifBlank { "未设置" }}", color = Cyan, fontSize = 12.sp)
+                Text("连接状态：$statusText", color = Muted, fontSize = 12.sp)
                 OutlinedTextField(
                     value = input,
-                    onValueChange = { input = it; error = null },
+                    onValueChange = { input = it; error = null; testResult = null },
                     label = { Text("服务器地址") },
+                    placeholder = { Text("https://ai.example.com 或 192.168.1.10") },
                     singleLine = true,
                     isError = error != null,
-                    supportingText = { Text(error ?: "保存后会立即重新连接") },
+                    supportingText = { Text(error ?: "保存后会立即重新连接；局域网可只填 IP，端口默认 $DEFAULT_LAN_PORT") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done)
                 )
-                Text("局域网示例：http://192.168.1.10:8765", color = Muted, fontSize = 12.sp)
-                Text("模拟器演示：http://10.0.2.2:8765", color = Muted, fontSize = 12.sp)
+                OutlinedButton(onClick = { runTest() }, enabled = !testing) {
+                    if (testing) {
+                        CircularProgressIndicator(Modifier.size(16.dp), color = Cyan, strokeWidth = 2.dp)
+                        Spacer(Modifier.width(8.dp))
+                        Text("测试中…")
+                    } else {
+                        Text("测试连接")
+                    }
+                }
+                testResult?.let { result ->
+                    TestResultCard(result = result, mode = guessMode(input), url = buildServerUrl(guessMode(input), input) ?: input)
+                }
+                Text("同一 Wi-Fi 连接时若手机开着 VPN，请先关闭 VPN 再测试。", color = Muted, fontSize = 12.sp)
             }
         },
         confirmButton = {
@@ -839,7 +1107,7 @@ private fun SettingsDialog(
         },
         dismissButton = {
             Row {
-                TextButton(onClick = onOpenSetup) { Text("连接页") }
+                TextButton(onClick = onOpenSetup) { Text("连接向导") }
                 TextButton(onClick = onDismiss) { Text("取消") }
             }
         }
@@ -1004,39 +1272,6 @@ private fun saveToDownloads(context: Context, filename: String, mimeType: String
     }
     target.writeBytes(bytes)
     return target.name
-}
-
-private fun normalizeServerUrl(raw: String): String? {
-    val trimmed = raw.trim()
-    if (trimmed.isBlank() || trimmed.any { it.isWhitespace() }) return null
-    val withScheme = if (trimmed.contains("://")) trimmed else "http://$trimmed"
-    return try {
-        val uri = URI(withScheme)
-        val scheme = uri.scheme?.lowercase(Locale.ROOT) ?: return null
-        if (scheme != "http" && scheme != "https") return null
-        val host = uri.host ?: return null
-        val path = if (uri.path.isNullOrBlank()) "/" else uri.path
-        URI(scheme, null, host, uri.port, path, uri.query, null).toString()
-    } catch (_: Exception) {
-        null
-    }
-}
-
-private fun hostOf(url: String): String = try {
-    val uri = URI(url)
-    val host = uri.host ?: url
-    if (uri.port > 0) "$host:${uri.port}" else host
-} catch (_: Exception) {
-    url
-}
-
-private fun sameHost(first: String, second: String): Boolean {
-    if (second.isBlank()) return false
-    return try {
-        URI(first).host.equals(URI(second).host, ignoreCase = true)
-    } catch (_: Exception) {
-        false
-    }
 }
 
 private fun sanitizeFilename(raw: String?): String {
