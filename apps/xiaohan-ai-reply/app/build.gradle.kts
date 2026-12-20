@@ -12,8 +12,8 @@ android {
         applicationId = "com.han.aireply"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.0.1"
     }
 
     // 固定签名：保证后续版本可以覆盖安装。此密钥为本应用专用，公开仓库会暴露签名材料，
