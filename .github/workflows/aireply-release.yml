@@ -22,17 +22,21 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: 计算版本
+        id: version
+        run: echo "version=${GITHUB_REF_NAME#aireply-}" >> "$GITHUB_OUTPUT"
+
       - name: 构建晓寒AI回复 Debug APK
         working-directory: apps/xiaohan-ai-reply
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon < /dev/null
-          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/xiaohan-ai-reply-v1.0.apk"
-          ls -la "$GITHUB_WORKSPACE/xiaohan-ai-reply-v1.0.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/xiaohan-ai-reply-${{ steps.version.outputs.version }}.apk"
+          ls -la "$GITHUB_WORKSPACE/xiaohan-ai-reply-${{ steps.version.outputs.version }}.apk"
 
       - name: 创建 Release 并上传 APK
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_name }}
-          name: 晓寒AI回复 Android v1.0
-          files: xiaohan-ai-reply-v1.0.apk
+          name: 晓寒AI回复 Android ${{ steps.version.outputs.version }}
+          files: xiaohan-ai-reply-${{ steps.version.outputs.version }}.apk
