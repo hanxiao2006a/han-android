@@ -495,6 +495,7 @@ fun AppRoot() {
         stringResource(R.string.tab_config),
         stringResource(R.string.tab_vpn),
         stringResource(R.string.tab_airport),
+        stringResource(R.string.tab_free_nodes),
         stringResource(R.string.tab_free_servers),
         stringResource(R.string.tab_apps),
         stringResource(R.string.tab_profiles),
@@ -699,15 +700,23 @@ fun AppRoot() {
                     onRefreshIp = { refreshIp() }
                 )
 
-                4 -> FreeServersScreen(
+                4 -> FreeNodesScreen(
+                    english = english,
+                    currentNodeKey = airportNodeKey,
+                    onConnectNode = { connectAirportNode(it) },
+                    onDisconnect = { disconnectAirport() },
+                    onMessage = { message = it }
+                )
+
+                5 -> FreeServersScreen(
                     english = english,
                     onApplyCountryEnv = { code -> applyCountryEnv(code) },
                     onMessage = { message = it }
                 )
 
-                5 -> AppsScreen()
+                6 -> AppsScreen()
 
-                6 -> ProfilesScreen(
+                7 -> ProfilesScreen(
                     profiles = profiles,
                     english = english,
                     selectedTz = selectedTz,
