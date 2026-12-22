@@ -373,4 +373,21 @@ Note: Android allows only one active VPN at a time; connecting a tunnel here dis
     <string name="airport_notif_title">Han Somersault Cloud · Airport VPN running</string>
     <string name="airport_switched_from_wg">WireGuard disconnected, switched to the airport node.</string>
     <string name="wg_switched_from_airport">Airport VPN disconnected, switched to WireGuard.</string>
+    <string name="tab_free_nodes">Free nodes</string>
+    <string name="free_nodes_safety">Safety: free nodes are public; operators can see connection destinations. Do not log in to banking or important accounts over them. Stability is not guaranteed.</string>
+    <string name="free_nodes_refresh">Refresh</string>
+    <string name="free_nodes_test">Test all</string>
+    <string name="free_nodes_testing">Testing %1$s</string>
+    <string name="free_nodes_tested">Speed test done, sorted by latency, dead nodes marked</string>
+    <string name="free_nodes_updated">Free nodes updated: %1$d</string>
+    <string name="free_nodes_failed">Free node source failed (%1$s); showing local cache. Check network and retry.</string>
+    <string name="free_nodes_status">Showing %1$d / %2$d · updated %3$s</string>
+    <string name="free_nodes_hide_dead">Hide dead</string>
+    <string name="free_nodes_fav_only">Favorites only</string>
+    <string name="free_nodes_empty">No nodes yet. Tap Refresh to fetch curated free nodes.</string>
+    <string name="free_nodes_dead">dead</string>
+    <string name="free_nodes_connect">Connect</string>
+    <string name="free_nodes_disconnect">Disconnect</string>
+    <string name="free_nodes_fav_add">☆ Favorite</string>
+    <string name="free_nodes_fav_remove">★ Favorited</string>
 </resources>
