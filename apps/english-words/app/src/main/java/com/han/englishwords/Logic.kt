@@ -3232,6 +3232,10 @@ const val DEV_DOC_APP = "晓寒词典"
 const val DEV_DOC_RULE = "每增加新功能，本文件同步更新（开发进度实时追加，最新版本在最上面）。"
 
 val DEV_DOC_PROGRESS: List<DevProgress> = listOf(
+    DevProgress("v2.56", "2026-12-29", "编译修复（本地编译验证）：语音待播 queued 可空", listOf(
+        "本地全量编译验证：Gudian.kt border/elevation 调用已随 v2.55 补 AppButton 参数声明，本地编译无 Gudian 错误；另揪出 MainActivity 语音待播 queued 为可空 Triple、延时回调直接取 first/second/third 共3处错误，改为先建非空 queued 再赋值待播队列，修复后本地编译零错误（R 类为构建生成，本地裸编译用桩验证）。",
+        "版本号 v2.56（versionCode 59，可覆盖安装数据保留），手表同步升版；含 v2.54 全页面按钮统一、语音在线兜底。"
+    )),
     DevProgress("v2.55", "2026-12-29", "编译修复：补 AppButton border/elevation 参数", listOf(
         "v2.54 云构建报36处编译错误：AppButton 函数体已使用 border/elevation、Gudian.kt 等调用方已传 border=/elevation=，但函数签名缺参数声明。现补 border: BorderStroke? 与 elevation: ButtonElevation? 两参数（默认 null，调用方显式传才生效，未传走霓虹描边/默认阴影），功能与界面不变。",
         "版本号 v2.55（versionCode 58，可覆盖安装数据保留），手表同步升版；含 v2.54 全页面按钮统一。"

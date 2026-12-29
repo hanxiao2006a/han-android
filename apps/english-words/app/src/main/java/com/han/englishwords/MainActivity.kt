@@ -2546,9 +2546,9 @@ fun App(data: AppData) {
             return
         }
         if (ttsFailReason.isNotEmpty()) { onlineSpeak(text, want, uttId); return }
-        ttsPending.value = Triple(text, want, uttId)
+        val queued = Triple(text, want, uttId)
+        ttsPending.value = queued
         ttsToast("语音引擎正在初始化，稍等一下自动发音…")
-        val queued = ttsPending.value
         ttsHandler.postDelayed({
             if (!ttsReady && ttsPending.value == queued) {
                 ttsPending.value = null
