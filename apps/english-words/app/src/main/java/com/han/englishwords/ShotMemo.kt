@@ -891,7 +891,9 @@ fun FloatingMemoOverlay(state: AppState, pkActive: Boolean) {
         /* v2.26 对称双语网格: pill bubble, English "Memo" on top + 「记事」
            below; default spot bottom-right, 64dp from the bottom edge
            (web bottom:64px) so it clears the home buttons */
-        val bubbleWPx = with(density) { 96.dp.toPx() }
+        /* v2.57 全页无遮挡：记事气泡药丸 96×56 改正圆 56×56，
+           占地最小、能圆尽量圆，不再大面积压住右上内容 */
+        val bubbleWPx = with(density) { 56.dp.toPx() }
         val winWPx = min(with(density) { 340.dp.toPx() }, maxWPx - with(density) { 24.dp.toPx() })
         val winHPx = with(density) { 440.dp.toPx() }
         val unset = ms.x == 0f && ms.y == 0f
@@ -914,10 +916,10 @@ fun FloatingMemoOverlay(state: AppState, pkActive: Boolean) {
             Box(
                 Modifier
                     .offset { IntOffset(bx.roundToInt(), by.roundToInt()) }
-                    .width(96.dp).height(56.dp)
-                    .clip(RoundedCornerShape(999.dp))
+                    .width(56.dp).height(56.dp)
+                    .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.primary)
-                    .border(1.5.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(999.dp))
+                    .border(1.5.dp, MaterialTheme.colorScheme.outline, CircleShape)
                     .pointerInput(Unit) {
                         detectTapGestures(onTap = { ms.expanded = true; persist() })
                     }
@@ -932,12 +934,9 @@ fun FloatingMemoOverlay(state: AppState, pkActive: Boolean) {
                 contentAlignment = Alignment.Center
             ) {
                 /* v2.26 对称双语网格: English "Memo" on top, 「记事」 below */
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Text("📝", fontSize = 22.sp)
-                    Column {
-                        Text("Memo", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f))
-                        Text("记事", fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.onPrimary)
-                    }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("📝", fontSize = 18.sp, maxLines = 1, softWrap = false)
+                    Text("记事", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false, color = MaterialTheme.colorScheme.onPrimary)
                 }
             }
         } else {
