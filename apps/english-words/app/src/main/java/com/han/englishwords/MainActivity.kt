@@ -1389,6 +1389,9 @@ fun AppButton(
        与列表行圆角、选项内边距全不生效，同页形状失控） */
     shape: Shape? = null,
     contentPadding: PaddingValues? = null,
+    /* v2.55 编译修复：补 border/elevation 参数（v2.54 函数体已用、调用方已传，缺声明致36处错误） */
+    border: androidx.compose.foundation.BorderStroke? = null,
+    elevation: androidx.compose.material3.ButtonElevation? = null,
     content: @Composable RowScope.() -> Unit
 ) {
     val gradOn = colors == null && gradAppliesTo(LocalGrad.current, "all")

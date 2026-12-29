@@ -3232,6 +3232,10 @@ const val DEV_DOC_APP = "晓寒词典"
 const val DEV_DOC_RULE = "每增加新功能，本文件同步更新（开发进度实时追加，最新版本在最上面）。"
 
 val DEV_DOC_PROGRESS: List<DevProgress> = listOf(
+    DevProgress("v2.55", "2026-12-29", "编译修复：补 AppButton border/elevation 参数", listOf(
+        "v2.54 云构建报36处编译错误：AppButton 函数体已使用 border/elevation、Gudian.kt 等调用方已传 border=/elevation=，但函数签名缺参数声明。现补 border: BorderStroke? 与 elevation: ButtonElevation? 两参数（默认 null，调用方显式传才生效，未传走霓虹描边/默认阴影），功能与界面不变。",
+        "版本号 v2.55（versionCode 58，可覆盖安装数据保留），手表同步升版；含 v2.54 全页面按钮统一。"
+    )),
     DevProgress("v2.54", "2026-12-29", "全页面按钮检查统一：能圆则圆、放不下长条、同页协调对称", listOf(
         "作者 2026-12-29 要求：检查所有页面按钮，丑的统一，圆形能放圆形、放不下长条，同页统一协调对称。逐页排查（首页/学习/游戏/设置/古典/记录/帮助/分享）后统一如下，功能与数据不变。",
         "形状唯一口径：新增 btnThemeShape（长条：三星方圆26/苹果·霓虹胶囊）与 opThemeShape（圆钮：三星方圆18/其余正圆）；文件夹卡、分组标签、汇总长条此前小方角，图片/渐变按钮与学习页六钮此前固定胶囊，搜索框此前苹果风10/安卓风24，扫光裁剪固定胶囊——全部改走唯一口径，同页一个形状语言。分组标签/汇总条行高 44-52 改与按钮同高 56。",
