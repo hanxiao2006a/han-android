@@ -446,6 +446,10 @@ fun Modifier.tiltSpotFx(eff: FxEffective, resetKey: Any): Modifier {
 /* 按钮辉光层：常态柔光、按压扩散（描边外两圈渐扩描边 + 内层微光） */
 @Composable
 fun Modifier.neonGlowFx(eff: FxEffective, pressed: Boolean, selected: Boolean = false, enabled: Boolean = true): Modifier {
+    /* v2.57 Han：取消按钮下边方框遮挡背景——不再画按钮外扩的辉光
+       方框/光环层，背景完整透出；只保留按钮自身描边+按压挤压动画 */
+    return this
+    @Suppress("UNREACHABLE_CODE")
     if (!eff.animOn || !enabled) return this
     val neon = LocalNeon.current
     val glowOn = eff.glow
@@ -529,6 +533,9 @@ private fun neonBtnSquash(pressed: Boolean, eff: FxEffective): Pair<Float, Float
 /* v2.48 按压光环扩散：按下瞬间一圈霓虹环从按钮边缘放大淡出 */
 @Composable
 fun Modifier.neonRingFx(eff: FxEffective, pressed: Boolean, enabled: Boolean = true): Modifier {
+    /* v2.57 同上：按压光环方框层取消，不遮背景 */
+    return this
+    @Suppress("UNREACHABLE_CODE")
     if (!eff.animOn || !eff.glow || !enabled) return this
     val neon = LocalNeon.current
     val ring = remember { Animatable(0f) }
