@@ -169,11 +169,7 @@ fun Modifier.clickAnimLayer(source: MutableInteractionSource): Modifier {
         scaleY = btnScaleY
         rotationY = rotY
         cameraDistance = 12f * density
-        if (glow > 0f) {
-            shadowElevation = 18f * glow
-            spotShadowColor = Color.White
-            ambientShadowColor = Color.White
-        }
+        if (glow > 0f) { shadowElevation = 4f * glow }
     }
 }
 
@@ -1505,7 +1501,7 @@ fun AppFilterChip(
     val pressedG by animSource.collectIsPressedAsState()
     Box(
         modifier.fillMaxWidth().heightIn(min = BTN_H_DP.dp).neonGlowFx(fxEffG, pressedG, selected, enabled).gradBg("all", shape)
-            .then(if (selected) Modifier.border(2.5.dp, Color.White.copy(alpha = 0.92f), shape).border(5.dp, Color.Black.copy(alpha = 0.22f), shape) else Modifier.border(1.dp, Color.White.copy(alpha = 0.5f), shape))
+            .then(Modifier.border(1.dp, if (selected) Color(UI_BRAND_ARGB) else Color(UI_LINE_ARGB), shape))
             .clickAnimLayer(animSource)
             .clickable(interactionSource = animSource, indication = null, enabled = enabled) { onClick() }
             .padding(horizontal = BTN_PAD_H_DP.dp, vertical = BTN_PAD_V_DP.dp),
@@ -1929,7 +1925,8 @@ class Store(private val context: Context) {
         val arr = o.optJSONArray("colors")
         val colors = if (arr != null) (0 until arr.length()).map { arr.optString(it) } else listOf("#3a5bd9", "#7a5fd0")
         return gradNormalize(GradSettings(
-            enabled = if (o.has("enabled")) o.optBoolean("enabled") else true,
+            /* v2.59 极简迁移：旧默认按钮渐变一次性关闭（设置里可重新开启） */
+            enabled = if (o.has("ui259")) o.optBoolean("enabled") else false,
             colors = colors,
             direction = o.optString("direction", "lr"),
             form = o.optString("form", "linear"),
@@ -1939,7 +1936,7 @@ class Store(private val context: Context) {
         val g = gradNormalize(s)
         val arr = JSONArray()
         g.colors.forEach { arr.put(it) }
-        putJson("btngrad", JSONObject().put("enabled", g.enabled).put("colors", arr)
+        putJson("btngrad", JSONObject().put("ui259", true).put("enabled", g.enabled).put("colors", arr)
             .put("direction", g.direction).put("form", g.form).put("scope", g.scope))
     }
     fun bgCustomFile() = File(context.filesDir, "bg_custom.jpg")
@@ -2918,17 +2915,27 @@ fun App(data: AppData) {
         else themeVars(theme.scheme, theme.btnOpacity, theme.shape, theme.cardOpacity, theme.navColors),
         topModes.textOpacity
     )
-    val scheme = lightColorScheme(
+    /* v2.59 全局极简设计系统：柔和蓝紫品牌色、浅蓝辅助、极浅灰白底、
+       白卡、深灰黑主字、中性灰次字、浅灰边框；黑色模式保留深色变量 */
+    val scheme = if (topModes.dark) lightColorScheme(
         primary = Color(vars.onBgArgb), onPrimary = Color(vars.onTextArgb),
         secondary = Color(vars.accentArgb), onSecondary = Color(vars.onTextArgb),
         surface = Color(vars.readerArgb), onSurface = Color(vars.inkArgb),
         surfaceVariant = Color(vars.bgArgb), onSurfaceVariant = Color(vars.textArgb),
         background = Color(vars.readerArgb), onBackground = Color(vars.inkArgb)
+    ) else lightColorScheme(
+        primary = Color(UI_BRAND_ARGB), onPrimary = Color.White,
+        primaryContainer = Color(UI_SELECTED_BG_ARGB), onPrimaryContainer = Color(UI_TEXT_ARGB),
+        secondary = Color(UI_AUX_ARGB), onSecondary = Color.White,
+        surface = Color(UI_CARD_ARGB), onSurface = Color(UI_TEXT_ARGB),
+        surfaceVariant = Color(0xFFEEF0F4), onSurfaceVariant = Color(UI_TEXT2_ARGB),
+        background = Color(UI_BG_ARGB), onBackground = Color(UI_TEXT_ARGB),
+        outline = Color(UI_LINE_ARGB), outlineVariant = Color(UI_LINE_ARGB)
     )
     val shapes = Shapes(
-        small = RoundedCornerShape(vars.radiusDp.dp),
-        medium = RoundedCornerShape(vars.radiusDp.dp),
-        large = RoundedCornerShape(vars.radiusDp.dp)
+        small = RoundedCornerShape(12.dp),
+        medium = RoundedCornerShape(UI_CARD_CORNER_DP.dp),
+        large = RoundedCornerShape(20.dp)
     )
     var tapPopup by remember { mutableStateOf<TapPopup?>(null) }
     var tapAnchor by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
@@ -3115,10 +3122,10 @@ fun App(data: AppData) {
                     Image(
                         painter = painterResource(R.drawable.ic_xhcd),
                         contentDescription = "晓寒词典图标",
-                        modifier = Modifier.size(42.dp).clip(RoundedCornerShape(11.dp)),
+                        modifier = Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)),
                         contentScale = ContentScale.Crop
                     )
-                    ZhText("晓寒词典", fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                    ZhText("晓寒词典", fontSize = 22.sp, fontWeight = FontWeight.Bold)
                 }
                 ZhText("英文（教材同步/考试词库）+ 中文（成语/汉字词典 + 古典文学）· 收藏/笔记/电子书/讲解/练习/游戏/跟读", fontSize = 12.sp)
             }
@@ -3259,7 +3266,7 @@ fun App(data: AppData) {
                 Card(
                     Modifier.fillMaxWidth().height(BOTTOM_NAV_HEIGHT_DP.dp),
                     shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = 0.dp, bottomEnd = 0.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+                    colors = CardDefaults.cardColors(containerColor = Color.White.copy(alpha = 0.98f)),
                     elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                 ) {
                     /* v2.51 底部导航四钮统一：四等分等宽等高（IntrinsicSize.Max +
@@ -3479,7 +3486,7 @@ fun HomeScreen(
         Modifier.fillMaxWidth().padding(bottom = spec.gapDp.dp)
             .beamFx(fxEff, MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.secondary)
             .glassFx(fxEff),
-        colors = if (fxEff.glass) CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f)) else CardDefaults.cardColors()
+        colors = CardDefaults.cardColors(containerColor = Color.White)
     ) {
         Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -3963,7 +3970,7 @@ fun StudyScreen(
     val fxEffStudy = LocalFxEff.current
     Card(
         Modifier.fillMaxWidth().glassFx(fxEffStudy).tiltSpotFx(fxEffStudy, word.w),
-        colors = if (fxEffStudy.glass) CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f)) else CardDefaults.cardColors()
+        colors = CardDefaults.cardColors(containerColor = Color.White)
     ) {
         Column(Modifier.padding(horizontal = spec.cardPadHDp.dp, vertical = spec.cardPadVDp.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             if (mode == 2 && word.kind == "idiom") {

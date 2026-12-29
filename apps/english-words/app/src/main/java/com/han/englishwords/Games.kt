@@ -1062,8 +1062,8 @@ fun MoleGame(rt: GameRuntime) {
                         /* v2.54：地鼠洞真圆 aspectRatio(1)（此前 weightx96 固定高，
                            窄屏竖椭圆/宽屏横长条）；三列等径对称 */
                         Modifier.weight(1f).aspectRatio(1f)
-                            .background(Color(0xFF7A4A21), CircleShape)
-                            .border(if (w != null && (w.w == hintWord || (rt.hintAlways && !done && w.w == r.target.w))) 4.dp else 0.dp, Color(0xFFFFD54D), CircleShape)
+                            .background(Color(0xFFEEF0F4), RoundedCornerShape(UI_CARD_CORNER_DP.dp))
+                            .border(if (w != null && (w.w == hintWord || (rt.hintAlways && !done && w.w == r.target.w))) 2.dp else 1.dp, Color(UI_BRAND_ARGB), RoundedCornerShape(UI_CARD_CORNER_DP.dp))
                             .clickable(enabled = w != null && !isBad && !done) {
                                 if (rt.over || done || w == null) return@clickable
                                 if (w == r.target) {
@@ -2564,8 +2564,8 @@ fun IpaGame(rt: GameRuntime) {
                     val isBad = o != null && o.sym in eliminated
                     Box(
                         Modifier.weight(1f).aspectRatio(1f)
-                            .background(Color(0xFF7A4A21), CircleShape)
-                            .border(if (o != null && (o.sym == hintSym || (rt.hintAlways && !done && o.sym == roundD.sym))) 4.dp else 0.dp, Color(0xFFFFD54D), CircleShape)
+                            .background(Color(0xFFEEF0F4), RoundedCornerShape(UI_CARD_CORNER_DP.dp))
+                            .border(if (o != null && (o.sym == hintSym || (rt.hintAlways && !done && o.sym == roundD.sym))) 2.dp else 1.dp, Color(UI_BRAND_ARGB), RoundedCornerShape(UI_CARD_CORNER_DP.dp))
                             .clickable(enabled = o != null && !isBad && !done) {
                                 if (rt.over || done || o == null) return@clickable
                                 if (o.sym == roundD.sym) {

@@ -1284,6 +1284,25 @@ const val BTN_PAD_V_DP = 8
    按钮统一成贯穿整行的长条，短按钮三等分同宽同高、列对齐，
    末行不足补等宽占位保对称，不再有的大有的小。纯逻辑可测。 */
 const val BTN_GAP_DP = 8
+/* v2.59 全局极简设计系统（UI.md：极简/对称/统一/协调/专业）：
+   全应用唯一 Design Tokens——页面边距16、模块间距12、卡片圆角16、
+   按钮圆角14、图标钮48、细边框1dp；品牌柔和蓝紫、辅助浅蓝、
+   背景极浅灰白、卡片白、主字深灰黑、次字中性灰、边框浅灰。 */
+const val UI_PAGE_X_DP = 16
+const val UI_GAP_DP = 12
+const val UI_CARD_CORNER_DP = 16
+const val UI_BTN_CORNER_DP = 14
+const val UI_ICON_DP = 24
+const val UI_BORDER_DP = 1f
+const val UI_BRAND_ARGB = 0xFF6558D3L
+const val UI_BRAND_SOFT_ARGB = 0xFF8B7FE8L
+const val UI_AUX_ARGB = 0xFF7FB3E8L
+const val UI_BG_ARGB = 0xFFF7F8FAL
+const val UI_CARD_ARGB = 0xFFFFFFFFL
+const val UI_TEXT_ARGB = 0xFF1F2430L
+const val UI_TEXT2_ARGB = 0xFF6B7280L
+const val UI_LINE_ARGB = 0xFFE3E6ECL
+const val UI_SELECTED_BG_ARGB = 0xFFECEAFBL
 const val BTN_LONG_BAR_MAX_WIDTH = 24
 
 /* 标签显示宽估算：汉字/全角/图标记 2，英文/数字/半角记 1 */
@@ -1333,12 +1352,14 @@ data class UiThemeTokens(
 )
 
 fun uiThemes(): List<UiThemeTokens> = listOf(
-    UiThemeTokens("samsung", "三星旗舰", 0xFFE3EBFF, 0xFFF4F7FF, 0xFFE7E2FF,
-        0xFF2F6BFF, 0xFF8B5CF6, 0xFFFF4FA3, 0.34f, 26, 18, 28, 1.6f, 0.78f),
-    UiThemeTokens("apple", "苹果旗舰", 0xFFF5F5F7, 0xFFFFFFFF, 0xFFEEF1F6,
-        0xFFB8D4FF, 0xFFFFD6E8, 0xFFC9F2E4, 0.30f, 999, 999, 22, 1.0f, 0.66f),
-    UiThemeTokens("neon", "霓虹经典", 0xFFE9F1FF, 0xFFF2F7FF, 0xFFE2ECFF,
-        0xFF00F0FF, 0xFFFF2EA6, 0xFF8B5CF6, 0.15f, 999, 999, 18, 1.5f, 0.72f)
+    /* v2.59 极简三档（id 沿用旧值保数据）：极浅灰白底、白卡、细灰边、
+       统一圆角（按钮14/卡片16），仅品牌色深浅微差，无光斑无渐变装饰 */
+    UiThemeTokens("samsung", "极简蓝紫", UI_BG_ARGB, UI_BG_ARGB, UI_BG_ARGB,
+        UI_BRAND_ARGB, UI_AUX_ARGB, UI_BRAND_SOFT_ARGB, 0f, UI_BTN_CORNER_DP, 999, UI_CARD_CORNER_DP, UI_BORDER_DP, 1f),
+    UiThemeTokens("apple", "极简浅蓝", UI_BG_ARGB, 0xFFFFFFFFL, UI_BG_ARGB,
+        UI_AUX_ARGB, UI_BRAND_SOFT_ARGB, UI_AUX_ARGB, 0f, UI_BTN_CORNER_DP, 999, UI_CARD_CORNER_DP, UI_BORDER_DP, 1f),
+    UiThemeTokens("neon", "极简深紫", UI_BG_ARGB, UI_BG_ARGB, 0xFFF1F0FAL,
+        0xFF5546C8L, UI_BRAND_ARGB, UI_AUX_ARGB, 0f, UI_BTN_CORNER_DP, 999, UI_CARD_CORNER_DP, UI_BORDER_DP, 1f)
 )
 
 fun uiThemeOf(id: String): UiThemeTokens = uiThemes().firstOrNull { it.id == id } ?: uiThemes()[0]
@@ -1348,10 +1369,11 @@ fun uiThemeLabel(id: String): String = uiThemeOf(id).name
 data class NeonScheme(val id: String, val name: String, val a: Long, val b: Long, val c: Long)
 
 fun neonSchemes(): List<NeonScheme> = listOf(
-    NeonScheme("cyber", "青紫霓虹", 0xFF00F0FF, 0xFFFF2EA6, 0xFF8B5CF6),
-    NeonScheme("venom", "毒液电竞", 0xFF84FF3D, 0xFF00F0FF, 0xFFA78BFA),
-    NeonScheme("magma", "熔火品红", 0xFFFF7847, 0xFFFF2EA6, 0xFFFFD166),
-    NeonScheme("ice", "冰蓝电紫", 0xFF38BDF8, 0xFF818CF8, 0xFF22D3EE)
+    /* v2.59 品牌配色（柔和蓝紫系，替代霓虹色；id 沿用保数据） */
+    NeonScheme("cyber", "柔和蓝紫", UI_BRAND_ARGB, UI_AUX_ARGB, UI_BRAND_SOFT_ARGB),
+    NeonScheme("venom", "清新浅蓝", 0xFF4A90D9L, UI_AUX_ARGB, UI_BRAND_SOFT_ARGB),
+    NeonScheme("magma", "优雅紫", 0xFF7C5CD6L, UI_BRAND_SOFT_ARGB, UI_AUX_ARGB),
+    NeonScheme("ice", "蓝灰专业", 0xFF5B7DB1L, 0xFF8FA8C8L, UI_BRAND_SOFT_ARGB)
 )
 
 fun neonSchemeOf(id: String): NeonScheme = neonSchemes().firstOrNull { it.id == id } ?: neonSchemes()[0]
@@ -1414,19 +1436,22 @@ fun fxEffective(raw: FxSettings): FxEffective {
         return FxEffective(false, false, false, false, false, false, false, false, false, 1f, darkBg = false, glow = false, uiTheme = s.uiTheme)
     }
     val flashy = s.intensity == "flashy"
+    /* v2.59 极简：光斑/粒子/流光边框/倾斜光晕/扫光/辉光等装饰全局停用
+       （UI.md 彻底清理多余装饰）；只留轻量入场、反馈提示与细边框卡片。
+       旧设置值保留不删，界面不再绘制装饰层。 */
     return FxEffective(
         animOn = true,
-        aurora = s.aurora && !s.powerSave,
-        particles = s.particles && !s.powerSave,
-        beam = s.beam,
+        aurora = false,
+        particles = false,
+        beam = false,
         island = s.island,
-        tilt = s.tilt && !s.powerSave,
+        tilt = false,
         glass = true,
         stagger = true,
-        shine = true,
+        shine = false,
         durScale = when { s.powerSave -> 0.6f; flashy -> 1.3f; else -> 1f },
-        darkBg = s.darkNeon,
-        glow = !s.powerSave,
+        darkBg = false,
+        glow = false,
         uiTheme = s.uiTheme
     )
 }
@@ -1436,7 +1461,7 @@ fun fxIntensityLabel(id: String): String = when (fxNormalize(FxSettings(intensit
 }
 
 /* v2.47 按钮主题文案：浅色霓虹为默认，深色霓虹为可选项 */
-fun fxThemeLabel(darkNeon: Boolean): String = if (darkNeon) "深色霓虹" else "浅色霓虹（默认）"
+fun fxThemeLabel(darkNeon: Boolean): String = "极简浅色（全局统一）"
 
 /* v2.47 正圆按钮圆内文字自适应（纯逻辑，BiText 圆内模式与测试共用）：
    英文越长缩得越多（与演示 .en.long 同口径），下限 6.5sp 保可读；
@@ -3320,6 +3345,14 @@ const val DEV_DOC_APP = "晓寒词典"
 const val DEV_DOC_RULE = "每增加新功能，本文件同步更新（开发进度实时追加，最新版本在最上面）。"
 
 val DEV_DOC_PROGRESS: List<DevProgress> = listOf(
+    DevProgress("v2.59", "2026-12-29", "全局极简UI优化（UI.md）", listOf(
+        "Han 提供 UI.md：极简/对称/统一/协调/专业，现代极简主义（Apple/Linear/Notion/Stripe 参考），保留蓝紫品牌、全部功能与数据。",
+        "设计系统：新增全局 Design Tokens（UI_*：边距16/间距12/卡片圆角16/按钮圆角14/图标24/边框1dp；品牌柔和蓝紫#6558D3、辅助浅蓝、背景极浅灰白#F7F8FA、白卡、深灰黑主字、中性灰次字、浅灰边框），Material 配色与形状全局统一，黑色模式保留。",
+        "按钮系统：主按钮品牌蓝紫实底白字、次按钮白底浅灰细边、选中品牌色、答错浅红；统一高56/内边距12x8/圆角14/按压轻缩放；旧默认按钮渐变一次性关闭（设置可重新开启）；芯片选中单细边，取消双描边。",
+        "清理装饰：光斑/星尘粒子/流光边框/扫光/辉光/3D倾斜光晕全局停用，背景纯色，卡片白底细边，提示条白底细边；设置「视觉效果·极简主题」三档（极简蓝紫/浅蓝/深紫，旧id保数据），删装饰开关行。",
+        "页面：顶部标题22sp+副标题降权重、图标40dp；底部导航白底统一栏、图标48触摸区、选中浅蓝紫圆底；打地鼠/音标地鼠棕色大圆洞改浅灰圆角矩形单词卡、提示品牌色细边；学习/记录/PK/游戏共用统一组件自动受益，无遮挡口径不变。",
+        "帮助同步：「按钮统一」条追加 v2.59 极简说明（15章111条不变）。版本号 v2.59（versionCode 62，可覆盖安装数据保留），手表同步升版；本地全量编译验证。"
+    )),
     DevProgress("v2.58", "2026-12-29", "记事本+今日合一+音标10词+笔记文件夹+同页按钮统一", listOf(
         "Han 要求：记事本的使用说明删除，记事本可以新建无数个、可以重命名、也可以删除。",
         "删使用说明：记事小窗顶部说明卡（DESC_MEMO）整块删除，打开直接是新建按钮与记事本列表，不再占顶部空间；设置里也不放说明。",
