@@ -3243,9 +3243,13 @@ fun App(data: AppData) {
             /* v2.51 底部按钮贴着底部：整宽贴边栏（左右下贴边、仅上两角
                圆角），不再悬浮留边；总高 BOTTOM_NAV_HEIGHT_DP，内容区已预留 */
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+                /* v2.57 Han：取消按钮下边方框遮挡背景——底部导航去掉
+                   整宽卡片底框，背景透出，只留四个圆形图标钮+标签 */
                 Card(
                     Modifier.fillMaxWidth().height(BOTTOM_NAV_HEIGHT_DP.dp),
-                    shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
+                    shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = 0.dp, bottomEnd = 0.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                 ) {
                     /* v2.51 底部导航四钮统一：四等分等宽等高（IntrinsicSize.Max +
                        fillMaxHeight），图标+标签纵向居中、标签单行不挤压；
@@ -4009,13 +4013,16 @@ fun StudyScreen(
                 }
                 /* v2.26 对称双语网格: study-card controls equal-width
                    (accent/auto/rate row; fav/detail/note/shadow 2×2) */
-                Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (!zhWord) {
-                        ImgChip("ctrl", usAccent, { setAccent(true); speakText(word.w) }, "🇺🇸 美音", modifier = Modifier.weight(1f).fillMaxHeight(), colors = cardChipColors)
-                        ImgChip("ctrl", !usAccent, { setAccent(false); speakText(word.w) }, "🇬🇧 英音", modifier = Modifier.weight(1f).fillMaxHeight(), colors = cardChipColors)
+                /* v2.57 全页统一：学习卡四钮一排挤压——改 2×2 横排等宽等高 */
+                if (!zhWord) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(BTN_GAP_DP.dp)) {
+                        ImgChip("ctrl", usAccent, { setAccent(true); speakText(word.w) }, "🇺🇸 美音", modifier = Modifier.weight(1f).height(BTN_H_DP.dp), colors = cardChipColors)
+                        ImgChip("ctrl", !usAccent, { setAccent(false); speakText(word.w) }, "🇬🇧 英音", modifier = Modifier.weight(1f).height(BTN_H_DP.dp), colors = cardChipColors)
                     }
-                    ImgChip("ctrl", autoSpeak, { setAuto(!autoSpeak) }, "自动朗读", modifier = Modifier.weight(1f).fillMaxHeight(), colors = cardChipColors)
-                    ImgChip("ctrl", false, { setRate((rateIdx + 1) % 3); speakW(word) }, "语速：${rateNames[rateIdx]}", modifier = Modifier.weight(1f).fillMaxHeight(), colors = cardChipColors)
+                }
+                Row(Modifier.fillMaxWidth().padding(top = BTN_GAP_DP.dp), horizontalArrangement = Arrangement.spacedBy(BTN_GAP_DP.dp)) {
+                    ImgChip("ctrl", autoSpeak, { setAuto(!autoSpeak) }, "自动朗读", modifier = Modifier.weight(1f).height(BTN_H_DP.dp), colors = cardChipColors)
+                    ImgChip("ctrl", false, { setRate((rateIdx + 1) % 3); speakW(word) }, "语速：${rateNames[rateIdx]}", modifier = Modifier.weight(1f).height(BTN_H_DP.dp), colors = cardChipColors)
                 }
                 Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ImgChip("ctrl", state.isFav(word), { state.toggleFav(word, StudyNav.title); feedback = if (state.isFav(word)) "⭐ 已加入收藏" else "已取消收藏" },
