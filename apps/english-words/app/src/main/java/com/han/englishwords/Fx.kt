@@ -84,7 +84,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -291,30 +290,23 @@ private fun NeonParticles(eff: FxEffective, colors: List<Color>) {
     }
 }
 
-/* ---------- 流光边框（霓虹版） ---------- */
+/* ---------- 今日学习卡霓虹边框（静态，v2.50 起停止旋转：Han 反馈旋转头晕） ---------- */
 
 @Composable
 fun Modifier.beamFx(eff: FxEffective, accent: Color, accent2: Color): Modifier {
     if (!eff.beam) return this
     val neon = LocalNeon.current
-    val tr = rememberInfiniteTransition(label = "beam")
-    val angle by tr.animateFloat(
-        initialValue = 0f, targetValue = 360f,
-        animationSpec = infiniteRepeatable(tween(fxDur(eff, 3200)), RepeatMode.Restart), label = "beamAngle"
-    )
     return this.drawBehind {
         val r = uiThemeOf(eff.uiTheme).cardCornerDp.dp.toPx()
-        val na = Color(neon.a); val nb = Color(neon.b); val nc = Color(neon.c)
         val (ea, eb, ec) = neonEdges(neon, eff.darkBg)
+        /* 固定角度静态渐变描边，不再无限旋转 */
         val brush = Brush.sweepGradient(
             0f to ea.copy(alpha = 0.12f), 0.16f to ea, 0.30f to if (eff.darkBg) Color.White else ea,
             0.44f to eb, 0.58f to ec.copy(alpha = 0.12f), 0.78f to ec, 1f to ea.copy(alpha = 0.12f),
             center = Offset(size.width / 2, size.height / 2)
         )
-        withTransform({ rotate(angle, Offset(size.width / 2, size.height / 2)) }) {
-            drawRoundRect(brush = brush, cornerRadius = CornerRadius(r, r), style = Stroke(width = 2.6.dp.toPx()))
-            drawRoundRect(brush = brush, cornerRadius = CornerRadius(r, r), style = Stroke(width = 9.dp.toPx()), alpha = 0.22f)
-        }
+        drawRoundRect(brush = brush, cornerRadius = CornerRadius(r, r), style = Stroke(width = 2.6.dp.toPx()))
+        drawRoundRect(brush = brush, cornerRadius = CornerRadius(r, r), style = Stroke(width = 9.dp.toPx()), alpha = 0.22f)
     }
 }
 
@@ -372,7 +364,8 @@ fun Modifier.shineFx(eff: FxEffective): Modifier {
         initialValue = 0f, targetValue = 1f,
         animationSpec = infiniteRepeatable(tween(fxDur(eff, 2600)), RepeatMode.Restart), label = "shineP"
     )
-    return this.clip(RoundedCornerShape(50)).drawWithContent {
+    /* v2.54：扫光裁剪跟按钮主题形状（此前固定胶囊，与三星方圆按钮错边） */
+    return this.clip(btnThemeShape()).drawWithContent {
         drawContent()
         val w = size.width; val h = size.height
         val bandW = w * 0.36f
@@ -493,6 +486,20 @@ fun Modifier.neonGlowFx(eff: FxEffective, pressed: Boolean, selected: Boolean = 
     }
 }
 
+/* v2.54 全页按钮统一形状口径（Han 2026-12-29：检查所有页面按钮，
+   丑的统一，圆形能放圆形、放不下长条，同页统一协调对称）：
+   长条/主按钮一律 btnThemeShape（三星方圆 26dp/苹果·霓虹胶囊），
+   圆形操作钮一律 opThemeShape（三星方圆 18dp/其余正圆），全应用
+   不再各写各的圆角（此前文件夹卡/分组标签/汇总条是小方角、渐变
+   与图片按钮固定胶囊，与同页主按钮两套形状）。 */
+@Composable
+fun btnThemeShape(): Shape =
+    uiThemeOf(LocalFxEff.current.uiTheme).btnCornerDp.let { if (it >= 999) RoundedCornerShape(50) else RoundedCornerShape(it.dp) }
+
+@Composable
+fun opThemeShape(): Shape =
+    uiThemeOf(LocalFxEff.current.uiTheme).opCornerDp.let { if (it >= 999) CircleShape else RoundedCornerShape(it.dp) }
+
 /* 霓虹描边（供 AppButton/AppOutlinedButton/AppFilterChip 统一接入） */
 @Composable
 fun neonBtnBorder(selected: Boolean = false): BorderStroke? {
@@ -563,11 +570,8 @@ private fun NeonBtnShell(
     /* v2.48 主题形状：三星=大圆角方圆（胶囊位 26dp/圆位 18dp 方圆），
        苹果/霓虹=全胶囊/正圆。尺寸不变，切换不跳版 */
     val theme = uiThemeOf(eff.uiTheme)
-    val effShape: Shape = when {
-        shape == CircleShape && theme.opCornerDp < 999 -> RoundedCornerShape(theme.opCornerDp.dp)
-        shape != CircleShape && theme.btnCornerDp < 999 -> RoundedCornerShape(theme.btnCornerDp.dp)
-        else -> shape
-    }
+    /* v2.54：形状统一走 btnThemeShape/opThemeShape 唯一口径 */
+    val effShape: Shape = if (shape == CircleShape) opThemeShape() else btnThemeShape()
     val borderBrush = when {
         !eff.animOn -> Brush.linearGradient(listOf(MaterialTheme.colorScheme.outline, MaterialTheme.colorScheme.outline))
         wrong -> Brush.linearGradient(listOf(Color(0xFFF43F5E), Color(0xFFF43F5E)))
@@ -638,7 +642,9 @@ fun NeonOptionButton(
     NeonCapsuleButton(onClick = onClick, modifier = modifier, enabled = enabled, selected = selected, wrong = wrong, minHeightDp = BTN_H_DP) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Box(
-                Modifier.size(BTN_NAV_DP.dp).clip(CircleShape)
+                /* v2.54：选项字母徽标直径与圆形操作钮统一 52dp（此前 48，
+                   与同页方向/开关圆钮大小不一） */
+                Modifier.size(BTN_OP_DP.dp).clip(CircleShape)
                     .background(if (selected) Color(NEON_SELECTED_TEXT_ARGB).copy(alpha = 0.18f) else Color.Transparent, CircleShape)
                     .border(1.5.dp, if (selected) Brush.linearGradient(listOf(Color.Transparent, Color.Transparent)) else neonBorderBrush(neon, eff.darkBg), CircleShape),
                 contentAlignment = Alignment.Center

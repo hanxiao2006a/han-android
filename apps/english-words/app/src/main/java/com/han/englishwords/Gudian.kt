@@ -22,6 +22,8 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -862,7 +864,8 @@ fun SettingsValueButton(text: String, modifier: Modifier = Modifier, onClick: ()
     NeonCapsuleButton(
         onClick = onClick,
         modifier = modifier.width(SETTINGS_VALUE_WIDTH_DP.dp),
-        minHeightDp = BTN_CHIP_H_DP
+        /* v2.54：设置数值长条高与圆形操作钮直径统一 52（同页开关圆/箭头圆/数值钮等大） */
+        minHeightDp = BTN_OP_DP
     ) { Text(text, fontSize = circleZhFitSp(text, 13f).sp, fontWeight = FontWeight.Bold, color = neonBtnContentColor(false), textAlign = TextAlign.Center, maxLines = 1) }
 }
 
@@ -908,7 +911,7 @@ fun SettingsValueRow(label: String, valueText: String, onClick: () -> Unit) {
                 NeonRoundOpButton(valueText, onClick = {}, selected = valueText == "开", passive = true)
             } else {
                 Text(valueText, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-                NeonNavIconCircle("›", false, sizeDp = BTN_NAV_DP)
+                NeonNavIconCircle("›", false, sizeDp = BTN_OP_DP)
             }
         }
         androidx.compose.material3.HorizontalDivider(
@@ -1096,7 +1099,7 @@ fun SettingsScreen(state: AppState, theme: ThemeSettings, bg: BgSettings, setThe
                         val sel = clickAnimNormalize(clickAnim) == st.id
                         AppOutlinedButton(
                             onClick = { setClickAnim(st.id) },
-                            modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = spec.btnMinHeightDp.dp),
+                            modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = BTN_H_DP.dp),
                             colors = ButtonDefaults.outlinedButtonColors(containerColor = if (sel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primaryContainer, contentColor = if (sel) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onPrimaryContainer),
                             border = BorderStroke(if (sel) 2.5.dp else 1.dp, if (sel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline)
                         ) { Text((if (sel) "✅ " else "") + st.name, fontSize = 13.sp, textAlign = TextAlign.Center, maxLines = 2, modifier = Modifier.fillMaxWidth()) }
@@ -1149,7 +1152,7 @@ fun SettingsScreen(state: AppState, theme: ThemeSettings, bg: BgSettings, setThe
             SettingsValueRow("🌌 霓虹光晕背景", settingsOnOffText(fxn.aurora)) { setFx(fxn.copy(aurora = !fxn.aurora)) }
             SettingsValueRow("✨ 星尘粒子（默认开）", settingsOnOffText(fxn.particles)) { setFx(fxn.copy(particles = !fxn.particles)) }
             SettingsValueRow("粒子状态", FxBus.particleState) { }
-            SettingsValueRow("💫 今日任务卡流光边框", settingsOnOffText(fxn.beam)) { setFx(fxn.copy(beam = !fxn.beam)) }
+            SettingsValueRow("💫 今日学习卡霓虹边框（静态不旋转）", settingsOnOffText(fxn.beam)) { setFx(fxn.copy(beam = !fxn.beam)) }
             SettingsValueRow("🏝️ 答题灵动岛与连击", settingsOnOffText(fxn.island)) { setFx(fxn.copy(island = !fxn.island)) }
             SettingsValueRow("🃏 单词卡倾斜与按压光晕", settingsOnOffText(fxn.tilt)) { setFx(fxn.copy(tilt = !fxn.tilt)) }
             SettingsValueRow("🔋 省电降级（关粒子/光晕/倾斜）", settingsOnOffText(fxn.powerSave)) { setFx(fxn.copy(powerSave = !fxn.powerSave)) }
@@ -1182,7 +1185,7 @@ fun SettingsScreen(state: AppState, theme: ThemeSettings, bg: BgSettings, setThe
                     row.forEach { m ->
                         AppButton(
                             onClick = { setLayout(lay.copy(mode = m.id)) },
-                            modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = spec.btnMinHeightDp.dp),
+                            modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = BTN_H_DP.dp),
                             colors = if (lay.mode == m.id) ButtonDefaults.buttonColors() else ButtonDefaults.outlinedButtonColors(),
                             border = if (lay.mode == m.id) androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null
                         ) {
@@ -1202,7 +1205,7 @@ fun SettingsScreen(state: AppState, theme: ThemeSettings, bg: BgSettings, setThe
                     row.forEach { d ->
                         AppButton(
                             onClick = { setLayout(lay.copy(density = d.id)) },
-                            modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = spec.btnMinHeightDp.dp),
+                            modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = BTN_H_DP.dp),
                             colors = if (lay.density == d.id) ButtonDefaults.buttonColors() else ButtonDefaults.outlinedButtonColors(),
                             border = if (lay.density == d.id) androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null
                         ) {
@@ -1269,9 +1272,9 @@ fun SettingsScreen(state: AppState, theme: ThemeSettings, bg: BgSettings, setThe
                 if (biFrom.isEmpty()) null else state.store.btnImgBitmap(biFrom)?.asImageBitmap()
             }
             Box(
-                Modifier.fillMaxWidth().height(64.dp).padding(top = 8.dp)
-                    .border(1.dp, Color.LightGray, RoundedCornerShape(12.dp))
-                    .btnImgBg(biTarget, RoundedCornerShape(12.dp)),
+                Modifier.fillMaxWidth().height(BTN_H_DP.dp).padding(top = 8.dp)
+                    .border(1.dp, Color.LightGray, btnThemeShape())
+                    .btnImgBg(biTarget, btnThemeShape()),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
@@ -1466,15 +1469,15 @@ fun SettingsScreen(state: AppState, theme: ThemeSettings, bg: BgSettings, setThe
             var gradPickIdx by remember { mutableIntStateOf(-1) }
             Text(gradStatusText(g), fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
             Box(
-                Modifier.fillMaxWidth().height(36.dp).padding(top = 8.dp)
-                    .gradBg("all", RoundedCornerShape(vars.radiusDp.dp), force = true)
-                    .border(1.5.dp, Color(vars.borderArgb), RoundedCornerShape(vars.radiusDp.dp))
+                Modifier.fillMaxWidth().height(BTN_H_DP.dp).padding(top = 8.dp)
+                    .gradBg("all", btnThemeShape(), force = true)
+                    .border(1.5.dp, Color(vars.borderArgb), btnThemeShape())
             )
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                 listOf("📖 板块按钮", "⭐ 功能入口", "认识 ✓").forEach { label ->
                     Box(
-                        Modifier.weight(1f).heightIn(min = spec.btnMinHeightSmDp.dp)
-                            .gradBg("all", RoundedCornerShape(vars.radiusDp.dp), force = true)
+                        Modifier.weight(1f).heightIn(min = BTN_H_DP.dp)
+                            .gradBg("all", btnThemeShape(), force = true)
                             .border(1.5.dp, Color(vars.borderArgb), RoundedCornerShape(vars.radiusDp.dp))
                             .padding(horizontal = 4.dp, vertical = 14.dp),
                         contentAlignment = Alignment.Center
@@ -1541,10 +1544,11 @@ fun SettingsScreen(state: AppState, theme: ThemeSettings, bg: BgSettings, setThe
             g.colors.forEachIndexed { i, c ->
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("颜色 ${i + 1}", fontWeight = FontWeight.Bold, modifier = Modifier.width(52.dp))
+                    /* v2.54：取色块能放圆形放圆形——52dp 正圆与同行删除钮/操作圆等径（此前 72x48 方角块） */
                     Box(
-                        Modifier.width(72.dp).height(48.dp)
-                            .background(Color(gradArgb(c)), RoundedCornerShape(12.dp))
-                            .border(1.5.dp, Color(vars.borderArgb), RoundedCornerShape(12.dp))
+                        Modifier.size(BTN_OP_DP.dp)
+                            .background(Color(gradArgb(c)), CircleShape)
+                            .border(1.5.dp, Color(vars.borderArgb), CircleShape)
                             .clickable { gradPickIdx = i }
                     )
                     Text(c.uppercase(), fontSize = 14.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, modifier = Modifier.weight(1f))
@@ -1562,9 +1566,9 @@ fun SettingsScreen(state: AppState, theme: ThemeSettings, bg: BgSettings, setThe
                     row.forEach { p ->
                         val on = g.colors == p.colors
                         Box(
-                            Modifier.weight(1f).fillMaxHeight().heightIn(min = spec.btnMinHeightSmDp.dp)
-                                .background(androidx.compose.ui.graphics.Brush.linearGradient(p.colors.map { Color(gradArgb(it)) }), RoundedCornerShape(vars.radiusDp.dp))
-                                .border(if (on) 2.5.dp else 1.5.dp, if (on) Color(vars.accentArgb) else Color(vars.borderArgb), RoundedCornerShape(vars.radiusDp.dp))
+                            Modifier.weight(1f).fillMaxHeight().heightIn(min = BTN_H_DP.dp)
+                                .background(androidx.compose.ui.graphics.Brush.linearGradient(p.colors.map { Color(gradArgb(it)) }), btnThemeShape())
+                                .border(if (on) 2.5.dp else 1.5.dp, if (on) Color(vars.accentArgb) else Color(vars.borderArgb), btnThemeShape())
                                 .clickable { setGrad(g.copy(colors = p.colors, enabled = true)); gradMsg = "已应用「${p.name}」渐变" }
                                 .padding(horizontal = 4.dp, vertical = 15.dp),
                             contentAlignment = Alignment.Center
@@ -1591,16 +1595,17 @@ fun SettingsScreen(state: AppState, theme: ThemeSettings, bg: BgSettings, setThe
                     title = { Text("选择颜色 ${pickIdx + 1}") },
                     text = {
                         Column(Modifier.verticalScroll(rememberScrollState())) {
-                            Box(Modifier.fillMaxWidth().height(44.dp).background(Color(gradArgb(g.colors[pickIdx])), RoundedCornerShape(12.dp)).border(1.5.dp, Color(vars.borderArgb), RoundedCornerShape(12.dp)))
+                            Box(Modifier.fillMaxWidth().height(BTN_H_DP.dp).background(Color(gradArgb(g.colors[pickIdx])), btnThemeShape()).border(1.5.dp, Color(vars.borderArgb), btnThemeShape()))
                             AppOutlinedButton(onClick = { val def = gradDefaultColorAt(pickIdx); rV = def.substring(1, 3).toInt(16); gV = def.substring(3, 5).toInt(16); bV = def.substring(5, 7).toInt(16); applyRgb(rV, gV, bV) }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("恢复默认颜色") }
                             val palette = listOf("#3a5bd9", "#7a5fd0", "#ff9a3d", "#ff4d4d", "#0fb5a8", "#35c759", "#ff7eb6", "#9b5de5", "#1c1c22", "#c9a227", "#ffd54d", "#ffffff", "#000000", "#ff8a5c", "#79c0ff", "#7ee787", "#f5a623", "#e5484d", "#2b3f9e", "#8d9db6", "#5b4300", "#06280f", "#ff5a5a", "#79c0ff").distinct()
                             palette.chunked(6).forEach { row ->
                                 Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     row.forEach { pc ->
                                         Box(
-                                            Modifier.weight(1f).height(40.dp)
-                                                .background(Color(gradArgb(pc)), RoundedCornerShape(10.dp))
-                                                .border(if (pc == g.colors[pickIdx]) 3.dp else 1.dp, if (pc == g.colors[pickIdx]) MaterialTheme.colorScheme.primary else Color.LightGray, RoundedCornerShape(10.dp))
+                                            /* v2.54：调色盘色块正圆等径（此前 weightx40 方角块，宽屏变长条） */
+                                            Modifier.weight(1f).aspectRatio(1f)
+                                                .background(Color(gradArgb(pc)), CircleShape)
+                                                .border(if (pc == g.colors[pickIdx]) 3.dp else 1.dp, if (pc == g.colors[pickIdx]) MaterialTheme.colorScheme.primary else Color.LightGray, CircleShape)
                                                 .clickable { rV = pc.substring(1, 3).toInt(16); gV = pc.substring(3, 5).toInt(16); bV = pc.substring(5, 7).toInt(16); applyRgb(rV, gV, bV) }
                                         )
                                     }
@@ -1669,7 +1674,7 @@ fun SettingsScreen(state: AppState, theme: ThemeSettings, bg: BgSettings, setThe
                     row.forEach { snd ->
                         AppButton(
                             onClick = { setFeedback(fb.copy(soundId = snd.id, soundOn = true)); feedbackPlayer.playSound(snd.id) },
-                            modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = spec.btnMinHeightDp.dp),
+                            modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = BTN_H_DP.dp),
                             colors = if (fb.soundId == snd.id) ButtonDefaults.buttonColors() else ButtonDefaults.outlinedButtonColors(),
                             border = if (fb.soundId == snd.id) androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null
                         ) {
@@ -1721,6 +1726,15 @@ fun SettingsScreen(state: AppState, theme: ThemeSettings, bg: BgSettings, setThe
                 AppOutlinedButton(onClick = onShot, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("📸 截图翻译") }
                 AppOutlinedButton(onClick = onHelp, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("📖 帮助中心·玩法大全", textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
             }
+        }
+        /* v2.52：12 个游戏的玩法说明统一汇总到这里（原游戏卡片长说明移入） */
+        SettingsSubGroup("游戏帮助说明", "🎮", defaultOpen = false) {
+            Text("点游戏卡片直接开玩（按上次保存的难度/速度/时间/血量/朗读设置）；要改设置，点卡片上的「⚙️ 游戏设置」。下面是 12 个游戏的玩法说明汇总。", fontSize = 13.sp)
+            GAME_LIST.forEach { g ->
+                Text(g.name, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
+                Text(g.desc, fontSize = 13.sp)
+            }
+            Text("通用规则：没答对、没击落之前不会出现新题；提示可无限次用、不扣血（手动点每次扣 1 分，提示常开的自动提示不扣分）；答错扣血（连连看点错不扣血），血量为 0 游戏结束；朗读遍数三遍/五遍/十遍互斥单选，再点已选中的回到一遍，游戏画面上方也能切换，每个游戏单独记住。", fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp))
         }
         SettingsSubGroup("语音引擎状态", "🔊", defaultOpen = false) {
             Text("状态：${TtsBus.status}", fontSize = 14.sp, fontWeight = FontWeight.Bold)
@@ -1805,10 +1819,11 @@ fun BgSettingsSection(state: AppState, bg: BgSettings, setBg: (BgSettings) -> Un
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             row.forEach { p ->
                 Box(
-                    Modifier.weight(1f).fillMaxHeight().height(64.dp)
+                    Modifier.weight(1f).fillMaxHeight().height(BTN_H_DP.dp)
+                        .clip(btnThemeShape())
                         .border(if (s.type == "preset" && s.preset == p.id) 3.dp else 1.dp,
                             if (s.type == "preset" && s.preset == p.id) MaterialTheme.colorScheme.primary else Color.LightGray,
-                            RoundedCornerShape(12.dp))
+                            btnThemeShape())
                         .clickable { setBg(s.copy(type = "preset", preset = p.id)) }
                 ) {
                     BgCanvas(p.id, Modifier.fillMaxSize())
@@ -1859,9 +1874,9 @@ fun BgSettingsSection(state: AppState, bg: BgSettings, setBg: (BgSettings) -> Un
             row.forEach { opt ->
                 val sel = s.type == "color" && s.colorId == opt.id
                 Box(
-                    Modifier.weight(1f).fillMaxHeight().height(56.dp)
-                        .background(Color(gradArgb(bgAdjustHex(opt.hex, s.hue, s.light))), RoundedCornerShape(12.dp))
-                        .border(if (sel) 3.dp else 1.dp, if (sel) MaterialTheme.colorScheme.primary else Color.LightGray, RoundedCornerShape(12.dp))
+                    Modifier.weight(1f).fillMaxHeight().height(BTN_H_DP.dp)
+                        .background(Color(gradArgb(bgAdjustHex(opt.hex, s.hue, s.light))), btnThemeShape())
+                        .border(if (sel) 3.dp else 1.dp, if (sel) MaterialTheme.colorScheme.primary else Color.LightGray, btnThemeShape())
                         .clickable { setBg(s.copy(type = "color", colorId = opt.id, colorHex = "")) },
                     contentAlignment = Alignment.Center
                 ) {
@@ -1887,9 +1902,9 @@ fun BgSettingsSection(state: AppState, bg: BgSettings, setBg: (BgSettings) -> Un
     var bgGradPickIdx by remember { mutableIntStateOf(-1) }
     SettingsValueRow("背景渐变（点数值开关）", if (s.gradOn) gradPresetNameFor(bgrad.colors) else "关") { setBg(s.copy(gradOn = !s.gradOn, type = if (!s.gradOn) "gradient" else s.type)) }
     Box(
-        Modifier.fillMaxWidth().height(40.dp).padding(top = 8.dp)
-            .background(gradBrushForSize(bgrad, 800f, 120f), RoundedCornerShape(12.dp))
-            .border(1.5.dp, Color.LightGray, RoundedCornerShape(12.dp))
+        Modifier.fillMaxWidth().height(BTN_H_DP.dp).padding(top = 8.dp)
+            .background(gradBrushForSize(bgrad, 800f, 120f), btnThemeShape())
+            .border(1.5.dp, Color.LightGray, btnThemeShape())
     )
     AppOutlinedButton(onClick = {
         val on = !(s.type == "gradient" && s.gradOn)
@@ -1937,9 +1952,9 @@ fun BgSettingsSection(state: AppState, bg: BgSettings, setBg: (BgSettings) -> Un
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("颜色 ${i + 1}", fontWeight = FontWeight.Bold, modifier = Modifier.width(52.dp))
             Box(
-                Modifier.width(72.dp).height(48.dp)
-                    .background(Color(gradArgb(c)), RoundedCornerShape(12.dp))
-                    .border(1.5.dp, Color.LightGray, RoundedCornerShape(12.dp))
+                Modifier.size(BTN_OP_DP.dp)
+                    .background(Color(gradArgb(c)), CircleShape)
+                    .border(1.5.dp, Color.LightGray, CircleShape)
                     .clickable { bgGradPickIdx = i }
             )
             Text(c.uppercase(), fontSize = 14.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, modifier = Modifier.weight(1f))
@@ -1957,9 +1972,9 @@ fun BgSettingsSection(state: AppState, bg: BgSettings, setBg: (BgSettings) -> Un
             row.forEach { pr ->
                 val on = bgrad.colors == pr.colors
                 Box(
-                    Modifier.weight(1f).fillMaxHeight().heightIn(min = spec.btnMinHeightSmDp.dp)
-                        .background(androidx.compose.ui.graphics.Brush.linearGradient(pr.colors.map { Color(gradArgb(it)) }), RoundedCornerShape(12.dp))
-                        .border(if (on) 2.5.dp else 1.5.dp, if (on) MaterialTheme.colorScheme.primary else Color.LightGray, RoundedCornerShape(12.dp))
+                    Modifier.weight(1f).fillMaxHeight().heightIn(min = BTN_H_DP.dp)
+                        .background(androidx.compose.ui.graphics.Brush.linearGradient(pr.colors.map { Color(gradArgb(it)) }), btnThemeShape())
+                        .border(if (on) 2.5.dp else 1.5.dp, if (on) MaterialTheme.colorScheme.primary else Color.LightGray, btnThemeShape())
                         .clickable { setBg(s.copy(type = "gradient", gradOn = true, gradColors = pr.colors)) }
                         .padding(horizontal = 4.dp, vertical = 15.dp),
                     contentAlignment = Alignment.Center
@@ -1983,16 +1998,16 @@ fun BgSettingsSection(state: AppState, bg: BgSettings, setBg: (BgSettings) -> Un
             title = { Text("选择背景渐变颜色 ${pickIdx + 1}") },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
-                    Box(Modifier.fillMaxWidth().height(44.dp).background(Color(gradArgb(bgrad.colors[pickIdx])), RoundedCornerShape(12.dp)).border(1.5.dp, Color.LightGray, RoundedCornerShape(12.dp)))
+                    Box(Modifier.fillMaxWidth().height(BTN_H_DP.dp).background(Color(gradArgb(bgrad.colors[pickIdx])), btnThemeShape()).border(1.5.dp, Color.LightGray, btnThemeShape()))
                     AppOutlinedButton(onClick = { val def = gradDefaultColorAt(pickIdx); rV = def.substring(1, 3).toInt(16); gV = def.substring(3, 5).toInt(16); bV = def.substring(5, 7).toInt(16); applyBgRgb(rV, gV, bV) }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("恢复默认颜色") }
                     val palette = listOf("#3a5bd9", "#7a5fd0", "#ff9a3d", "#ff4d4d", "#0fb5a8", "#35c759", "#ff7eb6", "#9b5de5", "#1c1c22", "#c9a227", "#ffd54d", "#ffffff", "#000000", "#ff8a5c", "#79c0ff", "#7ee787", "#f5a623", "#e5484d", "#2b3f9e", "#8d9db6", "#5b4300", "#06280f", "#ff5a5a", "#79c0ff").distinct()
                     palette.chunked(6).forEach { row ->
                         Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             row.forEach { pc ->
                                 Box(
-                                    Modifier.weight(1f).height(40.dp)
-                                        .background(Color(gradArgb(pc)), RoundedCornerShape(10.dp))
-                                        .border(if (pc == bgrad.colors[pickIdx]) 3.dp else 1.dp, if (pc == bgrad.colors[pickIdx]) MaterialTheme.colorScheme.primary else Color.LightGray, RoundedCornerShape(10.dp))
+                                    Modifier.weight(1f).aspectRatio(1f)
+                                        .background(Color(gradArgb(pc)), CircleShape)
+                                        .border(if (pc == bgrad.colors[pickIdx]) 3.dp else 1.dp, if (pc == bgrad.colors[pickIdx]) MaterialTheme.colorScheme.primary else Color.LightGray, CircleShape)
                                         .clickable { rV = pc.substring(1, 3).toInt(16); gV = pc.substring(3, 5).toInt(16); bV = pc.substring(5, 7).toInt(16); applyBgRgb(rV, gV, bV) }
                                 )
                             }

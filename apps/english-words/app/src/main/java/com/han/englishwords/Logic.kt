@@ -1274,8 +1274,51 @@ const val BTN_H_DP = 56
 const val BTN_CHIP_H_DP = 48
 const val BTN_OP_DP = 52
 const val BTN_NAV_DP = 48
+/* v2.51 底部导航总高（贴底整宽栏）：图标48+标签+圆点+上下内边距，内容区按此预留不被遮挡 */
+const val BOTTOM_NAV_HEIGHT_DP = 92
 const val BTN_PAD_H_DP = 12
 const val BTN_PAD_V_DP = 8
+/* v2.53 按钮一致协调对称统一分隔（Han 2026-12-29 截图：游戏来源
+   按钮长汉字挤进三列变竖椭圆、大小不一）：统一分隔间距 8dp、
+   统一行高（与标准按钮同高 56dp）；汉字放不下（显示宽超阈值）的
+   按钮统一成贯穿整行的长条，短按钮三等分同宽同高、列对齐，
+   末行不足补等宽占位保对称，不再有的大有的小。纯逻辑可测。 */
+const val BTN_GAP_DP = 8
+const val BTN_LONG_BAR_MAX_WIDTH = 24
+
+/* 标签显示宽估算：汉字/全角/图标记 2，英文/数字/半角记 1 */
+fun btnLabelDisplayWidth(text: String): Int {
+    var w = 0
+    var i = 0
+    while (i < text.length) {
+        val cp = Character.codePointAt(text, i)
+        w += when {
+            cp == 0x20 -> 1
+            cp >= 0x2E80 -> 2
+            else -> 1
+        }
+        i += Character.charCount(cp)
+    }
+    return w
+}
+
+/* 三列槽位内两行也放不下 -> 贯穿长条 */
+fun btnNeedsLongBar(text: String): Boolean = btnLabelDisplayWidth(text) > BTN_LONG_BAR_MAX_WIDTH
+
+/* 统一分隔排布：保持原顺序，长标签独占整行（长条贯穿），
+   短标签按 cols 等分分行；长条前未满行先收尾（调用方补占位对称）。
+   返回每行的下标列表。 */
+fun uniformBtnRows(labels: List<String>, cols: Int = 3): List<List<Int>> {
+    val rows = mutableListOf<List<Int>>()
+    var cur = mutableListOf<Int>()
+    fun flush() { if (cur.isNotEmpty()) { rows.add(cur); cur = mutableListOf() } }
+    labels.forEachIndexed { i, label ->
+        if (btnNeedsLongBar(label)) { flush(); rows.add(listOf(i)) }
+        else { cur.add(i); if (cur.size >= cols) flush() }
+    }
+    flush()
+    return rows
+}
 
 /* v2.48 旗舰主题令牌：三星=大圆角方圆(squircle 26dp)+鲜明蓝紫粉极光+
    饱和渐变点亮；苹果=全胶囊+毛玻璃白+柔和粉彩光晕+细描边。
@@ -1995,13 +2038,14 @@ val actW = (cw - (spec.actionColumns - 1) * spec.gapDp) / spec.actionColumns
 val ctrlW = (cw - 2 * spec.cardPadHDp - 3 * 8) / 4
 val navW = (cw - 2 * spec.gapDp) / 3
 return listOf(
-row("板块大按钮", "sect", halfW, spec.btnMinHeightDp),
-row("分类按钮", "cat", halfW, spec.btnMinHeightDp),
-row("功能入口", "act", actW, spec.btnMinHeightDp),
-row("卡片小按钮", "ctrl", ctrlW, spec.btnMinHeightSmDp),
-row("学习页六按钮（每个）", "nav", navW, spec.btnMinHeightDp + 6),
-row("筛选小标签", "chip", 76, 46),
-row("大操作按钮", "bigbtn", halfW, spec.btnMinHeightSmDp)
+/* v2.54：尺寸指南与统一按钮口径对齐（长条/芯片/学习钮一律 56 高） */
+row("板块大按钮", "sect", halfW, BTN_H_DP),
+row("分类按钮", "cat", halfW, BTN_H_DP),
+row("功能入口", "act", actW, BTN_H_DP),
+row("卡片小按钮", "ctrl", ctrlW, BTN_H_DP),
+row("学习页六按钮（每个）", "nav", navW, BTN_H_DP),
+row("筛选小标签", "chip", 76, BTN_H_DP),
+row("大操作按钮", "bigbtn", halfW, BTN_H_DP)
 )
 }
 
@@ -2633,7 +2677,7 @@ fun folderAnimToggleText(on: Boolean): String = (if (on) "✅" else "⬜") + " �
 
 /* ================= 平台原生主界面 ptbj21 (v2.29 / web v37) =================
    主界面按平台原生习惯：安卓风=顶部应用栏+搜索框+今日卡片+分类
-   chips+功能网格+底部五格导航+悬浮「快速复习」；苹果风=大标题+
+   chips+功能网格+底部四格导航（游戏在战绩里）+悬浮「快速复习」；苹果风=大标题+
    搜索栏+分组列表+底部四格标签栏。共同原则：最高频入口放底部
    导航（拇指热区），顶部为约 40% 宽居中的水晶标题字，搜索/设置入口在「我的」。安卓端「自动」=
    安卓风；设置可手动切换。zjhdym22 直接滑动页面在安卓端即原生
@@ -2647,20 +2691,19 @@ fun homeStylePrefLabel(pref: String): String = when (pref) {
     "ios" -> "苹果风"
     else -> "自动"
 }
-/* v2.32 (Han 2026-12-17)：底部导航五格 首页、学习、游戏、战绩、我的
-   （安卓风/苹果风一致）；顶部搜索/齿轮图标移除、标题改约 40% 宽
-   居中的水晶标题字，搜索与设置移入「我的」子目录最前面（ME_ENTRIES 前两项）。 */
+/* v2.51 (Han 2026-12-29)：游戏放到战绩里面，底部四个按钮
+   首页、学习、战绩、我的（安卓风/苹果风一致）；游戏入口在战绩页
+   顶部「进入游戏」，游戏/对局屏高亮归战绩格。 */
 fun navTabsFor(style: String): List<Pair<String, String>> =
-    listOf("home" to "首页", "learn" to "学习", "games" to "游戏", "records" to "战绩", "me" to "我的")
+    listOf("home" to "首页", "learn" to "学习", "records" to "战绩", "me" to "我的")
 /* 当前屏归属哪个底部导航 tab（高亮用）；设置在「我的」子目录下，归 me */
 fun navTabForScreen(screen: String): String = when (screen) {
-    "GAMES", "GAMEPLAY" -> "games"
-    "RECORDS" -> "records"
+    "GAMES", "GAMEPLAY", "RECORDS" -> "records"
     "ME", "SETTINGS", "FAV", "NOTES", "REMINDERS", "WRONG", "MG" -> "me"
     "HOME" -> "home"
     else -> "learn"
 }
-/* v2.42 zjhdym22 直接滑动页面：左右滑切换底部导航五格。
+/* v2.42 zjhdym22 直接滑动页面：左右滑切换底部导航四格。
    纯判定（可单测）：横向位移须超过阈值且横向占优（|dx| > 2|dy|），
    左滑（dx<0）进下一格、右滑（dx>0）回上一格，两端钳住不绕回；
    不满足条件返回 null（纵向滚动与普通点按不受影响）。 */
@@ -3189,6 +3232,39 @@ const val DEV_DOC_APP = "晓寒词典"
 const val DEV_DOC_RULE = "每增加新功能，本文件同步更新（开发进度实时追加，最新版本在最上面）。"
 
 val DEV_DOC_PROGRESS: List<DevProgress> = listOf(
+    DevProgress("v2.54", "2026-12-29", "全页面按钮检查统一：能圆则圆、放不下长条、同页协调对称", listOf(
+        "作者 2026-12-29 要求：检查所有页面按钮，丑的统一，圆形能放圆形、放不下长条，同页统一协调对称。逐页排查（首页/学习/游戏/设置/古典/记录/帮助/分享）后统一如下，功能与数据不变。",
+        "形状唯一口径：新增 btnThemeShape（长条：三星方圆26/苹果·霓虹胶囊）与 opThemeShape（圆钮：三星方圆18/其余正圆）；文件夹卡、分组标签、汇总长条此前小方角，图片/渐变按钮与学习页六钮此前固定胶囊，搜索框此前苹果风10/安卓风24，扫光裁剪固定胶囊——全部改走唯一口径，同页一个形状语言。分组标签/汇总条行高 44-52 改与按钮同高 56。",
+        "能圆则圆：打地鼠/音标地鼠洞此前 weightx96 固定高（窄屏竖椭圆、宽屏横长条）改 aspectRatio(1) 真圆三列等径；取色块 72x48 方角块改 52dp 正圆，调色盘色块改正圆等径。放不下长条：渐变预设/背景预设/背景颜色/预览条统一 56 高主题形状长条。",
+        "同页等大：设置页开关圆52/箭头圆48/数值钮48 改全 52；学习选项字母徽标 48 改 52；游戏选项 64 改 56；自适应 btnMinHeightDp（54-64 随屏宽）与标准 56 同页混排的 10 处全改 56。",
+        "修参数被忽略：AppButton/AppOutlinedButton 的 shape/contentPadding 此前传了不生效（设置「形状」圆角/直角预览两钮长得一样、配色胶囊/列表行圆角/选项内边距全失效），现默认统一口径、显式传才生效。",
+        "帮助更新「按钮统一」条（15章111条，条目数不变）。版本号 v2.54（versionCode 57，可覆盖安装数据保留），手表同步升版；含 v2.53 长汉字贯穿长条、v2.52 游戏点开直接玩。"
+    )),
+    DevProgress("v2.53", "2026-12-29", "按钮统一风格：长汉字贯穿长条 + 一致协调对称统一分隔", listOf(
+        "作者 2026-12-29 真机截图（游戏内容来源选择）：长汉字按钮挤进三列变竖椭圆、按钮大小不一；要求全部统一成一个风格，汉字放不下的统一成贯穿式长条；追加要求按钮一致、协调、对称、统一分隔。",
+        "统一口径（Logic.kt 纯逻辑）：分隔间距统一 BTN_GAP_DP=8dp，选项按钮行高统一与标准按钮同高 56dp；标签显示宽估算（汉字/全角/图标=2、英文/数字=1）超 24 即判定三列两行放不下，统一成贯穿整行的长条；短标签三等分同宽同高、列对齐，末行不足补等宽占位保对称，顺序不变。",
+        "落地：新增 UniformChipGrid 统一网格，游戏中心四组选择（教材系列/年级/册/内容来源，截图所在页）全部改走它；AppFilterChip 形状由固定胶囊圆改为与主按钮一致的旗舰主题圆角（三星方圆/苹果胶囊），高度统一 56dp、内边距统一 12x8，渐变/图片分支同步；ImgChip 同步主题圆角。全应用芯片按钮一个风格。",
+        "帮助新增「按钮统一：长汉字贯穿长条」条（15章111条）。版本号 v2.53（versionCode 56，可覆盖安装数据保留），手表同步升版；含 v2.52 游戏点开直接玩、v2.51 按钮关联性/底部四钮贴底。"
+    )),
+    DevProgress("v2.52", "2026-12-29", "游戏说明移设置 + 点开直接玩", listOf(
+        "作者 2026-12-29 要求：游戏说明放到设置里（设置里有一个游戏帮助说明，把说明都总结到那块），游戏直接点开就可以玩。真机截图：游戏卡片长说明白字浅底看不清。",
+        "游戏卡片：删除长说明段落，只留游戏名+最佳分/难度/速度/时间一行，文字显式 onSurface 防浅底白字；点卡片直接按已保存设置开玩，不再先弹开局设置；帮助「去试试」与板块入口同样直达开玩。卡片保留「⚙️ 游戏设置」「⚔️ 邀请好友PK」两等宽小按钮，设置与PK功能不丢；开局设置弹窗内说明段改为指引文字。",
+        "设置新增「学习工具与提醒→游戏帮助说明」子集：12 个游戏玩法说明逐个汇总（数据源 GAME_LIST desc 唯一口径）+ 通用规则。帮助新增「游戏点开直接玩：说明在设置」条（15章110条）。版本号 v2.52（versionCode 55，可覆盖安装数据保留），手表同步升版；含 v2.51 按钮关联性/底部四钮贴底、v2.50 停转与 v2.49 语音在线兜底。"
+    )),
+    DevProgress("v2.51", "2026-12-29", "按钮关联性下滑呈现 + 底部四钮贴底（游戏进战绩）", listOf(
+        "作者 2026-12-29 要求：增加按钮关联性，点某个按钮就关联到对应内容、直接下滑下来把内容呈现出来；底部按钮贴着底部，不遮挡内容。",
+        "按钮关联性：首页关联内容区（教材同步/考试词库/成语词典/汉字词典/古典文学）由功能入口网格之后移到板块/分类按钮行正下方，点英文/中文板块、教材/考试/成语/汉字/古典及顶部 chips 切换时，新内容带「▼ 分类名」标题在按钮正下方下滑展开（expandVertically+slideInVertically+fadeIn，320ms；动效关时即时呈现），不用再往下翻找；功能入口网格下移，功能不变；游戏子集原有下方展开保留。",
+        "底部贴底：底部导航由悬浮卡片（四周留边）改为贴底整宽栏（左右下三边贴边、仅上两角圆角），总高令牌 BOTTOM_NAV_HEIGHT_DP=92；内容滚动区底部按此预留等高空间，内容不再滑到导航栏底下被遮挡，末尾内容完整可见；悬浮「快速复习」上移到导航栏上方 16dp。学习/游戏进行中隐藏导航时内容区恢复全高。",
+        "游戏进战绩（Han 同日追加）：底部导航五格改四格（首页/学习/战绩/我的），游戏入口移到战绩页顶部「🎮 进入游戏」整宽按钮，游戏中心返回回到战绩页，游戏/对局屏底部高亮归战绩格，左右滑切页随之四格；首页游戏子集入口保留。帮助同步新增「按钮关联性：点按钮内容下滑呈现 + 底部贴底」条（15章109条），底部导航相关条目改四格说法。版本号 v2.51（versionCode 54，可覆盖安装数据保留），手表同步升版；含 v2.50 停转与 v2.49 语音在线兜底。"
+    )),
+    DevProgress("v2.50", "2026-12-29", "今日学习卡边框停止旋转", listOf(
+        "作者 2026-12-29 反馈：今日学习那个旋转框转得头晕，要求别旋转了。",
+        "修法：Fx.kt beamFx 删除无限旋转动画（原 sweep 渐变描边 3.2 秒一圈无限转），改为固定角度静态霓虹渐变描边+柔光，边框样式保留、不再转动；设置行改名「今日学习卡霓虹边框（静态不旋转）」，开关照常可关；帮助「霓虹电竞视觉效果」条同步。含 v2.49 语音在线兜底。版本号 v2.50（versionCode 53，可覆盖安装数据保留），手表同步升版。"
+    )),
+    DevProgress("v2.49", "2026-12-29", "语音修复：在线语音兜底", listOf(
+        "作者真机截图：语音引擎不可用（系统仅尝试1个引擎，初始化失败或超时）。根源：手机系统TTS引擎本身不可用，App内再枚举也无可用引擎。",
+        "修法：系统TTS全部失败/缺中英文语音数据/发音返回错误/初始化3秒未就绪时，自动切换在线语音流发音——英文有道真人音→百度→Google，中文百度→Google，需联网；长句按标点切段顺序播放，古典朗读队列播完自动续下一句，暂停/停止同步停在线播放。设置「语音引擎状态」显示在线兜底。版本号 v2.49（versionCode 52，可覆盖安装数据保留），手表同步升版。"
+    )),
     DevProgress("v2.48", "2026-12-29", "按钮统一协调等分对称 + 炫酷动画 + 三星/苹果旗舰双主题", listOf(
         "作者 2026-12-29 要求：APK 版按钮重新做统一协调（此前有的大有的小、不对称），加炫酷动画特效；布局背景按新学美学改版，设计两版主题：三星旗舰风格 + 苹果旗舰风格。",
         "统一尺寸令牌（Logic.kt 唯一口径）：标准/主 CTA/学习选项 56dp、筛选芯片 48dp、圆形操作钮 52dp、底部导航图标底 48dp、游戏方向键 56dp/攻击键 64dp；统一内边距 12×8；btnTypeFor 各组最小高与内边距全部对齐令牌（此前 40–64dp 五种高度、内边距各组不同是参差根源）。等分对称：等宽行 weight+IntrinsicSize.Max 等高约束保留并复核，末行同径/拉长规则不变（anbj01）。",

@@ -416,9 +416,9 @@ fun TitleColorPickerDialog(topModes: TopModes, setTopModes: (TopModes) -> Unit, 
                             row.forEach { preset ->
                                 val isSel = preset.id == titleGradPresetNormalize(topModes.titleGradPresetId)
                                 Box(
-                                    Modifier.weight(1f).height(48.dp)
-                                        .background(Brush.linearGradient(preset.colors.map { Color(gradArgb(it)) }), RoundedCornerShape(12.dp))
-                                        .border(if (isSel) 3.dp else 1.dp, if (isSel) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.7f), RoundedCornerShape(12.dp))
+                                    Modifier.weight(1f).height(BTN_H_DP.dp)
+                                        .background(Brush.linearGradient(preset.colors.map { Color(gradArgb(it)) }), btnThemeShape())
+                                        .border(if (isSel) 3.dp else 1.dp, if (isSel) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.7f), btnThemeShape())
                                         .semantics { contentDescription = "渐变预设：${preset.name}"; role = Role.Button; selected = isSel }
                                         .clickable { setTopModes(topModes.copy(titleFillMode = "gradient", titleGradPresetId = preset.id)) }
                                         .padding(horizontal = 4.dp, vertical = 8.dp),
@@ -770,13 +770,14 @@ fun GroupLabel(text: String, modifier: Modifier = Modifier) {
     val spec = LocalLayoutSpec.current
     val g = LocalGrad.current
     val gradOn = g.enabled && g.scope == "all"
-    val shape = MaterialTheme.shapes.small
+    /* v2.54：分组标签与同页按钮同一主题形状、同一行高 56（此前小方角+44/46 高，丑且不协调） */
+    val shape = btnThemeShape()
     val padH = if (spec.narrow) 16.0 else 20.0
     val padV = if (spec.narrow) 9.dp else 10.dp
     Box(
         modifier.padding(top = 16.dp, bottom = 9.dp)
             .widthIn(min = spec.lblMinWidthDp.dp)
-            .heightIn(min = spec.lblMinHeightDp.dp)
+            .heightIn(min = BTN_H_DP.dp)
             .then(if (gradOn) Modifier.gradBg("all", shape) else Modifier.background(MaterialTheme.colorScheme.primary, shape))
             .border(1.5.dp, Color.White.copy(alpha = 0.45f), shape)
             .padding(start = (padH + spec.lsLblSp).dp, end = padH.dp, top = padV, bottom = padV),
@@ -797,10 +798,11 @@ fun GroupLabel(text: String, modifier: Modifier = Modifier) {
 @Composable
 fun SummaryBar(text: String, modifier: Modifier = Modifier) {
     val spec = LocalLayoutSpec.current
-    val shape = MaterialTheme.shapes.small
+    /* v2.54：汇总长条与按钮同一主题形状、同一行高 56 */
+    val shape = btnThemeShape()
     Box(
         modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp)
-            .heightIn(min = spec.statMinHeightDp.dp)
+            .heightIn(min = BTN_H_DP.dp)
             .background(MaterialTheme.colorScheme.surfaceVariant, shape)
             .border(1.5.dp, Color.White.copy(alpha = 0.45f), shape)
             .padding(horizontal = if (spec.narrow) 14.dp else 18.dp, vertical = if (spec.narrow) 12.dp else 13.dp),
@@ -884,7 +886,8 @@ fun FolderCard(
     val spec = LocalLayoutSpec.current
     val g = LocalGrad.current
     val gradOn = g.enabled && g.scope == "all"
-    val shape = MaterialTheme.shapes.small
+    /* v2.54：文件夹长条卡与同页按钮同一主题形状（此前小方角） */
+    val shape = btnThemeShape()
     val scale by animateFloatAsState(
         targetValue = if (selected) 1.02f else 1f,
         animationSpec = tween(durationMillis = folderAnimDurMs(mode)),
@@ -1006,15 +1009,15 @@ fun CrumbNest(crumbs: List<String>, lvl: Int, mode: String, onTap: (Int) -> Unit
     val isCurrent = lvl == crumbs.size - 1
     val frameColor = MaterialTheme.colorScheme.primary.copy(alpha = if (isCurrent) 0.9f else 0.45f)
     Row(
-        Modifier.clip(RoundedCornerShape(12.dp))
-            .border(1.5.dp, frameColor, RoundedCornerShape(12.dp))
+        Modifier.clip(btnThemeShape())
+            .border(1.5.dp, frameColor, btnThemeShape())
             .background(if (isCurrent) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
             .padding(4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         Box(
-            Modifier.clip(RoundedCornerShape(9.dp))
+            Modifier.clip(opThemeShape())
                 .background(if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant)
                 .clickable { onTap(lvl) }
                 .padding(horizontal = 9.dp, vertical = 5.dp)
@@ -1211,18 +1214,19 @@ fun ImgChip(
         AppFilterChip(
             selected = selected, onClick = onClick,
             label = { BiText(text, modifier = Modifier.fillMaxWidth(), fontSize = bt.fontSp.sp, fontWeight = bt.weight, letterSpacing = bt.lsSp.sp, maxLines = 2, textAlign = TextAlign.Center) },
-            modifier = modifier.fillMaxWidth().heightIn(min = bt.minHDp.dp), colors = colors ?: FilterChipDefaults.filterChipColors()
+            modifier = modifier.fillMaxWidth().heightIn(min = BTN_H_DP.dp), colors = colors ?: FilterChipDefaults.filterChipColors()
         )
         return
     }
-    val shape = RoundedCornerShape(50)
+    /* v2.53 统一风格 + v2.54 形状唯一口径 btnThemeShape */
+    val shape = btnThemeShape()
     val ringMod = if (selected && gradOn) {
         Modifier.border(2.5.dp, Color.White.copy(alpha = 0.92f), shape).border(5.dp, Color.Black.copy(alpha = 0.22f), shape)
     } else {
         Modifier.border(if (selected) 2.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.5f), shape)
     }
     Box(
-        modifier.fillMaxWidth().heightIn(min = bt.minHDp.dp)
+        modifier.fillMaxWidth().heightIn(min = BTN_H_DP.dp)
             .then(if (hasImg) Modifier.btnImgBg(target, shape) else Modifier.gradBg(target, shape))
             .then(ringMod)
             .clickable { onClick() }
@@ -1351,7 +1355,9 @@ fun ImgButton(
         else AppButton(onClick = onClick, modifier = modifier.heightIn(min = minH.dp), colors = colors ?: ButtonDefaults.buttonColors(), contentPadding = pad) { label() }
         return
     }
-    val shape = if (circle) CircleShape else RoundedCornerShape(999.dp)
+    /* v2.54：图片/渐变按钮形状与普通按钮统一（圆走 opThemeShape、长条走
+       btnThemeShape；此前固定真圆/胶囊，三星主题下与同页方圆按钮两套形状） */
+    val shape = if (circle) opThemeShape() else btnThemeShape()
     val animSource = remember { MutableInteractionSource() }
     Box(
         modifier.then(if (circle) Modifier.aspectRatio(1f) else Modifier.heightIn(min = minH.dp))
@@ -1378,10 +1384,11 @@ fun AppButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     colors: androidx.compose.material3.ButtonColors? = null,
-    elevation: androidx.compose.material3.ButtonElevation? = null,
-    border: androidx.compose.foundation.BorderStroke? = null,
-    shape: Shape = RoundedCornerShape(50),
-    contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
+    /* v2.54：shape/contentPadding 默认 null=统一口径；调用方显式传才生效
+       （此前参数被忽略：设置「形状」圆角/直角预览两钮长得一样、配色胶囊
+       与列表行圆角、选项内边距全不生效，同页形状失控） */
+    shape: Shape? = null,
+    contentPadding: PaddingValues? = null,
     content: @Composable RowScope.() -> Unit
 ) {
     val gradOn = colors == null && gradAppliesTo(LocalGrad.current, "all")
@@ -1392,8 +1399,8 @@ fun AppButton(
     val neonMod = Modifier.neonGlowFx(fxEff, pressed, enabled = enabled)
     val effBorder = border ?: neonBtnBorder()
     /* v2.48 统一：高 56、内边距 12×8、形状跟旗舰主题（三星方圆/苹果胶囊） */
-    val themeShape = uiThemeOf(fxEff.uiTheme).btnCornerDp.let { if (it >= 999) RoundedCornerShape(50) else RoundedCornerShape(it.dp) }
-    val uniPad = PaddingValues(horizontal = BTN_PAD_H_DP.dp, vertical = BTN_PAD_V_DP.dp)
+    val themeShape = shape ?: btnThemeShape()
+    val uniPad = contentPadding ?: PaddingValues(horizontal = BTN_PAD_H_DP.dp, vertical = BTN_PAD_V_DP.dp)
     if (!gradOn) {
         androidx.compose.material3.Button(onClick = onClick, modifier = modifier.heightIn(min = BTN_H_DP.dp).then(neonMod).clickAnimLayer(animSource), enabled = enabled, colors = colors ?: ButtonDefaults.buttonColors(), elevation = elevation, border = effBorder, shape = themeShape, contentPadding = uniPad, interactionSource = animSource, content = { CenteredBtnText { content() } })
         return
@@ -1422,8 +1429,8 @@ fun AppOutlinedButton(
     enabled: Boolean = true,
     colors: androidx.compose.material3.ButtonColors? = null,
     border: androidx.compose.foundation.BorderStroke? = null,
-    shape: Shape = RoundedCornerShape(50),
-    contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
+    shape: Shape? = null,
+    contentPadding: PaddingValues? = null,
     content: @Composable RowScope.() -> Unit
 ) {
     val gradOn = colors == null && gradAppliesTo(LocalGrad.current, "all")
@@ -1433,8 +1440,8 @@ fun AppOutlinedButton(
     val pressed by animSource.collectIsPressedAsState()
     val neonMod = Modifier.neonGlowFx(fxEff, pressed, enabled = enabled)
     val effBorder = border ?: neonBtnBorder()
-    val themeShape = uiThemeOf(fxEff.uiTheme).btnCornerDp.let { if (it >= 999) RoundedCornerShape(50) else RoundedCornerShape(it.dp) }
-    val uniPad = PaddingValues(horizontal = BTN_PAD_H_DP.dp, vertical = BTN_PAD_V_DP.dp)
+    val themeShape = shape ?: btnThemeShape()
+    val uniPad = contentPadding ?: PaddingValues(horizontal = BTN_PAD_H_DP.dp, vertical = BTN_PAD_V_DP.dp)
     if (!gradOn) {
         /* v2.35 所有按钮有背景色：描边按钮默认主题容器色填充（不再透明） */
         val filled = colors ?: ButtonDefaults.outlinedButtonColors(containerColor = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer)
@@ -1471,38 +1478,73 @@ fun AppFilterChip(
     val gradOn = gradAppliesTo(LocalGrad.current, "all")
     /* v2.36 分散对齐：芯片填满等分槽位，标签整宽居中（首页分类/分级等芯片行） */
     val centeredLabel: @Composable () -> Unit = { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { label() } }
+    /* v2.53 统一风格：芯片与主按钮同一旗舰主题圆角、同一行高 56dp、
+       同一内边距口径（此前芯片固定胶囊圆+48dp，与主按钮两套风格） */
+    val chipShape = btnThemeShape()
     if (!gradOn) {
         val animSource = remember { MutableInteractionSource() }
-        /* v2.47 芯片胶囊圆 + 霓虹描边/辉光（选中描边点亮） */
         val fxEff = LocalFxEff.current
         val pressed by animSource.collectIsPressedAsState()
-        val chipMod = modifier.fillMaxWidth().heightIn(min = BTN_CHIP_H_DP.dp).neonGlowFx(fxEff, pressed, selected, enabled).clickAnimLayer(animSource)
+        val chipMod = modifier.fillMaxWidth().heightIn(min = BTN_H_DP.dp).neonGlowFx(fxEff, pressed, selected, enabled).clickAnimLayer(animSource)
         val effBorder = border ?: neonBtnBorder(selected)
         if (effBorder != null) {
-            androidx.compose.material3.FilterChip(selected = selected, onClick = onClick, label = centeredLabel, modifier = chipMod, enabled = enabled, colors = colors ?: FilterChipDefaults.filterChipColors(), shape = RoundedCornerShape(50), border = effBorder, interactionSource = animSource)
+            androidx.compose.material3.FilterChip(selected = selected, onClick = onClick, label = centeredLabel, modifier = chipMod, enabled = enabled, colors = colors ?: FilterChipDefaults.filterChipColors(), shape = chipShape, border = effBorder, interactionSource = animSource)
         } else {
-            androidx.compose.material3.FilterChip(selected = selected, onClick = onClick, label = centeredLabel, modifier = chipMod, enabled = enabled, colors = colors ?: FilterChipDefaults.filterChipColors(), shape = RoundedCornerShape(50), interactionSource = animSource)
+            androidx.compose.material3.FilterChip(selected = selected, onClick = onClick, label = centeredLabel, modifier = chipMod, enabled = enabled, colors = colors ?: FilterChipDefaults.filterChipColors(), shape = chipShape, interactionSource = animSource)
         }
         return
     }
     val spec = LocalLayoutSpec.current
     val bt = btnTypeFor(spec, "chip")
-    val shape = RoundedCornerShape(50)
+    val shape = chipShape
     val animSource = remember { MutableInteractionSource() }
     val fxEffG = LocalFxEff.current
     val pressedG by animSource.collectIsPressedAsState()
     Box(
-        modifier.fillMaxWidth().heightIn(min = bt.minHDp.dp).neonGlowFx(fxEffG, pressedG, selected, enabled).gradBg("all", shape)
+        modifier.fillMaxWidth().heightIn(min = BTN_H_DP.dp).neonGlowFx(fxEffG, pressedG, selected, enabled).gradBg("all", shape)
             .then(if (selected) Modifier.border(2.5.dp, Color.White.copy(alpha = 0.92f), shape).border(5.dp, Color.Black.copy(alpha = 0.22f), shape) else Modifier.border(1.dp, Color.White.copy(alpha = 0.5f), shape))
             .clickAnimLayer(animSource)
             .clickable(interactionSource = animSource, indication = null, enabled = enabled) { onClick() }
-            .padding(horizontal = bt.padHDp.dp, vertical = bt.padVDp.dp),
+            .padding(horizontal = BTN_PAD_H_DP.dp, vertical = BTN_PAD_V_DP.dp),
         contentAlignment = Alignment.Center
     ) {
         androidx.compose.runtime.CompositionLocalProvider(
             androidx.compose.material3.LocalContentColor provides gradTextColor(),
             androidx.compose.material3.LocalTextStyle provides TextStyle(fontSize = bt.fontSp.sp, fontWeight = bt.weight, letterSpacing = bt.lsSp.sp, shadow = gradTextStyle().shadow)
         ) { centeredLabel() }
+    }
+}
+
+/* v2.53 统一选项网格（Han 2026-12-29：全部统一一个风格，汉字放不下
+   统一贯穿长条；按钮一致协调对称统一分隔）：长标签独占整行长条，
+   短标签 cols 等分同宽同高（56dp）、统一 8dp 分隔、列对齐，
+   未满行补等宽占位保对称；顺序不变，选中/点击语义不变。 */
+@Composable
+fun <T> UniformChipGrid(
+    items: List<T>,
+    cols: Int = 3,
+    labelOf: (T) -> String,
+    selectedOf: (Int, T) -> Boolean,
+    onClick: (Int, T) -> Unit
+) {
+    val labels = items.map(labelOf)
+    uniformBtnRows(labels, cols).forEach { row ->
+        Row(
+            Modifier.fillMaxWidth().padding(top = BTN_GAP_DP.dp),
+            horizontalArrangement = Arrangement.spacedBy(BTN_GAP_DP.dp)
+        ) {
+            row.forEach { i ->
+                AppFilterChip(
+                    selected = selectedOf(i, items[i]),
+                    onClick = { onClick(i, items[i]) },
+                    label = { BiText(labels[i], modifier = Modifier.fillMaxWidth(), maxLines = 2, textAlign = TextAlign.Center) },
+                    modifier = Modifier.weight(1f).height(BTN_H_DP.dp)
+                )
+            }
+            if (row.size < cols && !btnNeedsLongBar(labels[row[0]])) {
+                repeat(cols - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
     }
 }
 
@@ -2362,7 +2404,7 @@ fun App(data: AppData) {
     var ttsEnOk by remember { mutableStateOf(false) }
     var ttsZhOk by remember { mutableStateOf(false) }
     var ttsFailReason by remember { mutableStateOf("") }
-    val ttsPending = remember { mutableStateOf<Pair<String, Locale>?>(null) }
+    val ttsPending = remember { mutableStateOf<Triple<String, Locale, String>?>(null) }
     val ttsHandler = remember { android.os.Handler(android.os.Looper.getMainLooper()) }
     fun ttsToast(msg: String) { AppToast.show(msg) }
     fun ttsOpenSettings() {
@@ -2400,21 +2442,83 @@ fun App(data: AppData) {
         }
         return cands.firstOrNull { ttsLangAvailable(t, it) }
     }
+
+    /* v2.49 在线语音兜底（Han真机截图：系统仅1个引擎且初始化失败）：
+       系统TTS不可用/缺语言数据/发音报错时，自动改走在线语音流播放，
+       英文：有道真人音→百度→Google；中文：百度→Google。需联网；
+       长句按标点切段顺序播放；播完回调 onlineDoneHandler 续朗读队列。 */
+    val onlinePlayer = remember { arrayOfNulls<MediaPlayer>(1) }
+    val onlineGen = remember { intArrayOf(0) }
+    var onlineDoneHandler by remember { mutableStateOf<(String) -> Unit>({}) }
+    var onlineToastShown by remember { mutableStateOf(false) }
+    fun stopOnline() {
+        onlineGen[0]++
+        try { onlinePlayer[0]?.stop() } catch (e: Exception) { }
+        try { onlinePlayer[0]?.release() } catch (e: Exception) { }
+        onlinePlayer[0] = null
+    }
+    fun onlineChunks(text: String): List<String> {
+        val clean = text.trim()
+        if (clean.length <= 110) return listOf(clean)
+        val parts = clean.split(Regex("(?<=[。！？.!?；;])")).map { it.trim() }.filter { it.isNotEmpty() }
+        val out = mutableListOf<String>(); var cur = ""
+        for (p in parts) {
+            if (cur.length + p.length > 110 && cur.isNotEmpty()) { out.add(cur); cur = p } else cur += p
+            while (cur.length > 110) { out.add(cur.take(110)); cur = cur.drop(110) }
+        }
+        if (cur.isNotEmpty()) out.add(cur)
+        return out.ifEmpty { listOf(clean.take(110)) }
+    }
+    fun onlineUrls(chunk: String, want: Locale): List<String> {
+        val q = java.net.URLEncoder.encode(chunk, "UTF-8")
+        return if (want.language == "zh") listOf(
+            "https://fanyi.baidu.com/gettts?lan=zh&text=$q&spd=5&source=web",
+            "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=zh-CN&q=$q"
+        ) else listOf(
+            "https://dict.youdao.com/dictvoice?audio=$q&type=${if (want == Locale.UK) 1 else 2}",
+            "https://fanyi.baidu.com/gettts?lan=en&text=$q&spd=5&source=web",
+            "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=en&q=$q"
+        )
+    }
+    fun onlineSpeak(text: String, want: Locale, uttId: String) {
+        if (text.isBlank()) return
+        stopOnline()
+        val myGen = onlineGen[0]
+        if (!onlineToastShown) { onlineToastShown = true; ttsToast("系统语音不可用，已自动切换在线语音发音（需联网）。") }
+        val chunks = onlineChunks(text)
+        fun playChunk(ci: Int) {
+            if (onlineGen[0] != myGen) return
+            if (ci >= chunks.size) { onlineDoneHandler(uttId); return }
+            val urls = onlineUrls(chunks[ci], want)
+            fun tryUrl(ui: Int) {
+                if (onlineGen[0] != myGen) return
+                if (ui >= urls.size) {
+                    ttsToast("在线语音也播放失败，请检查网络后重试。")
+                    onlineDoneHandler(uttId); return
+                }
+                try {
+                    try { onlinePlayer[0]?.release() } catch (e: Exception) { }
+                    val mp = MediaPlayer()
+                    onlinePlayer[0] = mp
+                    mp.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+                    mp.setDataSource(urls[ui])
+                    mp.setOnPreparedListener { if (onlineGen[0] == myGen) it.start() }
+                    mp.setOnCompletionListener { playChunk(ci + 1) }
+                    mp.setOnErrorListener { _, _, _ -> tryUrl(ui + 1); true }
+                    mp.prepareAsync()
+                } catch (e: Exception) { tryUrl(ui + 1) }
+            }
+            tryUrl(0)
+        }
+        playChunk(0)
+    }
     fun ttsSpeakNow(text: String, want: Locale, uttId: String) {
         val t = tts ?: return
         val loc = ttsPickLocale(t, want)
-        if (loc == null) {
-            val langName = if (want.language == "zh") "中文" else "英文"
-            ttsToast("手机缺少${langName}语音数据，无法发音。正在打开语音数据安装…")
-            ttsInstallGuide()
-            return
-        }
+        if (loc == null) { onlineSpeak(text, want, uttId); return }
         val setRes = try { t.setLanguage(loc) } catch (e: Exception) { TextToSpeech.LANG_NOT_SUPPORTED }
-        if (setRes < TextToSpeech.LANG_AVAILABLE) {
-            ttsToast("语音引擎切换语言失败，正在打开语音数据安装…")
-            ttsInstallGuide()
-            return
-        }
+        if (setRes < TextToSpeech.LANG_AVAILABLE) { onlineSpeak(text, want, uttId); return }
         try {
             val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
             if (am != null && am.getStreamVolume(AudioManager.STREAM_MUSIC) == 0) {
@@ -2430,7 +2534,7 @@ fun App(data: AppData) {
             }
         } catch (e: Exception) { }
         val res = t.speak(text, TextToSpeech.QUEUE_FLUSH, null, uttId)
-        if (res == TextToSpeech.ERROR) ttsToast("发音失败：语音引擎返回错误，可在设置「语音引擎状态」里检查。")
+        if (res == TextToSpeech.ERROR) onlineSpeak(text, want, uttId)
     }
     fun ttsSpeak(text: String, want: Locale, uttId: String) {
         if (text.isBlank()) return
@@ -2438,16 +2542,14 @@ fun App(data: AppData) {
             ttsSpeakNow(text, want, uttId)
             return
         }
-        if (ttsFailReason.isNotEmpty()) {
-            ttsToast("语音引擎不可用：$ttsFailReason 请到设置「语音引擎状态」打开系统语音设置处理。")
-            return
-        }
-        ttsPending.value = text to want
+        if (ttsFailReason.isNotEmpty()) { onlineSpeak(text, want, uttId); return }
+        ttsPending.value = Triple(text, want, uttId)
         ttsToast("语音引擎正在初始化，稍等一下自动发音…")
         val queued = ttsPending.value
         ttsHandler.postDelayed({
-            if (!ttsReady && ttsPending.value == queued && ttsFailReason.isEmpty()) {
-                ttsToast("语音引擎 3 秒内仍未就绪，正在继续尝试其他引擎…可在设置「语音引擎状态」查看进度。")
+            if (!ttsReady && ttsPending.value == queued) {
+                ttsPending.value = null
+                onlineSpeak(queued.first, queued.second, queued.third)
             }
         }, 3000)
     }
@@ -2475,12 +2577,13 @@ fun App(data: AppData) {
             if (disposed) return
             if (idx >= cands.size) {
                 ttsFailReason = "系统没有可用的语音引擎（共尝试 ${cands.size} 个，均初始化失败或超时）。"
-                TtsBus.status = "失败"
+                TtsBus.status = "系统引擎失败·在线语音兜底"
+                TtsBus.engineName = "在线语音（有道/百度/Google）"
                 TtsBus.failReason = ttsFailReason
-                TtsBus.zhOk = false
-                TtsBus.enOk = false
-                ttsPending.value = null
-                ttsToast("语音引擎不可用：$ttsFailReason 请在系统设置「文字转语音」选择或安装语音引擎。")
+                TtsBus.zhOk = true
+                TtsBus.enOk = true
+                val p = ttsPending.value; ttsPending.value = null
+                if (p != null) onlineSpeak(p.first, p.second, p.third)
                 return
             }
             val myGen = ++gen
@@ -2526,11 +2629,10 @@ fun App(data: AppData) {
                         TtsBus.enOk = ttsEnOk
                         TtsBus.failReason = ""
                         if (!ttsEnOk && !ttsZhOk) {
-                            ttsToast("手机语音引擎缺少中英文语音数据，发音不可用。正在打开安装…")
-                            ttsInstallGuide()
+                            TtsBus.status = "系统缺语音数据·在线语音兜底"
                         }
                         val p = ttsPending.value
-                        if (p != null) { ttsPending.value = null; ttsSpeakNow(p.first, p.second, p.first.take(40)) }
+                        if (p != null) { ttsPending.value = null; ttsSpeakNow(p.first, p.second, p.third) }
                     } else {
                         try { holder[0]?.shutdown() } catch (e: Exception) { }
                         tryEngine(cands, idx + 1)
@@ -2604,8 +2706,8 @@ fun App(data: AppData) {
         ra.idx = fromIdx.coerceIn(0, maxOf(0, ra.queue.size - 1)); ra.suspended = false
         raSpeakCurrent()
     }
-    fun raStop() { ra.gen++; ra.playing = false; ra.paused = false; ra.suspended = false; tts?.stop() }
-    fun raPause() { ra.paused = true; ra.playing = false; tts?.stop() }
+    fun raStop() { ra.gen++; ra.playing = false; ra.paused = false; ra.suspended = false; tts?.stop(); stopOnline() }
+    fun raPause() { ra.paused = true; ra.playing = false; tts?.stop(); stopOnline() }
     fun raResume() { if (ra.paused) raSpeakCurrent() }
     fun raAdvance() {
         val poem = ra.poem ?: return
@@ -2623,6 +2725,15 @@ fun App(data: AppData) {
                 } else raStop()
             }
             else -> { ra.playing = false; ra.paused = false }
+        }
+    }
+
+    onlineDoneHandler = { id ->
+        if (id == "lk") {
+            if (ra.suspended) { ra.suspended = false; raSpeakCurrent() }
+        } else if (id.startsWith("ra:")) {
+            val g = id.split(":").getOrNull(1)?.toIntOrNull() ?: -1
+            if (g == ra.gen && ra.playing && !ra.paused && !ra.suspended) raAdvance()
         }
     }
     LaunchedEffect(tts) {
@@ -2655,7 +2766,7 @@ fun App(data: AppData) {
         ttsSpeak(text, if (usAccent) Locale.US else Locale.UK, text.take(40))
     }
     fun speakZh(text: String) {
-        if (ra.playing) { ra.suspended = true; tts?.stop() }
+        if (ra.playing) { ra.suspended = true; tts?.stop(); stopOnline() }
         tts?.setSpeechRate(rates[rateIdx])
         ttsSpeak(text, Locale.CHINA, if (ra.suspended) "lk" else text.take(40))
     }
@@ -2894,7 +3005,6 @@ fun App(data: AppData) {
                         when (tid) {
                             "home" -> screen = Screen.HOME
                             "learn" -> { HomeNav.go("en", 0, "dict"); screen = Screen.HOME }
-                            "games" -> screen = Screen.GAMES
                             "records" -> screen = Screen.RECORDS
                             else -> screen = Screen.ME
                         }
@@ -2941,11 +3051,13 @@ fun App(data: AppData) {
             Screen.GAMEPLAY -> minOf(spec.contentMaxDp, spec.gameMaxDp)
             else -> spec.contentMaxDp
         }
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        /* v2.51 底部贴底不遮内容：内容滚动区底部预留导航栏等高空间，
+           内容不滑到贴底导航栏底下；导航隐藏时恢复全高 */
+        Box(Modifier.fillMaxSize().padding(bottom = if (navVisibleFor(screen.name)) BOTTOM_NAV_HEIGHT_DP.dp else 0.dp), contentAlignment = Alignment.TopCenter) {
         Column(
             Modifier.widthIn(max = effectiveMax.dp).fillMaxWidth()
                 .padding(horizontal = spec.pageXDp.dp)
-                .padding(top = spec.pageTopDp.dp, bottom = if (navVisibleFor(screen.name)) 124.dp else 40.dp)
+                .padding(top = spec.pageTopDp.dp, bottom = 40.dp)
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -2975,7 +3087,8 @@ fun App(data: AppData) {
                         value = homeQuery, onValueChange = { homeQuery = it },
                         placeholder = { Text("搜索单词、汉字、成语…") },
                         singleLine = true,
-                        shape = RoundedCornerShape(if (hstyle == "ios") 10.dp else 24.dp),
+                        /* v2.54：搜索框与同行「查词」按钮同一主题形状（此前苹果风10/安卓风24两套） */
+                        shape = btnThemeShape(),
                         modifier = Modifier.weight(1f).focusRequester(homeSearchFocus)
                     )
                     AppButton(onClick = { runHomeSearch() }) { BiText("查词") }
@@ -3063,12 +3176,12 @@ fun App(data: AppData) {
                     onExercise = { screen = Screen.EXERCISE },
                     onShadow = { openShadow(it, false) })
                 Screen.EXERCISE -> ExerciseScreen(state, speakText = ::speakText, back = { screen = Screen.HOME })
-                Screen.GAMES -> GamesMenuScreen(state, back = { screen = Screen.HOME }, onRecords = { screen = Screen.RECORDS }, onPlay = { id, src ->
+                Screen.GAMES -> GamesMenuScreen(state, back = { screen = Screen.RECORDS }, onRecords = { screen = Screen.RECORDS }, onPlay = { id, src ->
                     if (GameNav.pkMatch?.gameId != id) GameNav.start(id, src)
                     screen = Screen.GAMEPLAY
                 })
                 Screen.GAMEPLAY -> GamePlayScreen(state, speakWord = ::speakWord, stopSpeak = { tts?.stop() }, back = { screen = Screen.GAMES }, goWrong = { screen = Screen.WRONG }, goHome = { screen = Screen.HOME }, goRecords = { screen = Screen.RECORDS })
-                Screen.RECORDS -> RecordsScreen(state, usage, back = { screen = Screen.HOME }, onPlayPk = { m ->
+                Screen.RECORDS -> RecordsScreen(state, usage, back = { screen = Screen.HOME }, onGames = { screen = Screen.GAMES }, onPlayPk = { m ->
                     try {
                         val src = resolvePkSource(state, m)
                         GameNav.startPk(m, src)
@@ -3120,25 +3233,30 @@ fun App(data: AppData) {
                     /* v2.47 主 CTA 胶囊圆（霓虹描边发光） */
                     NeonCapsuleButton(
                         onClick = { screen = Screen.WRONG },
-                        modifier = Modifier.padding(end = 16.dp, bottom = 96.dp)
+                        modifier = Modifier.padding(end = 16.dp, bottom = (BOTTOM_NAV_HEIGHT_DP + 16).dp)
                     ) { BiText("⚡ 快速复习", color = neonBtnContentColor(false), fontWeight = FontWeight.ExtraBold) }
                 }
             }
+            /* v2.51 底部按钮贴着底部：整宽贴边栏（左右下贴边、仅上两角
+               圆角），不再悬浮留边；总高 BOTTOM_NAV_HEIGHT_DP，内容区已预留 */
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-                Card(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp)) {
-                    /* v2.45 底部导航五钮统一：五等分等宽等高（IntrinsicSize.Max +
+                Card(
+                    Modifier.fillMaxWidth().height(BOTTOM_NAV_HEIGHT_DP.dp),
+                    shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
+                ) {
+                    /* v2.51 底部导航四钮统一：四等分等宽等高（IntrinsicSize.Max +
                        fillMaxHeight），图标+标签纵向居中、标签单行不挤压；
                        选中只用颜色+固定占位圆点（圆点槽常驻、未选透明），
                        不放大、不加粗变高（此前选中钮加「● 」前缀+ExtraBold
                        且单行文字在大字体下竖排挤压，五钮高低不一） */
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(Modifier.fillMaxWidth().fillMaxHeight().padding(horizontal = 8.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                         navTabsFor(state.homeStyle).forEach { (tid, label) ->
                             val sel = tid == curTab
                             val icon = when (tid) {
-                                "home" -> "🏠"; "learn" -> "📖"; "games" -> "🎮"; "records" -> "🏆"; else -> "👤"
+                                "home" -> "🏠"; "learn" -> "📖"; "records" -> "🏆"; else -> "👤"
                             }
                             /* v2.47 底部导航圆形图标底：42dp 霓虹圆底 + 标签 + 圆点槽
-                               （五格等宽、固定件高，五钮同高；选中圆底整圆点亮，
+                               （四格等宽、固定件高，四钮同高；选中圆底整圆点亮，
                                不放大不变高，沿用 v2.45 等高口径） */
                             val navSource = remember(tid) { MutableInteractionSource() }
                             val navPressed by navSource.collectIsPressedAsState()
@@ -3149,7 +3267,6 @@ fun App(data: AppData) {
                                         when (tid) {
                                             "home" -> screen = Screen.HOME
                                             "learn" -> { HomeNav.go("en", 0, "dict"); screen = Screen.HOME }
-                                            "games" -> screen = Screen.GAMES
                                             "records" -> screen = Screen.RECORDS
                                             else -> screen = Screen.ME
                                         }
@@ -3412,6 +3529,135 @@ fun HomeScreen(
             }
         }
     }
+    /* v2.51 按钮关联性（Han 2026-12-29）：点板块/分类按钮，关联内容
+       直接在按钮正下方下滑展开呈现，不再隔着功能网格、不用往下翻找。
+       内容区由原位置（功能网格之后）移到分类按钮行正下方；切换
+       sect/zhmod/cat 时 key 变化，新内容 expandVertically+slideIn 下滑；
+       动效关时时长 0 即时呈现。功能入口网格随之下移，功能不变。 */
+    key(sect, zhmod, cat) {
+        var relatedShown by remember { mutableStateOf(false) }
+        LaunchedEffect(Unit) { relatedShown = true }
+        val relatedDur = if (fxEff.animOn) 320 else 0
+        AnimatedVisibility(
+            visible = relatedShown,
+            enter = expandVertically(tween(relatedDur), expandFrom = Alignment.Top) +
+                slideInVertically(tween(relatedDur)) { -it / 4 } +
+                fadeIn(tween(relatedDur)),
+            exit = shrinkVertically(tween(relatedDur / 2), shrinkTowards = Alignment.Top) +
+                fadeOut(tween(relatedDur / 2))
+        ) {
+            Column {
+                Text(
+                    "▼ " + when {
+                        sect == "zh" && zhmod == "gudian" -> "古典文学"
+                        cat == 0 -> "教材同步"
+                        cat == 1 -> "考试词库"
+                        cat == 2 -> "成语词典"
+                        else -> "汉字词典"
+                    },
+                    fontSize = 13.sp, fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(bottom = spec.gapDp.dp)
+                )
+            if (sect == "zh" && zhmod == "gudian") {
+                GudianSection(state, onOpenPoem = onOpenPoem, onRecite = onRecite)
+            } else if (cat == 0) {
+                /* v2.20: 教材选择改为上下级文件夹（教材→系列→年级→册），
+                   路径持久化并自动展开；选择逻辑与单元列表不变。 */
+                val fpath = TextbookFolderTree(state)
+                val series = data.textbook[fpath.si]
+                val grade = series.grades[fpath.gi]
+                val book = grade.books[fpath.bi]
+                val fmode = folderAnimMode(state.folderAnim, remember {
+                    try { Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) }
+                    catch (e: Exception) { 1f }
+                })
+                val bw = book.allWords
+                SummaryBar("${series.name} · ${grade.name}${book.name} · 全册 ${bw.size} 词 · 已学会 ${state.knownCount(bw)} 词")
+                /* 选册后单元列表放大淡入（full 模式），key 随路径变化重播 */
+                key(fpath.si, fpath.gi, fpath.bi) {
+                var unitsShown by remember { mutableStateOf(false) }
+                LaunchedEffect(Unit) { unitsShown = true }
+                AnimatedVisibility(
+                    visible = unitsShown,
+                    enter = when (fmode) {
+                        "full" -> fadeIn(tween(folderAnimDurMs(fmode))) + scaleIn(tween(folderAnimDurMs(fmode)), initialScale = 0.96f)
+                        "fade" -> fadeIn(tween(folderAnimDurMs(fmode)))
+                        else -> fadeIn(tween(0))
+                    }
+                ) {
+                Column {
+                AdaptiveCardRows(book.units) { u ->
+                    val k = state.knownCount(u.words)
+                    val uk = "${series.name}|${grade.name}|${book.name}|${u.name}"
+                    val best = state.exResults[uk]
+                    val title = "${series.name} · ${grade.name}${book.name} · ${u.name}"
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(horizontal = spec.rowPadHDp.dp, vertical = spec.rowPadVDp.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(u.name, fontSize = spec.fsRowSp.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (spec.fsRowSp * 0.02).sp, modifier = Modifier.weight(1f))
+                                Text("${u.words.size} 词 · 已学会 $k" + if (best != null) " · 练习最佳 ${best.first}/${best.second}" else "", fontSize = 12.sp)
+                            }
+                            LinearProgressIndicator(
+                                progress = { if (u.words.isEmpty()) 0f else k.toFloat() / u.words.size },
+                                modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+                            )
+                            Row(Modifier.height(IntrinsicSize.Max).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                AppButton(onClick = { onStudy(title, u.words, bw, uk) }, modifier = Modifier.weight(1f).fillMaxHeight().shineFx(fxEff)) { BiText("🃏 学习") }
+                                AppOutlinedButton(onClick = { onLesson(title, u, uk, bw) }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("📖 重点讲解") }
+                                AppOutlinedButton(onClick = { onExercise(title, u, uk, bw) }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("✏️ 课后练习") }
+                            }
+                        }
+                    }
+                }
+                }
+                }
+                }
+            } else if (cat == 1) {
+                AdaptiveCardRows(data.exam) { e ->
+                    val k = state.knownCount(e.words)
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(horizontal = spec.rowPadHDp.dp, vertical = spec.rowPadVDp.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(e.name, fontSize = spec.fsRowSp.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (spec.fsRowSp * 0.02).sp)
+                                Text("${e.words.size} 词 · 已学会 $k", fontSize = 12.sp)
+                            }
+                            Text(e.desc, fontSize = 13.sp)
+                            LinearProgressIndicator(
+                                progress = { if (e.words.isEmpty()) 0f else k.toFloat() / e.words.size },
+                                modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+                            )
+                            AppButton(onClick = { onStudy("考试词库 · ${e.name}", e.words, e.words, null) }, modifier = Modifier.padding(top = 8.dp).shineFx(fxEff)) { BiText("开始背") }
+                        }
+                    }
+                }
+                GroupLabel("我的词库（导入）")
+                if (state.dicts.isEmpty()) Text("还没有导入词库，点上面「📥 导入词典」添加。", fontSize = 13.sp)
+                AdaptiveCardRows(state.dicts) { d ->
+                    val k = state.knownCount(d.words)
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(horizontal = spec.rowPadHDp.dp, vertical = spec.rowPadVDp.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(d.name, fontSize = spec.fsRowSp.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (spec.fsRowSp * 0.02).sp)
+                                Text("${d.words.size} 词 · 已学会 $k", fontSize = 12.sp)
+                            }
+                            LinearProgressIndicator(
+                                progress = { if (d.words.isEmpty()) 0f else k.toFloat() / d.words.size },
+                                modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+                            )
+                            AppButton(onClick = { onStudy("我的词库 · ${d.name}", d.words, d.words, null) }, modifier = Modifier.padding(top = 8.dp).shineFx(fxEff)) { BiText("开始背") }
+                        }
+                    }
+                }
+            } else if (cat == 2) {
+                ZhSection(state, isIdiom = true, onStudy = onStudy, onDetail = onDetail)
+            } else {
+                ZhSection(state, isIdiom = false, onStudy = onStudy, onDetail = onDetail)
+            }
+            }
+        }
+    }
+    Spacer(Modifier.height(spec.gapLgDp.dp))
     Spacer(Modifier.height(spec.gapDp.dp))
     /* v2.22 (web v31): 「时长与战绩」不再是首页独立按钮，移入「游戏」
        父级按钮的子集；游戏子集展开/收起动画跟随文件夹动画开关。 */
@@ -3473,7 +3719,7 @@ fun HomeScreen(
             FolderNestPanel {
                 Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spec.gapDp.dp)) {
                     gamesSubsetChildren().forEach { (label, target) ->
-                        ImgButton("act", { if (target == "games") go(Screen.GAMES) else go(Screen.RECORDS) }, label, Modifier.weight(1f).fillMaxHeight(), outlined = true, minHeightDp = spec.btnMinHeightDp + 18)
+                        ImgButton("act", { if (target == "games") go(Screen.GAMES) else go(Screen.RECORDS) }, label, Modifier.weight(1f).fillMaxHeight(), outlined = true, minHeightDp = BTN_H_DP)
                     }
                 }
             }
@@ -3494,7 +3740,7 @@ fun HomeScreen(
         StaggerItem(rowIdx) {
         Row(Modifier.fillMaxWidth().padding(vertical = (spec.gapDp / 2).dp), horizontalArrangement = Arrangement.spacedBy(spec.gapDp.dp)) {
             row.forEach { (label, act) ->
-                ImgButton("act", act, label, Modifier.weight(1f), outlined = true, minHeightDp = spec.btnMinHeightDp, circle = true)
+                ImgButton("act", act, label, Modifier.weight(1f), outlined = true, minHeightDp = BTN_H_DP, circle = true)
             }
             repeat(circleCols - row.size) { Spacer(Modifier.weight(1f)) }
         }
@@ -3542,7 +3788,7 @@ fun HomeScreen(
                                     "act",
                                     { if (target == "games") go(Screen.GAMES) else go(Screen.RECORDS) },
                                     label, Modifier.weight(1f).fillMaxHeight(), outlined = true,
-                                    minHeightDp = spec.btnMinHeightDp + 18
+                                    minHeightDp = BTN_H_DP
                                 )
                             }
                         }
@@ -3560,101 +3806,6 @@ fun HomeScreen(
     }
     Spacer(Modifier.height(spec.gapLgDp.dp))
 
-    if (sect == "zh" && zhmod == "gudian") {
-        GudianSection(state, onOpenPoem = onOpenPoem, onRecite = onRecite)
-    } else if (cat == 0) {
-        /* v2.20: 教材选择改为上下级文件夹（教材→系列→年级→册），
-           路径持久化并自动展开；选择逻辑与单元列表不变。 */
-        val fpath = TextbookFolderTree(state)
-        val series = data.textbook[fpath.si]
-        val grade = series.grades[fpath.gi]
-        val book = grade.books[fpath.bi]
-        val fmode = folderAnimMode(state.folderAnim, remember {
-            try { Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) }
-            catch (e: Exception) { 1f }
-        })
-        val bw = book.allWords
-        SummaryBar("${series.name} · ${grade.name}${book.name} · 全册 ${bw.size} 词 · 已学会 ${state.knownCount(bw)} 词")
-        /* 选册后单元列表放大淡入（full 模式），key 随路径变化重播 */
-        key(fpath.si, fpath.gi, fpath.bi) {
-        var unitsShown by remember { mutableStateOf(false) }
-        LaunchedEffect(Unit) { unitsShown = true }
-        AnimatedVisibility(
-            visible = unitsShown,
-            enter = when (fmode) {
-                "full" -> fadeIn(tween(folderAnimDurMs(fmode))) + scaleIn(tween(folderAnimDurMs(fmode)), initialScale = 0.96f)
-                "fade" -> fadeIn(tween(folderAnimDurMs(fmode)))
-                else -> fadeIn(tween(0))
-            }
-        ) {
-        Column {
-        AdaptiveCardRows(book.units) { u ->
-            val k = state.knownCount(u.words)
-            val uk = "${series.name}|${grade.name}|${book.name}|${u.name}"
-            val best = state.exResults[uk]
-            val title = "${series.name} · ${grade.name}${book.name} · ${u.name}"
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(horizontal = spec.rowPadHDp.dp, vertical = spec.rowPadVDp.dp)) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(u.name, fontSize = spec.fsRowSp.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (spec.fsRowSp * 0.02).sp, modifier = Modifier.weight(1f))
-                        Text("${u.words.size} 词 · 已学会 $k" + if (best != null) " · 练习最佳 ${best.first}/${best.second}" else "", fontSize = 12.sp)
-                    }
-                    LinearProgressIndicator(
-                        progress = { if (u.words.isEmpty()) 0f else k.toFloat() / u.words.size },
-                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
-                    )
-                    Row(Modifier.height(IntrinsicSize.Max).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        AppButton(onClick = { onStudy(title, u.words, bw, uk) }, modifier = Modifier.weight(1f).fillMaxHeight().shineFx(fxEff)) { BiText("🃏 学习") }
-                        AppOutlinedButton(onClick = { onLesson(title, u, uk, bw) }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("📖 重点讲解") }
-                        AppOutlinedButton(onClick = { onExercise(title, u, uk, bw) }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("✏️ 课后练习") }
-                    }
-                }
-            }
-        }
-        }
-        }
-        }
-    } else if (cat == 1) {
-        AdaptiveCardRows(data.exam) { e ->
-            val k = state.knownCount(e.words)
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(horizontal = spec.rowPadHDp.dp, vertical = spec.rowPadVDp.dp)) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(e.name, fontSize = spec.fsRowSp.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (spec.fsRowSp * 0.02).sp)
-                        Text("${e.words.size} 词 · 已学会 $k", fontSize = 12.sp)
-                    }
-                    Text(e.desc, fontSize = 13.sp)
-                    LinearProgressIndicator(
-                        progress = { if (e.words.isEmpty()) 0f else k.toFloat() / e.words.size },
-                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
-                    )
-                    AppButton(onClick = { onStudy("考试词库 · ${e.name}", e.words, e.words, null) }, modifier = Modifier.padding(top = 8.dp).shineFx(fxEff)) { BiText("开始背") }
-                }
-            }
-        }
-        GroupLabel("我的词库（导入）")
-        if (state.dicts.isEmpty()) Text("还没有导入词库，点上面「📥 导入词典」添加。", fontSize = 13.sp)
-        AdaptiveCardRows(state.dicts) { d ->
-            val k = state.knownCount(d.words)
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(horizontal = spec.rowPadHDp.dp, vertical = spec.rowPadVDp.dp)) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(d.name, fontSize = spec.fsRowSp.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (spec.fsRowSp * 0.02).sp)
-                        Text("${d.words.size} 词 · 已学会 $k", fontSize = 12.sp)
-                    }
-                    LinearProgressIndicator(
-                        progress = { if (d.words.isEmpty()) 0f else k.toFloat() / d.words.size },
-                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
-                    )
-                    AppButton(onClick = { onStudy("我的词库 · ${d.name}", d.words, d.words, null) }, modifier = Modifier.padding(top = 8.dp).shineFx(fxEff)) { BiText("开始背") }
-                }
-            }
-        }
-    } else if (cat == 2) {
-        ZhSection(state, isIdiom = true, onStudy = onStudy, onDetail = onDetail)
-    } else {
-        ZhSection(state, isIdiom = false, onStudy = onStudy, onDetail = onDetail)
-    }
     Spacer(Modifier.height(spec.gapLgDp.dp))
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
         ContactAuthorButton()
@@ -3813,7 +3964,7 @@ fun StudyScreen(
                             pickedOpt = opt
                             if (opt == q.ans) { rightCount++; state.updateKnown(state.known + keyOf(word)); feedback = "✅ 答对了！${q.why}"; speakZh(word.w) }
                             else { feedback = "❌ ${q.why}"; state.addWrong(word) }
-                        }, opt, Modifier.fillMaxWidth().padding(vertical = (spec.gapDp / 2).dp), outlined = true, outlinedColors = cardOutColors, hideTextWhenImage = false, minHeightDp = spec.btnMinHeightDp, optStyle = true, selected = pickedOpt == opt, optLetter = "ABCD".getOrElse(oi) { '?' }.toString(), optWrong = pickedOpt == opt && opt != q.ans)
+                        }, opt, Modifier.fillMaxWidth().padding(vertical = (spec.gapDp / 2).dp), outlined = true, outlinedColors = cardOutColors, hideTextWhenImage = false, minHeightDp = BTN_H_DP, optStyle = true, selected = pickedOpt == opt, optLetter = "ABCD".getOrElse(oi) { '?' }.toString(), optWrong = pickedOpt == opt && opt != q.ans)
                     }
                 }
             } else if (mode == 2 && word.kind == "poemline") {
@@ -3904,7 +4055,7 @@ fun StudyScreen(
                                     rightCount++; state.updateKnown(state.known + keyOf(word))
                                     feedback = "✅ 答对了！${q.why}"; speakZh(word.w)
                                 } else { feedback = "❌ ${q.why}"; state.addWrong(word) }
-                            }, opt, Modifier.fillMaxWidth().padding(vertical = (spec.gapDp / 2).dp), outlined = true, outlinedColors = cardOutColors, hideTextWhenImage = false, minHeightDp = spec.btnMinHeightDp, optStyle = true, selected = pickedOpt == opt, optLetter = "ABCD".getOrElse(oi) { '?' }.toString(), optWrong = pickedOpt == opt && opt != q.ans)
+                            }, opt, Modifier.fillMaxWidth().padding(vertical = (spec.gapDp / 2).dp), outlined = true, outlinedColors = cardOutColors, hideTextWhenImage = false, minHeightDp = BTN_H_DP, optStyle = true, selected = pickedOpt == opt, optLetter = "ABCD".getOrElse(oi) { '?' }.toString(), optWrong = pickedOpt == opt && opt != q.ans)
                         }
                     } else {
                         Text("这一组内容太少，出不了选择题。", fontSize = 14.sp)
@@ -3919,7 +4070,7 @@ fun StudyScreen(
                                 rightCount++; state.updateKnown(state.known + keyOf(word))
                                 feedback = "✅ 答对了！${word.e}"
                             } else { feedback = "❌ 正确释义：${word.m} · ${word.e}"; state.addWrong(word) }
-                        }, opt, Modifier.fillMaxWidth().padding(vertical = (spec.gapDp / 2).dp), outlined = true, outlinedColors = cardOutColors, hideTextWhenImage = false, minHeightDp = spec.btnMinHeightDp, optStyle = true, selected = pickedOpt == opt, optLetter = "ABCD".getOrElse(oi) { '?' }.toString(), optWrong = pickedOpt == opt && opt != word.m)
+                        }, opt, Modifier.fillMaxWidth().padding(vertical = (spec.gapDp / 2).dp), outlined = true, outlinedColors = cardOutColors, hideTextWhenImage = false, minHeightDp = BTN_H_DP, optStyle = true, selected = pickedOpt == opt, optLetter = "ABCD".getOrElse(oi) { '?' }.toString(), optWrong = pickedOpt == opt && opt != word.m)
                     }
                 }
             }
@@ -3949,7 +4100,8 @@ fun NavStudyButton(vars: ThemeVars, id: String, modifier: Modifier = Modifier, o
     val hasImg = imgSt.imageFor("nav-$id") != null
     val gradOn = !hasImg && gradAppliesTo(LocalGrad.current, "nav")
     if (hasImg || gradOn) {
-        val shape = RoundedCornerShape(999.dp)
+        /* v2.54：学习页六钮长条与全应用同一主题形状（此前固定胶囊） */
+        val shape = btnThemeShape()
         Box(
             modifier.heightIn(min = bt.minHDp.dp)
                 .then(if (hasImg) Modifier.btnImgBg("nav-$id", shape) else Modifier.gradBg("nav", shape))
@@ -4639,7 +4791,7 @@ fun ExerciseScreen(state: AppState, speakText: (String) -> Unit, back: () -> Uni
                 AppButton(onClick = { done(spellInput.trim().equals(q.ans, ignoreCase = true), spellInput.trim()) }, modifier = Modifier.padding(top = 8.dp)) { BiText("检查") }
             } else {
                 q.opts.forEach { opt ->
-                    AppOutlinedButton(onClick = { done(opt == q.ans, opt) }, modifier = Modifier.fillMaxWidth().padding(vertical = (spec.gapDp / 2).dp).heightIn(min = spec.btnMinHeightDp.dp), contentPadding = PaddingValues(horizontal = 18.dp, vertical = (spec.btnYDp + 3).dp)) { Text(opt, fontSize = spec.fsOptSp.sp, fontWeight = FontWeight.Bold, letterSpacing = spec.lsOptSp.sp, lineHeight = (spec.fsOptSp * 1.5).sp) }
+                    AppOutlinedButton(onClick = { done(opt == q.ans, opt) }, modifier = Modifier.fillMaxWidth().padding(vertical = (spec.gapDp / 2).dp).heightIn(min = BTN_H_DP.dp), contentPadding = PaddingValues(horizontal = 18.dp, vertical = (spec.btnYDp + 3).dp)) { Text(opt, fontSize = spec.fsOptSp.sp, fontWeight = FontWeight.Bold, letterSpacing = spec.lsOptSp.sp, lineHeight = (spec.fsOptSp * 1.5).sp) }
                 }
             }
             if (feedback.isNotEmpty()) Text(feedback, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))

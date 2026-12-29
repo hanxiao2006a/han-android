@@ -14,6 +14,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -236,50 +237,50 @@ fun GamesMenuScreen(state: AppState, back: () -> Unit, onRecords: () -> Unit = {
     var bi by remember { mutableIntStateOf(savedPath.bi) }
     var setupGame by remember { mutableStateOf<GameDef?>(null) }
     var pkSetupFor by remember { mutableStateOf<GameDef?>(null) }
-    LaunchedEffect(GameNav.setupGameId) {
-        GameNav.setupGameId?.let { id ->
-            GAME_LIST.firstOrNull { it.id == id }?.let { setupGame = it }
-            GameNav.setupGameId = null
-        }
-    }
     val srcs = gameSources(state, si, gi, bi)
     if (srcIdx >= srcs.size) srcIdx = 0
+    /* v2.52：帮助「去试试」/板块入口点游戏直接开玩，不再先弹说明/设置 */
+    LaunchedEffect(GameNav.setupGameId) {
+        GameNav.setupGameId?.let { id ->
+            GameNav.setupGameId = null
+            if (GAME_LIST.any { it.id == id }) {
+                GameNav.srcSi = si; GameNav.srcGi = gi; GameNav.srcBi = bi
+                onPlay(id, srcs[srcIdx])
+            }
+        }
+    }
 
     AppOutlinedButton(onClick = back, modifier = Modifier.fillMaxWidth()) { BiText("⬅ 返回首页") }
     Text("🎮 学习游戏", fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 8.dp))
     /* v2.22 (web v31): 游戏中心顶部保留战绩直达入口（首页战绩已移入游戏子集） */
     AppButton(onClick = onRecords, modifier = Modifier.fillMaxWidth()) { BiText("🏆 时长与战绩 · 好友PK") }
     GroupLabel("先选当前教材位置（决定「当前单元/当前册」来源）")
-    /* v2.26 对称双语网格: source option chips as equal-width 3-col grids */
-    state.data.textbook.withIndex().toList().symCardRows(3).forEach { row ->
-        Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            row.forEach { (i, s) -> AppFilterChip(selected = i == si, onClick = { si = i; gi = 0; bi = 0; srcIdx = 0 }, label = { BiText(s.name) }, modifier = Modifier.weight(1f).fillMaxHeight()) }
-        }
-    }
-    state.data.textbook[si].grades.withIndex().toList().symCardRows(3).forEach { row ->
-        Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            row.forEach { (i, g) -> AppFilterChip(selected = i == gi, onClick = { gi = i; bi = 0; srcIdx = 0 }, label = { BiText(g.name) }, modifier = Modifier.weight(1f).fillMaxHeight()) }
-        }
-    }
-    state.data.textbook[si].grades[gi].books.withIndex().toList().symCardRows(3).forEach { row ->
-        Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            row.forEach { (i, b) -> AppFilterChip(selected = i == bi, onClick = { bi = i; srcIdx = 0 }, label = { BiText(b.name) }, modifier = Modifier.weight(1f).fillMaxHeight()) }
-        }
-    }
+    /* v2.53 统一风格：四组选择全走 UniformChipGrid——短标签三等分
+       同宽同高、统一 8dp 分隔对称对齐；长汉字（如当前单元全名）
+       放不下统一成贯穿整行的长条，不再挤成竖椭圆大小不一 */
+    UniformChipGrid(state.data.textbook, labelOf = { it.name }, selectedOf = { i, _ -> i == si }) { i, _ -> si = i; gi = 0; bi = 0; srcIdx = 0 }
+    UniformChipGrid(state.data.textbook[si].grades, labelOf = { it.name }, selectedOf = { i, _ -> i == gi }) { i, _ -> gi = i; bi = 0; srcIdx = 0 }
+    UniformChipGrid(state.data.textbook[si].grades[gi].books, labelOf = { it.name }, selectedOf = { i, _ -> i == bi }) { i, _ -> bi = i; srcIdx = 0 }
     GroupLabel("内容来源（英语 / 成语 / 汉字）")
-    srcs.withIndex().toList().symCardRows(3).forEach { row ->
-        Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            row.forEach { (i, s) -> AppFilterChip(selected = i == srcIdx, onClick = { srcIdx = i }, label = { BiText(s.name) }, modifier = Modifier.weight(1f).fillMaxHeight()) }
-        }
-    }
-    Text("当前来源共 ${srcs[srcIdx].words.size} 个词，游戏题目从这里出。", fontSize = 13.sp, modifier = Modifier.padding(vertical = 6.dp))
+    UniformChipGrid(srcs, labelOf = { it.name }, selectedOf = { i, _ -> i == srcIdx }) { i, _ -> srcIdx = i }
+    Text("当前来源共 ${srcs[srcIdx].words.size} 个词，游戏题目从这里出。点游戏直接开玩；玩法说明在设置→学习工具与提醒→游戏帮助说明。", fontSize = 13.sp, modifier = Modifier.padding(vertical = 6.dp))
     AdaptiveCardRows(GAME_LIST) { g ->
-        Card(Modifier.fillMaxWidth().clickable { setupGame = g }) {
+        /* v2.52：点卡片直接开玩（用已保存设置）；长说明移设置→游戏帮助说明，
+           卡片只留名字+成绩行，文字显式 onSurface 防浅底白字看不清 */
+        Card(Modifier.fillMaxWidth().clickable {
+            GameNav.srcSi = si; GameNav.srcGi = gi; GameNav.srcBi = bi
+            onPlay(g.id, srcs[srcIdx])
+        }) {
             Column(Modifier.padding(horizontal = spec.rowPadHDp.dp, vertical = spec.rowPadVDp.dp)) {
-                /* v2.23: game-card title bilingual (name + English subtitle) */
-                BiText(g.name, fontSize = spec.fsGameCardSp.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (spec.fsGameCardSp * 0.03).sp, textAlign = TextAlign.Start)
-                Text("最佳 ${bestScore(state, g.id)} 分 · ${DIFF_NAMES[gameDiff(state, g.id)]} · 速度 ${gameSpeed(state, g.id)} · ${gameTimeLabel(gameTimeChoice(state, g.id))}", fontSize = 12.sp)
-                Text(g.desc, fontSize = 13.sp)
+                BiText(g.name, color = MaterialTheme.colorScheme.onSurface, fontSize = spec.fsGameCardSp.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (spec.fsGameCardSp * 0.03).sp, textAlign = TextAlign.Start)
+                Text("最佳 ${bestScore(state, g.id)} 分 · ${DIFF_NAMES[gameDiff(state, g.id)]} · 速度 ${gameSpeed(state, g.id)} · ${gameTimeLabel(gameTimeChoice(state, g.id))} · 点卡片直接玩", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface)
+                Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AppOutlinedButton(onClick = { setupGame = g }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("⚙️ 游戏设置") }
+                    AppOutlinedButton(onClick = {
+                        GameNav.srcSi = si; GameNav.srcGi = gi; GameNav.srcBi = bi
+                        pkSetupFor = g
+                    }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("⚔️ 邀请好友PK") }
+                }
             }
         }
     }
@@ -321,7 +322,7 @@ fun GameSetupDialog(state: AppState, g: GameDef, onClose: () -> Unit, onStart: (
         title = { BiText(g.name) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text(g.desc, fontSize = 13.sp)
+                Text("玩法说明在设置→学习工具与提醒→游戏帮助说明；这里只调本局设置，调好点「开始游戏」，下次点卡片直接按此设置开玩。", fontSize = 13.sp)
                 if (g.id == "listen") {
                     var lmode by remember(g.id) { mutableStateOf(GameNav.presetMode ?: gameSettingStr(state, g.id, "mode", "zh")) }
                     Text("听音模式", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
@@ -972,9 +973,11 @@ fun MoleGame(rt: GameRuntime) {
                     val w = if (optIdx >= 0) r.options.getOrNull(optIdx) else null
                     val isBad = w != null && w.w in eliminated
                     Box(
-                        Modifier.weight(1f).height(96.dp)
-                            .background(Color(0xFF7A4A21), RoundedCornerShape(50))
-                            .border(if (w != null && (w.w == hintWord || (rt.hintAlways && !done && w.w == r.target.w))) 4.dp else 0.dp, Color(0xFFFFD54D), RoundedCornerShape(50))
+                        /* v2.54：地鼠洞真圆 aspectRatio(1)（此前 weightx96 固定高，
+                           窄屏竖椭圆/宽屏横长条）；三列等径对称 */
+                        Modifier.weight(1f).aspectRatio(1f)
+                            .background(Color(0xFF7A4A21), CircleShape)
+                            .border(if (w != null && (w.w == hintWord || (rt.hintAlways && !done && w.w == r.target.w))) 4.dp else 0.dp, Color(0xFFFFD54D), CircleShape)
                             .clickable(enabled = w != null && !isBad && !done) {
                                 if (rt.over || done || w == null) return@clickable
                                 if (w == r.target) {
@@ -1445,7 +1448,7 @@ fun PoliceGame(rt: GameRuntime) {
                 }
             },
             enabled = !dis,
-            modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp).heightIn(min = spec.btnMinHeightDp.dp),
+            modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp).heightIn(min = BTN_H_DP.dp),
             contentPadding = PaddingValues(horizontal = 18.dp, vertical = (spec.btnYDp + 3).dp)
         ) { Text(if (dis) "✕ ${rt.optText(w)}" else rt.optText(w), fontSize = spec.fsOptSp.sp, fontWeight = FontWeight.Bold, letterSpacing = spec.lsOptSp.sp, lineHeight = (spec.fsOptSp * 1.5).sp) }
     }
@@ -1733,7 +1736,7 @@ fun MazeGame(rt: GameRuntime) {
                                 gateMsg = "❌ 答错了，这个选项已排除，扣 1 血。题目不变，再试一次。"
                                 if (rt.hurt(1)) { gateQ = null; rt.finish("💥 血量用完了，没走出迷宫。") }
                             }
-                        }, enabled = !dis, modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp).heightIn(min = spec.btnMinHeightDp.dp),
+                        }, enabled = !dis, modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp).heightIn(min = BTN_H_DP.dp),
                             contentPadding = PaddingValues(horizontal = 18.dp, vertical = (spec.btnYDp + 3).dp)) { Text(if (dis) "✕ ${rt.optText(w)}" else rt.optText(w), fontSize = spec.fsOptSp.sp, fontWeight = FontWeight.Bold, letterSpacing = spec.lsOptSp.sp, lineHeight = (spec.fsOptSp * 1.5).sp) }
                     }
                     if (gateMsg.isNotEmpty()) Text(gateMsg, fontSize = 13.sp)
@@ -1904,8 +1907,9 @@ fun LinkGame(rt: GameRuntime) {
                             else -> Color(0xFF2E8B6E)
                         }
                         Box(
-                            Modifier.weight(1f).height(74.dp).background(bg, RoundedCornerShape(10.dp))
-                                .border(if (idx == selected) 3.dp else if (idx in hintPairCells) 3.dp else 0.dp, if (idx == selected) Color.White else Color(0xFF35C759), RoundedCornerShape(10.dp))
+                            /* v2.54：连连看牌面圆角与全应用按钮主题统一（牌高保留容纳释义） */
+                            Modifier.weight(1f).height(74.dp).background(bg, btnThemeShape())
+                                .border(if (idx == selected) 3.dp else if (idx in hintPairCells) 3.dp else 0.dp, if (idx == selected) Color.White else Color(0xFF35C759), btnThemeShape())
                                 .clickable(enabled = !isGone) { tap(idx) }
                                 .padding(4.dp),
                             contentAlignment = Alignment.Center
@@ -2454,9 +2458,9 @@ fun IpaGame(rt: GameRuntime) {
                     val o = if (optIdx >= 0) options.getOrNull(optIdx) else null
                     val isBad = o != null && o.sym in eliminated
                     Box(
-                        Modifier.weight(1f).height(96.dp)
-                            .background(Color(0xFF7A4A21), RoundedCornerShape(50))
-                            .border(if (o != null && (o.sym == hintSym || (rt.hintAlways && !done && o.sym == roundD.sym))) 4.dp else 0.dp, Color(0xFFFFD54D), RoundedCornerShape(50))
+                        Modifier.weight(1f).aspectRatio(1f)
+                            .background(Color(0xFF7A4A21), CircleShape)
+                            .border(if (o != null && (o.sym == hintSym || (rt.hintAlways && !done && o.sym == roundD.sym))) 4.dp else 0.dp, Color(0xFFFFD54D), CircleShape)
                             .clickable(enabled = o != null && !isBad && !done) {
                                 if (rt.over || done || o == null) return@clickable
                                 if (o.sym == roundD.sym) {
@@ -2814,7 +2818,7 @@ fun ListenGame(rt: GameRuntime) {
                             if (rt.hurt(1)) rt.finish("💥 血量用完了！")
                         }
                     },
-                    modifier = Modifier.weight(1f).fillMaxHeight().height(64.dp), enabled = !isBad && !done
+                    modifier = Modifier.weight(1f).fillMaxHeight().height(BTN_H_DP.dp), enabled = !isBad && !done
                 ) {
                     Text((if (isBad) "✗ $opt" else opt), fontSize = if (r.mode == "zh") 22.sp else 16.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                 }
@@ -3000,7 +3004,7 @@ fun ChainGame(rt: GameRuntime) {
                             if (rt.hurt(1)) rt.finish("💥 血量用完了！")
                         }
                     },
-                    modifier = Modifier.weight(1f).fillMaxHeight().height(64.dp), enabled = !isBad && !done
+                    modifier = Modifier.weight(1f).fillMaxHeight().height(BTN_H_DP.dp), enabled = !isBad && !done
                 ) {
                     Text((if (isBad) "✗ $opt" else opt), fontSize = 16.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                 }
