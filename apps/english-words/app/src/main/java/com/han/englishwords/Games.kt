@@ -1704,11 +1704,11 @@ fun MazeGame(rt: GameRuntime) {
     }
     /* v2.47 游戏操作圆形方向钮（霓虹正圆，等径 52dp） */
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
-        NeonRoundOpButton("⬆", onClick = { tryMove(me.first, me.second - 1) }, sizeDp = 52)
+        NeonRoundOpButton("⬆", onClick = { tryMove(me.first, me.second - 1) }, sizeDp = BTN_H_DP)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-            NeonRoundOpButton("⬅", onClick = { tryMove(me.first - 1, me.second) }, sizeDp = 52)
-            NeonRoundOpButton("⬇", onClick = { tryMove(me.first, me.second + 1) }, sizeDp = 52)
-            NeonRoundOpButton("➡", onClick = { tryMove(me.first + 1, me.second) }, sizeDp = 52)
+            NeonRoundOpButton("⬅", onClick = { tryMove(me.first - 1, me.second) }, sizeDp = BTN_H_DP)
+            NeonRoundOpButton("⬇", onClick = { tryMove(me.first, me.second + 1) }, sizeDp = BTN_H_DP)
+            NeonRoundOpButton("➡", onClick = { tryMove(me.first + 1, me.second) }, sizeDp = BTN_H_DP)
         }
     }
     if (feedback.isNotEmpty()) Text(feedback, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))

@@ -144,22 +144,15 @@ fun Modifier.clickAnimLayer(source: MutableInteractionSource): Modifier {
     val style = clickAnimNormalize(LocalClickAnim.current)
     if (style == "none") return this
     val pressed by source.collectIsPressedAsState()
-    val targetScale = when (style) {
-        "bounce" -> if (pressed) 0.92f else 1f
-        "elastic" -> if (pressed) 0.88f else 1f
-        "flip" -> if (pressed) 0.97f else 1f
-        "glow" -> if (pressed) 0.98f else 1f
-        else -> if (pressed) 0.985f else 1f /* ripple */
+    /* v2.48 挤压回弹：按下横胀纵扁、松手弹簧过冲（bounce/elastic 更夸张） */
+    val squashAmt = when (style) { "elastic" -> 0.10f; "bounce" -> 0.07f; "flip" -> 0.03f; "glow" -> 0.02f; else -> 0.015f }
+    val animSpec = when (style) {
+        "elastic" -> spring<Float>(dampingRatio = 0.28f, stiffness = 350f)
+        "bounce" -> spring(dampingRatio = 0.42f, stiffness = 520f)
+        else -> spring(dampingRatio = 0.6f, stiffness = 600f)
     }
-    val scale by animateFloatAsState(
-        targetValue = targetScale,
-        animationSpec = when (style) {
-            "elastic" -> spring(dampingRatio = 0.28f, stiffness = 350f)
-            "bounce" -> spring(dampingRatio = 0.45f, stiffness = 500f)
-            else -> spring(dampingRatio = 0.7f, stiffness = 600f)
-        },
-        label = "clickAnimScale"
-    )
+    val btnScaleX by animateFloatAsState(if (pressed) 1f + squashAmt * 0.45f else 1f, animSpec, label = "clickAnimScaleX")
+    val btnScaleY by animateFloatAsState(if (pressed) 1f - squashAmt else 1f, animSpec, label = "clickAnimScaleY")
     val rotY by animateFloatAsState(
         targetValue = if (style == "flip" && pressed) 14f else 0f,
         animationSpec = spring(dampingRatio = 0.5f, stiffness = 450f),
@@ -170,9 +163,10 @@ fun Modifier.clickAnimLayer(source: MutableInteractionSource): Modifier {
         animationSpec = tween(durationMillis = 140),
         label = "clickAnimGlow"
     )
-    return this.graphicsLayer {
-        scaleX = scale
-        scaleY = scale
+    val fxEff = LocalFxEff.current
+    return this.neonRingFx(fxEff, pressed).graphicsLayer {
+        scaleX = btnScaleX
+        scaleY = btnScaleY
         rotationY = rotY
         cameraDistance = 12f * density
         if (glow > 0f) {
@@ -747,15 +741,17 @@ fun gradTextStyle(): TextStyle =
 /* Adaptive button typography per group (mirror web --fs-* vars / letter-spacing). */
 data class BtnType(val fontSp: Double, val lsSp: Double, val weight: FontWeight, val minHDp: Int, val padVDp: Int, val padHDp: Int)
 
+/* v2.48 统一协调：所有组最小高/内边距对齐尺寸令牌（标准 56/芯片 48，
+   内边距统一 12×8），只保留字号层级——治按钮有的大有的小 */
 fun btnTypeFor(spec: LayoutSpec, group: String): BtnType = when (group) {
-    "sect" -> BtnType(spec.fsSectSp, spec.lsSectSp, FontWeight.ExtraBold, spec.btnMinHeightDp, spec.sectYDp + 2, 10)
-    "cat", "mod" -> BtnType(spec.fsCatSp, spec.lsCatSp, FontWeight.ExtraBold, spec.btnMinHeightDp, spec.btnYDp + 3, 6)
-    "act" -> BtnType(spec.fsActSp, spec.lsActSp, FontWeight.ExtraBold, spec.btnMinHeightDp, spec.btnYDp + 3, 4)
-    "ctrl" -> BtnType(spec.fsCtrlSp, spec.lsCtrlSp, FontWeight.ExtraBold, spec.btnMinHeightSmDp, maxOf(8, spec.btnYDp - 1), 8)
-    "nav" -> BtnType(spec.fsNavSp, spec.lsNavSp, FontWeight.ExtraBold, spec.btnMinHeightDp + 6, spec.btnYDp + 4, 4)
-    "opt" -> BtnType(spec.fsOptSp, spec.lsOptSp, FontWeight.Bold, spec.btnMinHeightDp, spec.btnYDp + 3, 18)
-    "chip" -> BtnType(spec.fsChipSp, spec.lsChipSp, FontWeight.Bold, 46, 11, 18)
-    else -> BtnType(spec.fsBigSp, spec.lsBigSp, FontWeight.ExtraBold, spec.btnMinHeightSmDp, spec.btnYDp + 2, 10)
+    "sect" -> BtnType(spec.fsSectSp, spec.lsSectSp, FontWeight.ExtraBold, BTN_H_DP, BTN_PAD_V_DP, BTN_PAD_H_DP)
+    "cat", "mod" -> BtnType(spec.fsCatSp, spec.lsCatSp, FontWeight.ExtraBold, BTN_H_DP, BTN_PAD_V_DP, BTN_PAD_H_DP)
+    "act" -> BtnType(spec.fsActSp, spec.lsActSp, FontWeight.ExtraBold, BTN_H_DP, BTN_PAD_V_DP, BTN_PAD_H_DP)
+    "ctrl" -> BtnType(spec.fsCtrlSp, spec.lsCtrlSp, FontWeight.ExtraBold, BTN_H_DP, BTN_PAD_V_DP, BTN_PAD_H_DP)
+    "nav" -> BtnType(spec.fsNavSp, spec.lsNavSp, FontWeight.ExtraBold, BTN_H_DP, BTN_PAD_V_DP, BTN_PAD_H_DP)
+    "opt" -> BtnType(spec.fsOptSp, spec.lsOptSp, FontWeight.Bold, BTN_H_DP, BTN_PAD_V_DP, BTN_PAD_H_DP)
+    "chip" -> BtnType(spec.fsChipSp, spec.lsChipSp, FontWeight.Bold, BTN_CHIP_H_DP, BTN_PAD_V_DP, BTN_PAD_H_DP)
+    else -> BtnType(spec.fsBigSp, spec.lsBigSp, FontWeight.ExtraBold, BTN_H_DP, BTN_PAD_V_DP, BTN_PAD_H_DP)
 }
 
 /* 功能页顶部说明卡 (v2.24 / web v33): 按钮说明从列表页移入子页面顶部。 */
@@ -1395,18 +1391,21 @@ fun AppButton(
     val pressed by animSource.collectIsPressedAsState()
     val neonMod = Modifier.neonGlowFx(fxEff, pressed, enabled = enabled)
     val effBorder = border ?: neonBtnBorder()
+    /* v2.48 统一：高 56、内边距 12×8、形状跟旗舰主题（三星方圆/苹果胶囊） */
+    val themeShape = uiThemeOf(fxEff.uiTheme).btnCornerDp.let { if (it >= 999) RoundedCornerShape(50) else RoundedCornerShape(it.dp) }
+    val uniPad = PaddingValues(horizontal = BTN_PAD_H_DP.dp, vertical = BTN_PAD_V_DP.dp)
     if (!gradOn) {
-        androidx.compose.material3.Button(onClick = onClick, modifier = modifier.heightIn(min = 48.dp).then(neonMod).clickAnimLayer(animSource), enabled = enabled, colors = colors ?: ButtonDefaults.buttonColors(), elevation = elevation, border = effBorder, shape = shape, contentPadding = contentPadding, interactionSource = animSource, content = { CenteredBtnText { content() } })
+        androidx.compose.material3.Button(onClick = onClick, modifier = modifier.heightIn(min = BTN_H_DP.dp).then(neonMod).clickAnimLayer(animSource), enabled = enabled, colors = colors ?: ButtonDefaults.buttonColors(), elevation = elevation, border = effBorder, shape = themeShape, contentPadding = uniPad, interactionSource = animSource, content = { CenteredBtnText { content() } })
         return
     }
     val spec = LocalLayoutSpec.current
     val bt = btnTypeFor(spec, "all")
     androidx.compose.material3.Button(
         onClick = onClick,
-        modifier = modifier.heightIn(min = bt.minHDp.dp).then(neonMod).gradBg("all", shape).clickAnimLayer(animSource),
+        modifier = modifier.heightIn(min = BTN_H_DP.dp).then(neonMod).gradBg("all", themeShape).clickAnimLayer(animSource),
         enabled = enabled,
         colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent, contentColor = gradTextColor()),
-        elevation = elevation, border = effBorder, shape = shape, contentPadding = contentPadding,
+        elevation = elevation, border = effBorder, shape = themeShape, contentPadding = uniPad,
         interactionSource = animSource,
         content = {
             androidx.compose.runtime.CompositionLocalProvider(
@@ -1434,20 +1433,22 @@ fun AppOutlinedButton(
     val pressed by animSource.collectIsPressedAsState()
     val neonMod = Modifier.neonGlowFx(fxEff, pressed, enabled = enabled)
     val effBorder = border ?: neonBtnBorder()
+    val themeShape = uiThemeOf(fxEff.uiTheme).btnCornerDp.let { if (it >= 999) RoundedCornerShape(50) else RoundedCornerShape(it.dp) }
+    val uniPad = PaddingValues(horizontal = BTN_PAD_H_DP.dp, vertical = BTN_PAD_V_DP.dp)
     if (!gradOn) {
         /* v2.35 所有按钮有背景色：描边按钮默认主题容器色填充（不再透明） */
         val filled = colors ?: ButtonDefaults.outlinedButtonColors(containerColor = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer)
-        androidx.compose.material3.OutlinedButton(onClick = onClick, modifier = modifier.heightIn(min = 48.dp).then(neonMod).clickAnimLayer(animSource), enabled = enabled, colors = filled, border = effBorder, shape = shape, contentPadding = contentPadding, interactionSource = animSource, content = { CenteredBtnText { content() } })
+        androidx.compose.material3.OutlinedButton(onClick = onClick, modifier = modifier.heightIn(min = BTN_H_DP.dp).then(neonMod).clickAnimLayer(animSource), enabled = enabled, colors = filled, border = effBorder, shape = themeShape, contentPadding = uniPad, interactionSource = animSource, content = { CenteredBtnText { content() } })
         return
     }
     val spec = LocalLayoutSpec.current
     val bt = btnTypeFor(spec, "all")
     androidx.compose.material3.OutlinedButton(
         onClick = onClick,
-        modifier = modifier.heightIn(min = bt.minHDp.dp).then(neonMod).gradBg("all", shape).clickAnimLayer(animSource),
+        modifier = modifier.heightIn(min = BTN_H_DP.dp).then(neonMod).gradBg("all", themeShape).clickAnimLayer(animSource),
         enabled = enabled,
         colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.Transparent, contentColor = gradTextColor()),
-        border = effBorder, shape = shape, contentPadding = contentPadding,
+        border = effBorder, shape = themeShape, contentPadding = uniPad,
         interactionSource = animSource,
         content = {
             androidx.compose.runtime.CompositionLocalProvider(
@@ -1475,7 +1476,7 @@ fun AppFilterChip(
         /* v2.47 芯片胶囊圆 + 霓虹描边/辉光（选中描边点亮） */
         val fxEff = LocalFxEff.current
         val pressed by animSource.collectIsPressedAsState()
-        val chipMod = modifier.fillMaxWidth().heightIn(min = 40.dp).neonGlowFx(fxEff, pressed, selected, enabled).clickAnimLayer(animSource)
+        val chipMod = modifier.fillMaxWidth().heightIn(min = BTN_CHIP_H_DP.dp).neonGlowFx(fxEff, pressed, selected, enabled).clickAnimLayer(animSource)
         val effBorder = border ?: neonBtnBorder(selected)
         if (effBorder != null) {
             androidx.compose.material3.FilterChip(selected = selected, onClick = onClick, label = centeredLabel, modifier = chipMod, enabled = enabled, colors = colors ?: FilterChipDefaults.filterChipColors(), shape = RoundedCornerShape(50), border = effBorder, interactionSource = animSource)
@@ -1933,13 +1934,14 @@ class Store(private val context: Context) {
             aurora = o.optBoolean("aurora", true), beam = o.optBoolean("beam", true),
             island = o.optBoolean("island", true), tilt = o.optBoolean("tilt", true),
             intensity = o.optString("intensity", "standard"), powerSave = o.optBoolean("powerSave", false),
-            neonScheme = o.optString("neonScheme", "cyber"), darkNeon = o.optBoolean("darkNeon", false)
+            neonScheme = o.optString("neonScheme", "cyber"), darkNeon = o.optBoolean("darkNeon", false),
+            uiTheme = o.optString("uiTheme", "samsung")
         ))
     }
     fun saveFx(s: FxSettings) {
         val n = fxNormalize(s)
         putJson("fx", JSONObject().put("master", n.master).put("particles", n.particles).put("aurora", n.aurora)
-            .put("beam", n.beam).put("island", n.island).put("tilt", n.tilt).put("intensity", n.intensity).put("powerSave", n.powerSave).put("neonScheme", n.neonScheme).put("darkNeon", n.darkNeon))
+            .put("beam", n.beam).put("island", n.island).put("tilt", n.tilt).put("intensity", n.intensity).put("powerSave", n.powerSave).put("neonScheme", n.neonScheme).put("darkNeon", n.darkNeon).put("uiTheme", n.uiTheme))
     }
     fun loadHomeStyle(): String = prefs.getString("homeStyle", "auto") ?: "auto"
     fun saveHomeStyle(v: String) { prefs.edit().putString("homeStyle", v).apply() }

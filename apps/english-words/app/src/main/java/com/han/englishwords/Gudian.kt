@@ -862,7 +862,7 @@ fun SettingsValueButton(text: String, modifier: Modifier = Modifier, onClick: ()
     NeonCapsuleButton(
         onClick = onClick,
         modifier = modifier.width(SETTINGS_VALUE_WIDTH_DP.dp),
-        minHeightDp = 42
+        minHeightDp = BTN_CHIP_H_DP
     ) { Text(text, fontSize = circleZhFitSp(text, 13f).sp, fontWeight = FontWeight.Bold, color = neonBtnContentColor(false), textAlign = TextAlign.Center, maxLines = 1) }
 }
 
@@ -908,7 +908,7 @@ fun SettingsValueRow(label: String, valueText: String, onClick: () -> Unit) {
                 NeonRoundOpButton(valueText, onClick = {}, selected = valueText == "开", passive = true)
             } else {
                 Text(valueText, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-                NeonNavIconCircle("›", false, sizeDp = 32)
+                NeonNavIconCircle("›", false, sizeDp = BTN_NAV_DP)
             }
         }
         androidx.compose.material3.HorizontalDivider(
@@ -1112,8 +1112,20 @@ fun SettingsScreen(state: AppState, theme: ThemeSettings, bg: BgSettings, setThe
         }
         /* v2.46 版二霓虹电竞视觉效果组：霓虹配色/总开关/粒子(默认开)/光晕/流光/灵动岛/倾斜/强度/省电；
            v2.47 按钮风格轮：按钮统一霓虹正圆、默认浅色背景（背景主题可切深色霓虹） */
-        SettingsSubGroup("视觉效果 · 霓虹电竞", "⚡", defaultOpen = false) {
+        SettingsSubGroup("视觉效果 · 旗舰主题", "⚡", defaultOpen = false) {
             val fxn = fxNormalize(fx)
+            /* v2.48 双旗舰主题：三星（大圆角方圆+鲜明极光）/苹果（毛玻璃
+               胶囊+柔和粉彩）/霓虹经典，三等宽等高按钮即时切换 */
+            Text("旗舰主题（当前：${uiThemeLabel(fxn.uiTheme)}）", fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
+            Row(Modifier.fillMaxWidth().padding(top = 6.dp).height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                uiThemes().forEach { th ->
+                    val sel = fxn.uiTheme == th.id
+                    AppOutlinedButton(onClick = { setFx(fxn.copy(uiTheme = th.id)) }, modifier = Modifier.weight(1f).fillMaxHeight()) {
+                        Text((if (sel) "● " else "") + th.name, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                    }
+                }
+            }
+            Text("三星旗舰：大圆角方圆按钮 + 蓝紫粉鲜明极光背景；苹果旗舰：毛玻璃胶囊按钮 + 柔和粉彩光晕；霓虹经典：v2.47 霓虹描边正圆。三版按钮尺寸统一（标准 56 / 芯片 48 / 操作钮 52），切换不跳版。", fontSize = 12.sp)
             Text("版二「霓虹电竞」视觉 + v2.47 按钮风格（霓虹描边发光正圆）：全应用按钮为霓虹描边圆钮（按压辉光扩散、选中整圆点亮），默认浅色背景（深色霓虹可在下方切换）；霓虹玻璃卡、星尘粒子（默认开，帧率低自动减粒直至停用保流畅）、扫光按钮、3D 倾斜单词卡、霓虹灵动岛答题反馈与连击、战绩数字滚动、列表交错入场。关总开关或把动效强度设为「关」可全部停用并回到水晶浅色（水晶 12 配色仍在上方配色方案里可选）；省电降级会关掉粒子、光晕、倾斜与按钮辉光扩散。所有选择保存在本机、立刻生效。", fontSize = 13.sp)
             Text("背景主题（当前：${fxThemeLabel(fxn.darkNeon)}）", fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
             Row(Modifier.fillMaxWidth().padding(top = 6.dp).height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -1259,8 +1259,47 @@ data class FxSettings(
     /* v2.47 按钮风格轮：默认浅色背景 + 霓虹正圆按钮；darkNeon=true 切回
        v2.46 深色霓虹底（设置「视觉效果」组可切）。旧 fx JSON 无此键时
        按默认 false（浅色）读，其余旧值原样保留。 */
-    val darkNeon: Boolean = false
+    val darkNeon: Boolean = false,
+    /* v2.48 旗舰主题：samsung=三星旗舰（One UI 大圆角方圆+鲜明极光，
+       默认）/ apple=苹果旗舰（毛玻璃胶囊+柔和粉彩）/ neon=霓虹经典
+       （v2.47 语言保留）。旧 fx JSON 无此键按 samsung 读。 */
+    val uiTheme: String = "samsung"
 )
+
+/* v2.48 统一按钮尺寸令牌（全应用唯一口径，治「按钮有的大有的小」）：
+   标准/主CTA/学习选项统一 56dp 高、筛选芯片 48dp、圆形操作钮 52dp、
+   底部导航图标底 48dp、游戏方向键 56dp/攻击键 64dp（唯一层级例外）。
+   两版旗舰主题共用同一套尺寸，只换形状/材质/背景，切换不跳版。 */
+const val BTN_H_DP = 56
+const val BTN_CHIP_H_DP = 48
+const val BTN_OP_DP = 52
+const val BTN_NAV_DP = 48
+const val BTN_PAD_H_DP = 12
+const val BTN_PAD_V_DP = 8
+
+/* v2.48 旗舰主题令牌：三星=大圆角方圆(squircle 26dp)+鲜明蓝紫粉极光+
+   饱和渐变点亮；苹果=全胶囊+毛玻璃白+柔和粉彩光晕+细描边。
+   背景三段渐变 + 三团光斑色/强度 + 按钮/卡片圆角，Fx.kt 背景层与
+   按钮壳共用，纯逻辑可测。 */
+data class UiThemeTokens(
+    val id: String, val name: String,
+    val bgTop: Long, val bgMid: Long, val bgBottom: Long,
+    val blobA: Long, val blobB: Long, val blobC: Long, val blobAlpha: Float,
+    val btnCornerDp: Int, val opCornerDp: Int, val cardCornerDp: Int,
+    val borderDp: Float, val glassAlpha: Float
+)
+
+fun uiThemes(): List<UiThemeTokens> = listOf(
+    UiThemeTokens("samsung", "三星旗舰", 0xFFE3EBFF, 0xFFF4F7FF, 0xFFE7E2FF,
+        0xFF2F6BFF, 0xFF8B5CF6, 0xFFFF4FA3, 0.34f, 26, 18, 28, 1.6f, 0.78f),
+    UiThemeTokens("apple", "苹果旗舰", 0xFFF5F5F7, 0xFFFFFFFF, 0xFFEEF1F6,
+        0xFFB8D4FF, 0xFFFFD6E8, 0xFFC9F2E4, 0.30f, 999, 999, 22, 1.0f, 0.66f),
+    UiThemeTokens("neon", "霓虹经典", 0xFFE9F1FF, 0xFFF2F7FF, 0xFFE2ECFF,
+        0xFF00F0FF, 0xFFFF2EA6, 0xFF8B5CF6, 0.15f, 999, 999, 18, 1.5f, 0.72f)
+)
+
+fun uiThemeOf(id: String): UiThemeTokens = uiThemes().firstOrNull { it.id == id } ?: uiThemes()[0]
+fun uiThemeLabel(id: String): String = uiThemeOf(id).name
 
 /* 版二 4 套霓虹配色（与版二演示同值）：a 主霓虹 / b 副霓虹 / c 第三色 */
 data class NeonScheme(val id: String, val name: String, val a: Long, val b: Long, val c: Long)
@@ -1315,18 +1354,21 @@ data class FxEffective(
     /* v2.47：darkBg=true 走深色霓虹底（darkVars + 深色背景层），false 为
        默认浅色底；glow=按钮霓虹辉光扩散（省电时关，只留静态描边+柔影）。 */
     val darkBg: Boolean = false,
-    val glow: Boolean = false
+    val glow: Boolean = false,
+    /* v2.48 当前旗舰主题 id（samsung/apple/neon），背景层与按钮壳共用 */
+    val uiTheme: String = "samsung"
 )
 
 fun fxNormalize(s: FxSettings): FxSettings = s.copy(
     intensity = if (s.intensity in listOf("off", "standard", "flashy")) s.intensity else "standard",
-    neonScheme = neonSchemeOf(s.neonScheme).id
+    neonScheme = neonSchemeOf(s.neonScheme).id,
+    uiTheme = uiThemeOf(s.uiTheme).id
 )
 
 fun fxEffective(raw: FxSettings): FxEffective {
     val s = fxNormalize(raw)
     if (!s.master || s.intensity == "off") {
-        return FxEffective(false, false, false, false, false, false, false, false, false, 1f, darkBg = false, glow = false)
+        return FxEffective(false, false, false, false, false, false, false, false, false, 1f, darkBg = false, glow = false, uiTheme = s.uiTheme)
     }
     val flashy = s.intensity == "flashy"
     return FxEffective(
@@ -1341,7 +1383,8 @@ fun fxEffective(raw: FxSettings): FxEffective {
         shine = true,
         durScale = when { s.powerSave -> 0.6f; flashy -> 1.3f; else -> 1f },
         darkBg = s.darkNeon,
-        glow = !s.powerSave
+        glow = !s.powerSave,
+        uiTheme = s.uiTheme
     )
 }
 
@@ -3146,6 +3189,13 @@ const val DEV_DOC_APP = "晓寒词典"
 const val DEV_DOC_RULE = "每增加新功能，本文件同步更新（开发进度实时追加，最新版本在最上面）。"
 
 val DEV_DOC_PROGRESS: List<DevProgress> = listOf(
+    DevProgress("v2.48", "2026-12-29", "按钮统一协调等分对称 + 炫酷动画 + 三星/苹果旗舰双主题", listOf(
+        "作者 2026-12-29 要求：APK 版按钮重新做统一协调（此前有的大有的小、不对称），加炫酷动画特效；布局背景按新学美学改版，设计两版主题：三星旗舰风格 + 苹果旗舰风格。",
+        "统一尺寸令牌（Logic.kt 唯一口径）：标准/主 CTA/学习选项 56dp、筛选芯片 48dp、圆形操作钮 52dp、底部导航图标底 48dp、游戏方向键 56dp/攻击键 64dp；统一内边距 12×8；btnTypeFor 各组最小高与内边距全部对齐令牌（此前 40–64dp 五种高度、内边距各组不同是参差根源）。等分对称：等宽行 weight+IntrinsicSize.Max 等高约束保留并复核，末行同径/拉长规则不变（anbj01）。",
+        "炫酷动画（motion_design/ui_design_elements 原理原创实现）：按压挤压回弹（横向微胀+纵向压扁、松手弹簧过冲）、按压光环扩散（霓虹环逐圈放大淡出）、扫光带掠过、辉光扩散保留；入场交错、流光边框、粒子、倾斜、灵动岛保留。省电/关动效时全部停用只留静态描边。",
+        "双旗舰主题（设置→视觉效果→旗舰主题，三等宽按钮即时切换并保存）：三星旗舰（默认，One UI 风：大圆角方圆按钮、鲜明蓝紫粉极光背景、饱和渐变点亮、浮起柔影）；苹果旗舰（毛玻璃胶囊按钮、柔和粉彩光晕、细描边、极简留白）；霓虹经典保留为第三档（v2.47 语言）。两版共用同一套按钮尺寸，切换不跳版；背景层、按钮壳、玻璃卡、流光边框、灵动岛全部跟随主题令牌。",
+        "帮助同步：新增「旗舰主题：三星/苹果双版 + 按钮统一」条目；版本号 v2.48（versionCode 51，可覆盖安装数据保留），手表同步升版；固定签名不变。真机复测点：两版主题切换、按钮等高对齐、按压动画跟手与帧率。"
+    )),
     DevProgress("v2.47", "2026-12-19", "按钮统一「霓虹描边发光」正圆 + 默认浅色背景（用户选定演示套 1）", listOf(
         "用户选定规格（按钮风格演示套 1，2026-12-19 选定）：霓虹描边发光（描边+外发光、按压辉光扩散），正圆（网格等径正圆、双语圆内排布长英文自动缩小、主 CTA 胶囊圆、设置行内圆形操作钮、底部导航圆形图标底），浅色背景默认，省电默认关（开关保留）。本轮按此规格全应用落地。",
         "统一圆形按钮组件（Fx.kt 视觉层新增）：NeonCircleButton（CircleShape + aspectRatio 等径约束 + 霓虹渐变描边 + 外发光辉光 + interactionSource 按压缩放/辉光扩散动画）、NeonCapsuleButton（主 CTA/学习选项胶囊圆）、NeonOptionButton（胶囊+圆形字母徽标）、NeonRoundOpButton（设置行 46dp 圆形操作钮）、NeonNavIconCircle（底部导航 42dp 圆形图标底）；常态/按压/禁用/选中四态齐全（禁用降透明去辉光、选中整圆霓虹渐变点亮）。AppButton/AppOutlinedButton/AppFilterChip 统一接入霓虹描边+辉光（neonGlowFx），全应用按钮同一语言；自定义按钮图片/渐变优先规则不变（图片仍盖过霓虹底，辉光描边保留）。",

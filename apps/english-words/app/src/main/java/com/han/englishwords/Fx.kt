@@ -194,11 +194,14 @@ fun FxBackgroundLayer(eff: FxEffective, accent: Color, accent2: Color) {
     val na = Color(neon.a); val nb = Color(neon.b); val nc = Color(neon.c)
     /* 霓虹底：v2.47 默认浅色（浅蓝白渐变），eff.darkBg 时深色霓虹底；
        关总开关时本层不绘制、回水晶浅色 */
+    /* v2.48 旗舰主题背景：三星=蓝紫粉鲜明极光底，苹果=粉彩毛玻璃底，
+       霓虹经典=原浅蓝白底；深色霓虹开启时仍走深色底 */
+    val theme = uiThemeOf(eff.uiTheme)
     Canvas(Modifier.fillMaxSize()) {
         if (eff.darkBg) {
             drawRect(Brush.verticalGradient(listOf(Color(0xFF05070F), Color(0xFF0A0F24), Color(0xFF070A18))))
         } else {
-            drawRect(Brush.verticalGradient(listOf(Color(0xFFE9F1FF), Color(0xFFF2F7FF), Color(0xFFE2ECFF))))
+            drawRect(Brush.verticalGradient(listOf(Color(theme.bgTop), Color(theme.bgMid), Color(theme.bgBottom))))
         }
     }
     if (eff.aurora) {
@@ -215,11 +218,15 @@ fun FxBackgroundLayer(eff: FxEffective, accent: Color, accent2: Color) {
                 )
             }
             val w = size.width; val h = size.height
-            /* 浅色底光斑降透明（演示浅色径向约 0.14），深色底保持 v2.46 强度 */
-            val k = if (eff.darkBg) 1f else 0.5f
-            blob(w * (0.14f + 0.10f * t), h * (0.10f + 0.05f * (1f - t)), w * 0.66f, na, 0.30f * k)
-            blob(w * (0.90f - 0.08f * t), h * (0.32f + 0.06f * t), w * 0.58f, nb, 0.24f * k)
-            blob(w * (0.44f + 0.06f * (1f - t)), h * (0.94f - 0.04f * t), w * 0.52f, nc, 0.20f * k)
+            /* v2.48 光斑走主题令牌：三星鲜明（蓝/紫/粉高透明）、苹果柔和
+               粉彩、霓虹经典低透明；深色底保持 v2.46 霓虹强度 */
+            val k = if (eff.darkBg) 1f else theme.blobAlpha / 0.30f
+            val ca = if (eff.darkBg) na else Color(theme.blobA)
+            val cb = if (eff.darkBg) nb else Color(theme.blobB)
+            val cc = if (eff.darkBg) nc else Color(theme.blobC)
+            blob(w * (0.14f + 0.10f * t), h * (0.10f + 0.05f * (1f - t)), w * 0.66f, ca, 0.30f * k)
+            blob(w * (0.90f - 0.08f * t), h * (0.32f + 0.06f * t), w * 0.58f, cb, 0.24f * k)
+            blob(w * (0.44f + 0.06f * (1f - t)), h * (0.94f - 0.04f * t), w * 0.52f, cc, 0.20f * k)
         }
     }
     if (eff.particles) {
@@ -296,7 +303,7 @@ fun Modifier.beamFx(eff: FxEffective, accent: Color, accent2: Color): Modifier {
         animationSpec = infiniteRepeatable(tween(fxDur(eff, 3200)), RepeatMode.Restart), label = "beamAngle"
     )
     return this.drawBehind {
-        val r = 18.dp.toPx()
+        val r = uiThemeOf(eff.uiTheme).cardCornerDp.dp.toPx()
         val na = Color(neon.a); val nb = Color(neon.b); val nc = Color(neon.c)
         val (ea, eb, ec) = neonEdges(neon, eff.darkBg)
         val brush = Brush.sweepGradient(
@@ -318,7 +325,7 @@ fun Modifier.glassFx(eff: FxEffective): Modifier {
     if (!eff.glass) return this
     val neon = LocalNeon.current
     return this.drawBehind {
-        val r = 18.dp.toPx()
+        val r = uiThemeOf(eff.uiTheme).cardCornerDp.dp.toPx()
         val brush = Brush.verticalGradient(
             neonEdges(neon, eff.darkBg).let { (ga, gb, gc) -> listOf(ga.copy(alpha = if (eff.darkBg) 0.75f else 0.55f), gc.copy(alpha = 0.22f), gb.copy(alpha = if (eff.darkBg) 0.45f else 0.35f)) }
         )
@@ -496,13 +503,43 @@ fun neonBtnBorder(selected: Boolean = false): BorderStroke? {
     else BorderStroke(1.5.dp, neonBorderBrush(neon, eff.darkBg))
 }
 
+/* v2.48 炫酷按压动画（motion_design 挤压回弹原理）：按下横向微胀
+   1.03/纵向压扁 0.94（预备动作），松手弹簧过冲回 1；配合辉光扩散
+   与光环扩散（neonRingFx）三层动效。省电/关动效时静止。 */
 @Composable
-private fun neonBtnScale(pressed: Boolean, eff: FxEffective): Float {
-    val sc by animateFloatAsState(
-        targetValue = if (pressed) 0.93f else 1f,
-        animationSpec = spring(dampingRatio = 0.55f, stiffness = 520f), label = "neonBtnScale"
+private fun neonBtnSquash(pressed: Boolean, eff: FxEffective): Pair<Float, Float> {
+    val sx by animateFloatAsState(
+        targetValue = if (pressed) 1.03f else 1f,
+        animationSpec = spring(dampingRatio = 0.42f, stiffness = 520f), label = "btnSquashX"
     )
-    return if (eff.animOn) sc else 1f
+    val sy by animateFloatAsState(
+        targetValue = if (pressed) 0.94f else 1f,
+        animationSpec = spring(dampingRatio = 0.42f, stiffness = 520f), label = "btnSquashY"
+    )
+    return if (eff.animOn) sx to sy else 1f to 1f
+}
+
+/* v2.48 按压光环扩散：按下瞬间一圈霓虹环从按钮边缘放大淡出 */
+@Composable
+fun Modifier.neonRingFx(eff: FxEffective, pressed: Boolean, enabled: Boolean = true): Modifier {
+    if (!eff.animOn || !eff.glow || !enabled) return this
+    val neon = LocalNeon.current
+    val ring = remember { Animatable(0f) }
+    LaunchedEffect(pressed) {
+        if (pressed) { ring.snapTo(0f); ring.animateTo(1f, tween(fxDur(eff, 460))) }
+    }
+    val p = ring.value
+    if (p <= 0f || p >= 1f) return this
+    return this.drawBehind {
+        val spread = (4f + 26f * p).dp.toPx()
+        val cr = minOf(size.width, size.height) / 2f + spread
+        drawRoundRect(
+            brush = Brush.linearGradient(listOf(Color(neon.a).copy(alpha = 0.55f * (1f - p)), Color(neon.b).copy(alpha = 0.55f * (1f - p)))),
+            topLeft = Offset(-spread, -spread),
+            size = androidx.compose.ui.geometry.Size(size.width + spread * 2, size.height + spread * 2),
+            cornerRadius = CornerRadius(cr, cr), style = Stroke(width = 2.4.dp.toPx())
+        )
+    }
 }
 
 @Composable
@@ -522,7 +559,15 @@ private fun NeonBtnShell(
     val neon = LocalNeon.current
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
-    val scale = neonBtnScale(pressed, eff)
+    val (squashX, squashY) = neonBtnSquash(pressed, eff)
+    /* v2.48 主题形状：三星=大圆角方圆（胶囊位 26dp/圆位 18dp 方圆），
+       苹果/霓虹=全胶囊/正圆。尺寸不变，切换不跳版 */
+    val theme = uiThemeOf(eff.uiTheme)
+    val effShape: Shape = when {
+        shape == CircleShape && theme.opCornerDp < 999 -> RoundedCornerShape(theme.opCornerDp.dp)
+        shape != CircleShape && theme.btnCornerDp < 999 -> RoundedCornerShape(theme.btnCornerDp.dp)
+        else -> shape
+    }
     val borderBrush = when {
         !eff.animOn -> Brush.linearGradient(listOf(MaterialTheme.colorScheme.outline, MaterialTheme.colorScheme.outline))
         wrong -> Brush.linearGradient(listOf(Color(0xFFF43F5E), Color(0xFFF43F5E)))
@@ -537,12 +582,13 @@ private fun NeonBtnShell(
     }
     Box(
         modifier
-            .graphicsLayer { scaleX = scale; scaleY = scale; alpha = if (enabled || !interactive) 1f else 0.36f }
+            .graphicsLayer { scaleX = squashX; scaleY = squashY; alpha = if (enabled || !interactive) 1f else 0.36f }
             .neonGlowFx(eff, pressed, selected, enabled || !interactive)
-            .shadow(if (eff.glow && (enabled || !interactive)) 6.dp else 2.dp, shape, clip = false, ambientColor = Color(neon.a), spotColor = Color(neon.a))
-            .clip(shape)
-            .background(bgBrush, shape)
-            .border(1.5.dp, borderBrush, shape)
+            .neonRingFx(eff, pressed, enabled || !interactive)
+            .shadow(if (eff.glow && (enabled || !interactive)) 6.dp else 2.dp, effShape, clip = false, ambientColor = Color(neon.a), spotColor = Color(neon.a))
+            .clip(effShape)
+            .background(bgBrush, effShape)
+            .border(theme.borderDp.dp, borderBrush, effShape)
             .then(if (interactive) Modifier.clickable(interactionSource = source, indication = null, enabled = enabled, role = Role.Button) { onClick() } else Modifier)
             .padding(contentPadding),
         contentAlignment = Alignment.Center
@@ -570,7 +616,7 @@ fun NeonCapsuleButton(
     enabled: Boolean = true,
     selected: Boolean = false,
     wrong: Boolean = false,
-    minHeightDp: Int = 56,
+    minHeightDp: Int = BTN_H_DP,
     content: @Composable () -> Unit
 ) {
     NeonBtnShell(onClick, modifier.heightIn(min = minHeightDp.dp), enabled, selected, wrong, RoundedCornerShape(50), 10.dp, content = content)
@@ -589,10 +635,10 @@ fun NeonOptionButton(
 ) {
     val eff = LocalFxEff.current
     val neon = LocalNeon.current
-    NeonCapsuleButton(onClick = onClick, modifier = modifier, enabled = enabled, selected = selected, wrong = wrong, minHeightDp = 60) {
+    NeonCapsuleButton(onClick = onClick, modifier = modifier, enabled = enabled, selected = selected, wrong = wrong, minHeightDp = BTN_H_DP) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Box(
-                Modifier.size(40.dp).clip(CircleShape)
+                Modifier.size(BTN_NAV_DP.dp).clip(CircleShape)
                     .background(if (selected) Color(NEON_SELECTED_TEXT_ARGB).copy(alpha = 0.18f) else Color.Transparent, CircleShape)
                     .border(1.5.dp, if (selected) Brush.linearGradient(listOf(Color.Transparent, Color.Transparent)) else neonBorderBrush(neon, eff.darkBg), CircleShape),
                 contentAlignment = Alignment.Center
@@ -615,7 +661,7 @@ fun NeonRoundOpButton(
     modifier: Modifier = Modifier,
     selected: Boolean = false,
     enabled: Boolean = true,
-    sizeDp: Int = 46,
+    sizeDp: Int = BTN_OP_DP,
     passive: Boolean = false
 ) {
     NeonBtnShell(onClick, modifier.size(sizeDp.dp), enabled, selected, false, CircleShape, 2.dp, interactive = !passive) {
@@ -628,7 +674,7 @@ fun NeonRoundOpButton(
 
 /* 底部导航圆形图标底（视觉件，点击由外层导航钮承载） */
 @Composable
-fun NeonNavIconCircle(icon: String, selected: Boolean, modifier: Modifier = Modifier, sizeDp: Int = 42) {
+fun NeonNavIconCircle(icon: String, selected: Boolean, modifier: Modifier = Modifier, sizeDp: Int = BTN_NAV_DP) {
     val eff = LocalFxEff.current
     val neon = LocalNeon.current
     Box(
