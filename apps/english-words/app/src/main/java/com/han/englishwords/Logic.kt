@@ -149,7 +149,9 @@ data class AppData(
     val lessons: List<Lesson>, val lookup: Map<String, LookupEntry>,
     val zh: ZhData = ZhData(emptyList(), emptyList(), emptyList(), emptyList()),
     val gudian: GudianData = GudianData(),
-    val waiguo: WaiguoData = WaiguoData()
+    val waiguo: WaiguoData = WaiguoData(),
+    /* v2.61 英语类目词表（雅思/托福/GRE，ECDICT tag 生成，assets/en_categories.json） */
+    val enCats: Map<String, List<String>> = emptyMap()
 )
 
 fun similarity(a: String, b: String): Int {
@@ -3345,6 +3347,17 @@ const val DEV_DOC_APP = "晓寒词典"
 const val DEV_DOC_RULE = "每增加新功能，本文件同步更新（开发进度实时追加，最新版本在最上面）。"
 
 val DEV_DOC_PROGRESS: List<DevProgress> = listOf(
+    DevProgress("v2.61", "2026-12-29", "游戏加全部英语单词类目+雷霆点击发射", listOf(
+        "Han 要求：游戏加所有英语单词类目（雅思、托福、应用场景等）；雷霆战机每点击一次发射子弹。",
+        "新增类目（游戏中心内容来源，所有游戏共用）：雅思 IELTS 5040 词、托福 TOEFL 6974 词、GRE 7504 词（ECDICT 官方 tag 词表生成 assets/en_categories.json，与内置查词库取交集，音标释义齐全）；应用场景全部 + 22 个英文场景（打招呼/打车/酒店/购物/美食/旅游/办公室/医院/银行/求职/面试等，取场景短语关键词去重）；全部考试词库合并、教材全部单词（去重）、全部英语单词（查词库）。原有中考/高考/四级/六级/考研/商务日常、教材本册/单元、成语/汉字/外国人常用词/诗词/收藏/我的词库/错题保留。",
+        "PK 同题复现：新类目来源写入邀请描述并可解析（en-ielts/en-toefl/en-gre/应用场景/全部类），好友同版本可应战同一套题。",
+        "雷霆战机：取消自动开火，每点击一次画面发射一发子弹，拖动只移动不发射。帮助新增「游戏内容来源：全部英语类目」条（15章112条）。版本号 v2.61（versionCode 64，可覆盖安装数据保留），手表同步升版；本地全量编译验证。"
+    )),
+    DevProgress("v2.60", "2026-12-29", "雷霆战机点击发射", listOf(
+        "Han 要求：雷霆战机游戏规则改一下，每点击一次子弹才发射，直接热更新。",
+        "取消自动开火：删除每9帧自动生成子弹；改为点击游戏画面一次发射一发子弹，拖动只移动战机不发射，不点不发射；暂停/结算时点击不发射。",
+        "同步：游戏说明（设置→游戏帮助说明）、游戏内底部说明、帮助「雷霆战机」条同步点击发射口径（15章111条不变）。版本号 v2.60（versionCode 63，可覆盖安装数据保留），手表同步升版；本地全量编译验证。"
+    )),
     DevProgress("v2.59", "2026-12-29", "全局极简UI优化（UI.md）", listOf(
         "Han 提供 UI.md：极简/对称/统一/协调/专业，现代极简主义（Apple/Linear/Notion/Stripe 参考），保留蓝紫品牌、全部功能与数据。",
         "设计系统：新增全局 Design Tokens（UI_*：边距16/间距12/卡片圆角16/按钮圆角14/图标24/边框1dp；品牌柔和蓝紫#6558D3、辅助浅蓝、背景极浅灰白#F7F8FA、白卡、深灰黑主字、中性灰次字、浅灰边框），Material 配色与形状全局统一，黑色模式保留。",

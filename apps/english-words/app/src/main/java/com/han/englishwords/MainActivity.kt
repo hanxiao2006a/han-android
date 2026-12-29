@@ -2097,8 +2097,17 @@ class MainActivity : ComponentActivity() {
                 if (a != null && !lookup.containsKey(k)) lookup[k] = LookupEntry(a.optString(0), a.optString(1), a.optString(2), a.optString(3), a.optInt(4))
             }
         } catch (e: Exception) { /* 补词缺失不影响主数据 */ }
+        /* v2.61 英语类目词表：雅思/托福/GRE（缺失不影响主数据） */
+        val enCats = mutableMapOf<String, List<String>>()
+        try {
+            val co = JSONObject(readDataText(this, "en_categories.json")).optJSONObject("categories")
+            co?.keys()?.forEach { k ->
+                val a = co.optJSONArray(k)
+                if (a != null) enCats[k] = (0 until a.length()).map { a.optString(it) }.filter { it.isNotEmpty() }
+            }
+        } catch (e: Exception) { /* 类目词表缺失时游戏来源自动少这几项 */ }
         /* v2.21: series display order 一年级起点 -> 三年级起点 -> 初中 -> 高中 */
-        return AppData(orderTextbook(textbook), exam, lessons, lookup, loadZhData(), loadGudianData(), loadWaiguoData())
+        return AppData(orderTextbook(textbook), exam, lessons, lookup, loadZhData(), loadGudianData(), loadWaiguoData(), enCats)
     }
 
     private fun loadGudianData(): GudianData {

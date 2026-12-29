@@ -59,7 +59,7 @@ data class GameDef(val id: String, val name: String, val desc: String)
 val GAME_LIST = listOf(
     GameDef("ipa", "🔤 音标游戏·打地鼠", "用所选教材年级册的单词出题（游戏中心顶部或本游戏设置里选教材），听单词发音（或看单词），打中写着正确音标的地鼠；来源词太少时用 48 音标示例词。沿用游戏设置：速度、时间、血量、提示常开都可调；题目自动朗读三遍，可切五遍/十遍，再点已选中的回到一遍。打错扣血不换题。"),
     GameDef("mole", "🐹 打地鼠", "自动朗读正确单词可开/关，新题默认朗读三遍（遍数可切换三遍/五遍/十遍朗读，再点已选中的回到一遍，答对立刻改读下一题；开始前设置和游戏画面里都能切换）。地鼠会一直等你打中正确单词，打错不换题；画面速度 1–100 决定地鼠换位置的快慢。"),
-    GameDef("fighter", "✈️ 雷霆战机", "目标词自动朗读三遍（可切换五遍/十遍朗读，再点已选中的回到一遍），击落立刻改读下一词。敌机在上方慢慢飘，击落目标前不会出现新词；拖动战机（或方向键）自动开火，画面速度 1–100 可调，1 特别特别慢。"),
+    GameDef("fighter", "✈️ 雷霆战机", "目标词自动朗读三遍（可切换五遍/十遍朗读，再点已选中的回到一遍），击落立刻改读下一词。敌机在上方慢慢飘，击落目标前不会出现新词；拖动战机（或方向键）移动，每点击一次画面发射一发子弹，画面速度 1–100 可调，1 特别特别慢。"),
     GameDef("police", "🚓 警察抓小偷", "目标词自动朗读三遍（可切换五遍/十遍朗读，再点已选中的回到一遍），答对前不换题。一个警察同时追 3–5 个小偷：小偷先跑 0.5 秒、彼此隔开一段距离，沿棋盘兜圈子，和警察保持半格距离。答对警察加速，追到半格内抓住；抓到后 10 秒新小偷出现，累计抓满 5 个获胜。"),
     GameDef("frog", "🐸 青蛙过河", "目标词自动朗读三遍（可切换五遍/十遍朗读，再点已选中的回到一遍），跳对前石头不换。点写着正确单词的石头过河；画面速度决定汽车和石头移动的快慢。"),
     GameDef("maze", "🧩 单词迷宫", "目标词和门题自动朗读三遍（可切换五遍/十遍朗读，再点已选中的回到一遍）。在迷宫里收集字母拼出目标词，门题答对前不换；画面速度决定分数减少的快慢。"),
@@ -117,6 +117,41 @@ fun textbookGameSource(state: AppState, si: Int, gi: Int, bi: Int, ui: Int, scop
         GameSource("book", "教材 · ${ser.name} ${g.name}${b.name}（本册全部）", b.allWords)
 }
 
+/* v2.61 全部英语单词类目：雅思/托福/GRE + 应用场景 + 全部合并（缓存只建一次） */
+private var enCatCacheData: AppData? = null
+private var enCatCache: List<GameSource> = emptyList()
+fun englishCategorySources(state: AppState): List<GameSource> {
+    if (enCatCacheData === state.data) return enCatCache
+    val out = mutableListOf<GameSource>()
+    fun lookupWord(w: String): Word? {
+        val e = state.data.lookup[w] ?: state.data.lookup[w.lowercase()] ?: return null
+        if (e.m.isEmpty()) return null
+        return Word(w, e.p, e.m, e.d, e.x)
+    }
+    listOf("ielts" to "🎓 雅思 IELTS", "toefl" to "🎓 托福 TOEFL", "gre" to "🎓 GRE").forEach { (id, name) ->
+        val ws = (state.data.enCats[id] ?: emptyList()).mapNotNull { lookupWord(it) }.distinctBy { it.w.lowercase() }
+        if (ws.size >= 4) out.add(GameSource("en-$id", name, ws))
+    }
+    val scenAll = mutableListOf<Word>()
+    state.data.waiguo.scenariosEn.forEach { sc ->
+        val ws = sc.phrases.flatMap { it.keys }.map { Word(it.w, it.ipa, it.zh, "", "") }
+            .filter { it.w.isNotEmpty() && it.m.isNotEmpty() }.distinctBy { it.w.lowercase() }
+        scenAll.addAll(ws)
+        if (ws.size >= 4) out.add(GameSource("scen-${sc.id}", "🗣️ 应用场景 · ${sc.name}", ws))
+    }
+    val scenDedup = scenAll.distinctBy { it.w.lowercase() }
+    if (scenDedup.size >= 4) out.add(0, GameSource("scen-all", "🗣️ 应用场景 · 全部场景", scenDedup))
+    val examAll = state.data.exam.flatMap { it.words }.distinctBy { it.w.lowercase() }
+    if (examAll.size >= 4) out.add(GameSource("exam-all", "🎯 全部考试词库（中考到商务日常）", examAll))
+    val tbAll = state.data.textbook.flatMap { s -> s.grades.flatMap { g -> g.books.flatMap { it.allWords } } }
+        .distinctBy { it.w.lowercase() }
+    if (tbAll.size >= 4) out.add(GameSource("tb-all", "📖 教材全部单词", tbAll))
+    val allEn = state.data.lookup.entries.mapNotNull { (w, e) -> if (e.m.isEmpty()) null else Word(w, e.p, e.m, e.d, e.x) }
+    if (allEn.size >= 4) out.add(GameSource("en-all", "🔤 全部英语单词（查词库）", allEn))
+    enCatCacheData = state.data; enCatCache = out
+    return out
+}
+
 fun gameSources(state: AppState, si: Int, gi: Int, bi: Int, ui: Int = 0): List<GameSource> {
     val srcs = mutableListOf<GameSource>()
     val s = state.data.textbook[si]; val g = s.grades[gi]; val b = g.books[bi]
@@ -124,6 +159,7 @@ fun gameSources(state: AppState, si: Int, gi: Int, bi: Int, ui: Int = 0): List<G
     srcs.add(GameSource("book", "教材本册：${s.name} ${g.name}${b.name}", b.allWords))
     srcs.add(GameSource("unit", "教材单元：${g.name}${b.name} ${u.name}", u.words))
     state.data.exam.forEachIndexed { i, e -> srcs.add(GameSource("exam$i", "考试词库 · ${e.name}", e.words)) }
+    srcs.addAll(englishCategorySources(state))
     state.data.zh.idiomLevels.forEachIndexed { i, lv ->
         val ws = state.data.zh.idiomLevelWords(lv).filter { it.m.isNotEmpty() }
         if (ws.size >= 4) srcs.add(GameSource("idiom$i", "🏮 成语 · ${lv.name}", ws))
@@ -278,7 +314,7 @@ fun GamesMenuScreen(state: AppState, back: () -> Unit, onRecords: () -> Unit = {
     UniformChipGrid(state.data.textbook[si].grades, labelOf = { it.name }, selectedOf = { i, _ -> i == gi }) { i, _ -> gi = i; bi = 0; ui = 0; srcIdx = 0 }
     UniformChipGrid(state.data.textbook[si].grades[gi].books, labelOf = { it.name }, selectedOf = { i, _ -> i == bi }) { i, _ -> bi = i; ui = 0; srcIdx = 0 }
     UniformChipGrid(state.data.textbook[si].grades[gi].books[bi].units, labelOf = { it.name }, selectedOf = { i, _ -> i == ui }) { i, _ -> ui = i; srcIdx = 1 }
-    GroupLabel("内容来源（教材本册/单元 / 考试 / 成语 / 汉字）")
+    GroupLabel("内容来源（教材 / 考试 / 雅思托福GRE / 应用场景 / 全部英语 / 成语 / 汉字）")
     UniformChipGrid(srcs, labelOf = { it.name }, selectedOf = { i, _ -> i == srcIdx }) { i, _ -> srcIdx = i }
     Text("当前来源共 ${srcs[srcIdx].words.size} 个词，所有游戏题目从这里出（音标游戏用所选教材单词考音标；拼音/组词/成语等中文模式仍用对应中文词库）。点游戏直接开玩，每个游戏的「游戏设置」里也能改教材年级册单元。", fontSize = 13.sp, modifier = Modifier.padding(vertical = 6.dp))
     AppButton(onClick = {
@@ -1158,7 +1194,6 @@ fun FighterGame(rt: GameRuntime) {
             frame++
             val sf = gameSpeedFactor(rt.speed).toFloat()
             starOffset += (0.12f + sf * 1.9f) * dt
-            if (!done && frame % 9L == 0L) bullets.add(Offset(playerX, playerY - 18f))
             val bulletSpeed = 4.5f + sf * 2.2f
             val deadBullets = mutableListOf<Offset>()
             for (i in bullets.indices) {
@@ -1208,6 +1243,10 @@ fun FighterGame(rt: GameRuntime) {
     Canvas(
         Modifier.fillMaxWidth().height(520.dp).background(Color(0xFF101C4D), RoundedCornerShape(16.dp))
             .pointerInput(Unit) {
+                // v2.60：取消自动开火——每点击一次画面发射一发子弹（拖动只移动不发射）
+                detectTapGestures { if (!done && !rt.paused && !rt.over) bullets.add(Offset(playerX, playerY - 18f)) }
+            }
+            .pointerInput(Unit) {
                 detectDragGestures { change, _ ->
                     playerX = (change.position.x / size.width * 520f).coerceIn(20f, 500f)
                     playerY = (change.position.y / size.height * 560f).coerceIn(330f, 530f)
@@ -1242,7 +1281,7 @@ fun FighterGame(rt: GameRuntime) {
         }
         drawPath(pp, Color(0xFF35C759))
     }
-    Text("拖动手指移动战机，战机自动开火。目标词会自动朗读；敌机在上方慢慢飘，击落目标前不会出现新词。上面的速度滑杆 1 特别特别特别慢，100 最快。", fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+    Text("拖动手指移动战机，每点击一次画面发射一发子弹（不点不发射）。目标词会自动朗读；敌机在上方慢慢飘，击落目标前不会出现新词。上面的速度滑杆 1 特别特别特别慢，100 最快。", fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
     if (feedback.isNotEmpty()) Text(feedback, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
 }
 

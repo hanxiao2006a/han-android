@@ -793,6 +793,7 @@ fun describeSource(src: GameSource, si: Int, gi: Int, bi: Int, seriesName: Strin
         id == "unit" -> o.put("t", "unit").put("si", si).put("gi", gi).put("bi", bi).put("series", seriesName)
         id == "book" -> o.put("t", "book").put("si", si).put("gi", gi).put("bi", bi).put("series", seriesName)
         id.matches(Regex("^exam\\d+$")) -> o.put("t", "exam").put("i", id.substring(4).toInt())
+        id.startsWith("en-") || id.startsWith("scen-") || id == "exam-all" || id == "tb-all" -> o.put("t", "encat").put("id", id)
         id.matches(Regex("^idiom\\d+$")) -> o.put("t", "idiom").put("i", id.substring(5).toInt())
         id.matches(Regex("^char\\d+$")) -> o.put("t", "char").put("i", id.substring(4).toInt())
         id == "charAll" -> o.put("t", "charAll")
@@ -857,6 +858,11 @@ fun resolvePkSource(state: AppState, m: PkMatch): GameSource {
                 ?: throw IllegalArgumentException("对方的册次和你这边对不上，请更新到最新版再应战。")
         } else b.allWords
         return GameSource("pk", m.srcName, words)
+    }
+    if (t == "encat") {
+        val s = englishCategorySources(state).firstOrNull { it.id == d.optString("id") }
+            ?: throw IllegalArgumentException("英语类目对不上，请更新到最新版再应战。")
+        return GameSource("pk", m.srcName, s.words)
     }
     if (t == "exam") {
         val e = state.data.exam.getOrNull(d.optInt("i"))
