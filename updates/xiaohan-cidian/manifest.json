@@ -1,9 +1,10 @@
 {
-  "appVersion": "2.57",
-  "versionCode": 60,
+  "appVersion": "2.58",
+  "versionCode": 61,
   "contentVersion": 1,
   "releaseDate": "2026-12-29",
   "changelog": [
+    "v2.58 记事本：使用说明删除（打开直接记，不再占顶部）；可新建无数个记事本（顶部整宽「＋新建记事本」按钮，无数量上限，自动起名不重名，标题显示共几本）；可重命名（✏️重命名弹窗改名，空名拦截）；可删除任意一本（确认写明本名，最后一本删后自动新建空白记事本）；旧记事数据原样保留；帮助同步记事本条（15章111条）；今日学习+继续学习合一板块精致缩小（两卡合一、四格紧凑数据、继续学习收进卡底一行可点，面积约减半）；音标学习每音标10单词（48音标共480词，标音标+中文解释，点单词发音并展开完整解释）；笔记目录文件夹（多文件夹多笔记，文件夹与笔记均可重命名，笔记可移动，删夹不丢笔记）；同页按钮统一（音标/笔记/记事本/首页合一卡同行等宽等高）；所有游戏加教材选择（中心顶部+每游戏设置里选系列/年级/册/单元，题目用对应年级册单词；音标游戏可直接选且用所选教材单词出题）；含v2.57全页面无遮挡；versionCode 61可覆盖安装数据保留。",
     "v2.57 全页面无遮挡+对称统一（Han真机截图）：打地鼠页按钮竖排改横排——游戏HUD六钮一排挤成竖椭圆改3+3两行横排三等分同宽同高，战绩五标签改3+2横排，学习卡四钮改2×2；提示遮挡根治——游戏内容此前叠在Box同一层互相压住（提示/反馈压地鼠洞），改顺序排布，提示钮与反馈固定区移到地鼠洞上方预留高度；取消按钮下边方框遮挡背景——去掉按钮外扩辉光方框/光环层与底部导航整宽卡片底框，背景完整透出，只留按钮自身描边与按压挤压；浮动记事药丸96×56改正圆56×56占地最小；同页等大、放不下贯穿长条、能圆尽量圆口径不变；versionCode 60可覆盖安装数据保留。",
     "v2.56 编译修复（本地编译验证）：Gudian border/elevation 已随 v2.55 补 AppButton 参数；本地全量编译再揪出语音待播 queued 可空3处错误并修复，编译零错误；含v2.54全页面按钮统一与语音在线兜底；versionCode 59可覆盖安装数据保留。",
     "v2.55 编译修复：补 AppButton border/elevation 参数声明，修复 v2.54 云构建36处编译错误；含v2.54全页面按钮统一；versionCode 58可覆盖安装数据保留。",
@@ -87,12 +88,12 @@
   ],
   "downloads": {
     "htmlUrl": "",
-    "apkUrl": "https://github.com/hanxiao2006a/han-android/releases/download/fenji-v2.57/xiaohan-cidian-v2.57.apk",
+    "apkUrl": "https://github.com/hanxiao2006a/han-android/releases/download/fenji-v2.58/xiaohan-cidian-v2.58.apk",
     "apkSha256": "",
     "apkSize": 0,
     "webUrl": "https://muse.ai/s/fen-ji-bei-dan-ci-exv79xl4xvxnxg2xe/tRk332PoJPEsM28fcY4v6TQiXmbwGgow1ezUpkY0En0"
   },
-  "apkUrl": "https://github.com/hanxiao2006a/han-android/releases/download/fenji-v2.57/xiaohan-cidian-v2.57.apk",
+  "apkUrl": "https://github.com/hanxiao2006a/han-android/releases/download/fenji-v2.58/xiaohan-cidian-v2.58.apk",
   "apkSha256": "",
   "apkSize": 0
 }
