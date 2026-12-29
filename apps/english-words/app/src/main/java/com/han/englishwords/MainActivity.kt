@@ -1561,7 +1561,8 @@ data class FavWord(
     fun toWord() = Word(w, p, m, e, c, kind, k, sb, st, qt, strokes, rad, readings)
 }
 data class GudianColl(val id: String, val name: String, val poems: List<Poem>, val ts: Long)
-data class Note(val id: String, var title: String, var body: String, var ts: Long)
+/* v2.58 笔记目录文件夹：folder 为文件夹名，空=未分类；旧笔记无此字段自动未分类 */
+data class Note(val id: String, var title: String, var body: String, var ts: Long, var folder: String = "")
 data class BookItem(val id: String, val title: String, val chapters: List<Chapter>, var progressChapter: Int, val ts: Long)
 data class DictItem(val id: String, val name: String, val words: List<Word>, val ts: Long)
 
@@ -1604,13 +1605,22 @@ class Store(private val context: Context) {
     fun loadNotes(): MutableList<Note> {
         val arr = try { JSONArray(prefs.getString("notes", "[]") ?: "[]") } catch (e: Exception) { JSONArray() }
         val list = mutableListOf<Note>()
-        for (i in 0 until arr.length()) { val x = arr.optJSONObject(i) ?: continue; list.add(Note(x.optString("id"), x.optString("title"), x.optString("body"), x.optLong("ts"))) }
+        for (i in 0 until arr.length()) { val x = arr.optJSONObject(i) ?: continue; list.add(Note(x.optString("id"), x.optString("title"), x.optString("body"), x.optLong("ts"), x.optString("folder"))) }
         return list
     }
     fun saveNotes(list: List<Note>) {
         val arr = JSONArray()
-        list.forEach { arr.put(JSONObject().put("id", it.id).put("title", it.title).put("body", it.body).put("ts", it.ts)) }
+        list.forEach { arr.put(JSONObject().put("id", it.id).put("title", it.title).put("body", it.body).put("ts", it.ts).put("folder", it.folder)) }
         prefs.edit().putString("notes", arr.toString()).apply()
+    }
+    fun loadNoteFolders(): MutableList<String> {
+        val arr = try { JSONArray(prefs.getString("noteFolders", "[]") ?: "[]") } catch (e: Exception) { JSONArray() }
+        val list = mutableListOf<String>()
+        for (i in 0 until arr.length()) { val v = arr.optString(i).trim(); if (v.isNotEmpty() && v !in list) list.add(v) }
+        return list
+    }
+    fun saveNoteFolders(list: List<String>) {
+        prefs.edit().putString("noteFolders", JSONArray(list).toString()).apply()
     }
     fun loadWrong(): MutableMap<String, Word> {
         val o = getJson("wrong"); val map = mutableMapOf<String, Word>()
@@ -2272,6 +2282,7 @@ class AppState(val data: AppData, val store: Store) {
     var favs by mutableStateOf(store.loadFavs())
     var wordNotes by mutableStateOf(store.loadWordNotes())
     var notes by mutableStateOf(store.loadNotes())
+    var noteFolders by mutableStateOf(store.loadNoteFolders())
     var wrong by mutableStateOf(store.loadWrong())
     var wrongMeta by mutableStateOf(store.loadWrongMeta())
     var exResults by mutableStateOf(store.loadExResults())
@@ -3457,22 +3468,43 @@ fun HomeScreen(
     val hstyle = homeStyleResolve(state.homeStyle)
     /* v2.46 版二霓虹电竞：今日任务卡 = 霓虹流光边框 + 深色霓虹玻璃 + 数字滚动战绩 */
     val fxEff = LocalFxEff.current
+    /* v2.58 今日学习+继续学习合一板块（Han）：两张卡合一、精致缩小。
+       去掉重复的汇总行与大数字行，数据一排四格紧凑呈现；继续学习
+       收进同一卡底部一行（整行可点接着学），不再单独占一张卡。 */
+    val contPath = remember { state.store.loadFolderPath(data.textbook) }
+    val contSeries = data.textbook.getOrNull(contPath.si)
+    val contGrade = contSeries?.grades?.getOrNull(contPath.gi)
+    val contBook = contGrade?.books?.getOrNull(contPath.bi)
     Card(
         Modifier.fillMaxWidth().padding(bottom = spec.gapDp.dp)
             .beamFx(fxEff, MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.secondary)
             .glassFx(fxEff),
         colors = if (fxEff.glass) CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f)) else CardDefaults.cardColors()
     ) {
-        Column(Modifier.padding(horizontal = spec.cardPadHDp.dp, vertical = spec.cardPadVDp.dp)) {
-            Text("📅 今日学习", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
-            Text("今日学习 ${fmtDur(todaySec)} · 连续打卡 $streak 天 · 待复习错题 ${state.wrong.size} 个 · 已学会 ${state.known.size} 词", fontSize = 13.sp)
-            Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) { TickerText(streak, fontSize = 20.sp, color = MaterialTheme.colorScheme.primary); Text("连续打卡(天)", fontSize = 11.sp) }
-                Column(horizontalAlignment = Alignment.CenterHorizontally) { TickerText(state.wrong.size, fontSize = 20.sp, color = MaterialTheme.colorScheme.primary); Text("待复习错题", fontSize = 11.sp) }
-                Column(horizontalAlignment = Alignment.CenterHorizontally) { TickerText(state.known.size, fontSize = 20.sp, color = MaterialTheme.colorScheme.primary); Text("已学会(词)", fontSize = 11.sp) }
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("📅 今日学习 · ▶ 继续学习", fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f), maxLines = 1)
+                Text("目标20分钟 · ${(todayGoalProgress(todaySec) * 100).toInt()}%", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, maxLines = 1)
             }
-            LinearProgressIndicator(progress = { todayGoalProgress(todaySec) }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
-            Text("每日目标 20 分钟 · 完成 ${(todayGoalProgress(todaySec) * 100).toInt()}%", fontSize = 11.sp)
+            Row(Modifier.fillMaxWidth().padding(top = 6.dp)) {
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) { Text(fmtDur(todaySec), fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary, maxLines = 1); Text("今日学习", fontSize = 10.sp, maxLines = 1) }
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) { TickerText(streak, fontSize = 16.sp, color = MaterialTheme.colorScheme.primary); Text("连续打卡(天)", fontSize = 10.sp, maxLines = 1) }
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) { TickerText(state.wrong.size, fontSize = 16.sp, color = MaterialTheme.colorScheme.primary); Text("待复习错题", fontSize = 10.sp, maxLines = 1) }
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) { TickerText(state.known.size, fontSize = 16.sp, color = MaterialTheme.colorScheme.primary); Text("已学会(词)", fontSize = 10.sp, maxLines = 1) }
+            }
+            LinearProgressIndicator(progress = { todayGoalProgress(todaySec) }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp).height(6.dp).clip(RoundedCornerShape(3.dp)))
+            if (contSeries != null && contGrade != null && contBook != null) {
+                HorizontalDivider(Modifier.padding(top = 8.dp))
+                Row(
+                    Modifier.fillMaxWidth().clickable { sect = "en"; cat = 0 }.padding(top = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text("▶", fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
+                    Text("${contSeries.name} · ${contGrade.name}${contBook.name}", fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), maxLines = 1)
+                    Text("已学会 ${state.knownCount(contBook.allWords)}/${contBook.allWords.size} 词 ›", fontSize = 12.sp, color = MaterialTheme.colorScheme.primary, maxLines = 1)
+                }
+            }
         }
     }
     /* v2.36 分散对齐：四芯片等宽铺满整行、等高、边缘对齐 */
@@ -3486,21 +3518,6 @@ fun HomeScreen(
                     "gudian" -> { sect = "zh"; zhmod = "gudian" }
                 }
             }, homeChipLabel(c), Modifier.weight(1f).fillMaxHeight())
-        }
-    }
-    val contPath = remember { state.store.loadFolderPath(data.textbook) }
-    val contSeries = data.textbook.getOrNull(contPath.si)
-    val contGrade = contSeries?.grades?.getOrNull(contPath.gi)
-    val contBook = contGrade?.books?.getOrNull(contPath.bi)
-    if (contSeries != null && contGrade != null && contBook != null) {
-        Card(
-            Modifier.fillMaxWidth().padding(bottom = spec.gapDp.dp).glassFx(fxEff).clickable { sect = "en"; cat = 0 },
-            colors = if (fxEff.glass) CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f)) else CardDefaults.cardColors()
-        ) {
-            Column(Modifier.padding(horizontal = spec.cardPadHDp.dp, vertical = spec.cardPadVDp.dp)) {
-                Text("▶ 继续学习", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
-                Text("${contSeries.name} · ${contGrade.name}${contBook.name} · 已学会 ${state.knownCount(contBook.allWords)}/${contBook.allWords.size} 词，点这里接着学", fontSize = 13.sp)
-            }
         }
     }
 
@@ -4378,17 +4395,42 @@ fun NotesScreen(state: AppState, back: () -> Unit) {
     var body by remember { mutableStateOf("") }
     var viewNote by remember { mutableStateOf<Note?>(null) }
     var pendingExport by remember { mutableStateOf<String?>(null) }
+    /* v2.58 笔记目录文件夹：多笔记多文件夹，均可重命名。
+       curFolder: null=全部，""=未分类，其余=文件夹名 */
+    var curFolder by remember { mutableStateOf<String?>(null) }
+    var newFolderDlg by remember { mutableStateOf(false) }
+    var folderName by remember { mutableStateOf("") }
+    var renameNote by remember { mutableStateOf<Note?>(null) }
+    var renameFolder by remember { mutableStateOf<String?>(null) }
+    var renameText by remember { mutableStateOf("") }
+    var moveNote by remember { mutableStateOf<Note?>(null) }
+    var delFolder by remember { mutableStateOf<String?>(null) }
+    var msg by remember { mutableStateOf("") }
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
         val text = pendingExport; pendingExport = null
         if (uri != null && text != null) {
             try { context.contentResolver.openOutputStream(uri)?.use { it.write(text.toByteArray(Charsets.UTF_8)) } } catch (e: Exception) { }
         }
     }
+    fun saveAll() { state.store.saveNotes(state.notes); state.store.saveNoteFolders(state.noteFolders) }
+    fun folderCount(f: String?): Int = when (f) {
+        null -> state.notes.size
+        "" -> state.notes.count { it.folder.isEmpty() }
+        else -> state.notes.count { it.folder == f }
+    }
     fun notesText(): String {
         val sb = StringBuilder("我的笔记\n（由晓寒词典导出）\n")
         if (state.notes.isNotEmpty()) {
-            sb.append("\n【独立笔记】\n")
-            state.notes.forEach { n -> sb.append("\n## ${n.title.ifEmpty { "（无标题）" }}\n${n.body}\n") }
+            val groups = (listOf("") + state.noteFolders).distinct()
+            groups.forEach { f ->
+                val inF = state.notes.filter { it.folder == f }
+                if (inF.isNotEmpty()) {
+                    sb.append("\n【文件夹：${f.ifEmpty { "未分类" }}】\n")
+                    inF.forEach { n -> sb.append("\n## ${n.title.ifEmpty { "（无标题）" }}\n${n.body}\n") }
+                }
+            }
+            val orphan = state.notes.filter { it.folder.isNotEmpty() && it.folder !in state.noteFolders }
+            orphan.forEach { n -> sb.append("\n## [${n.folder}] ${n.title.ifEmpty { "（无标题）" }}\n${n.body}\n") }
         }
         if (state.wordNotes.isNotEmpty()) {
             sb.append("\n【单词/诗词笔记】\n")
@@ -4397,43 +4439,81 @@ fun NotesScreen(state: AppState, back: () -> Unit) {
         return sb.toString()
     }
     AppOutlinedButton(onClick = back, modifier = Modifier.fillMaxWidth()) { BiText("⬅ 返回首页") }
-    Text("📝 我的笔记", fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 8.dp))
-    Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        AppOutlinedButton(onClick = { pendingExport = notesText(); exportLauncher.launch("我的笔记.txt") }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("⬇ 一键导出全部笔记 TXT") }
-        AppOutlinedButton(onClick = { shareText(context, "我的笔记", notesText()) }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("📤 一键分享全部笔记") }
+    Text("📝 我的笔记（${state.notes.size} 篇 · ${state.noteFolders.size} 个文件夹）", fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 8.dp))
+    /* 同页按钮统一：导出/分享等宽等高 */
+    Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        AppOutlinedButton(onClick = { pendingExport = notesText(); exportLauncher.launch("我的笔记.txt") }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("⬇ 导出全部笔记") }
+        AppOutlinedButton(onClick = { shareText(context, "我的笔记", notesText()) }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("📤 分享全部笔记") }
     }
+    /* 文件夹目录：全部/未分类/各文件夹，等宽网格；新建文件夹整宽长条 */
+    AppButton(onClick = { folderName = ""; newFolderDlg = true }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("📁 ＋ 新建文件夹") }
+    val folderChips = listOf<String?>(null, "") + state.noteFolders
+    folderChips.chunked(3).forEach { row ->
+        Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            row.forEach { f ->
+                val label = when (f) { null -> "📚 全部"; "" -> "📄 未分类"; else -> "📁 $f" }
+                AppFilterChip(
+                    selected = curFolder == f,
+                    onClick = { curFolder = f },
+                    label = { Text("$label（${folderCount(f)}）") },
+                    modifier = Modifier.weight(1f).fillMaxHeight()
+                )
+            }
+            if (row.size < 3) repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+        }
+    }
+    val curReal = curFolder?.takeIf { it.isNotEmpty() }
+    if (curReal != null) {
+        Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            AppOutlinedButton(onClick = { renameText = curReal; renameFolder = curReal }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("✏️ 重命名文件夹") }
+            AppOutlinedButton(onClick = { delFolder = curReal }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("🗑 删除文件夹") }
+        }
+    }
+    if (msg.isNotEmpty()) Text(msg, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
     Spacer(Modifier.height(8.dp))
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(horizontal = spec.cardPadHDp.dp, vertical = spec.cardPadVDp.dp)) {
-            Text(if (editingId == null) "新建笔记" else "编辑笔记", fontWeight = FontWeight.Bold)
+            Text(
+                (if (editingId == null) "新建笔记" else "编辑笔记") +
+                    (if (editingId == null && curReal != null) "（存入文件夹「$curReal」）" else ""),
+                fontWeight = FontWeight.Bold
+            )
             OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("笔记标题") }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
             OutlinedTextField(value = body, onValueChange = { body = it }, label = { Text("写点什么：比如今天学的语法、易混词、读书摘抄…") }, modifier = Modifier.fillMaxWidth().height(120.dp).padding(top = 8.dp))
-            Row(Modifier.height(IntrinsicSize.Max).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 AppButton(onClick = {
                     if (title.isBlank() && body.isBlank()) return@AppButton
                     val list = state.notes.toMutableList()
                     val id = editingId
                     if (id != null) { list.firstOrNull { it.id == id }?.let { it.title = title; it.body = body; it.ts = System.currentTimeMillis() } }
-                    else list.add(Note("n" + System.currentTimeMillis(), title, body, System.currentTimeMillis()))
-                    state.notes = list; state.store.saveNotes(list)
+                    else list.add(Note("n" + System.currentTimeMillis(), title, body, System.currentTimeMillis(), curReal ?: ""))
+                    state.notes = list; saveAll()
                     editingId = null; title = ""; body = ""
+                    msg = "✅ 笔记已保存。"
                 }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("💾 保存笔记") }
                 AppOutlinedButton(onClick = { editingId = null; title = ""; body = "" }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("＋ 新建一篇") }
             }
         }
     }
-    if (state.notes.isEmpty()) Text("还没有笔记，在上面新建一篇吧。", fontSize = 14.sp, modifier = Modifier.padding(top = 10.dp))
-    AdaptiveCardRows(state.notes.reversed()) { n ->
+    val shown = state.notes.filter { curFolder == null || it.folder == curFolder }.reversed()
+    if (shown.isEmpty()) Text("这个文件夹还没有笔记，在上面新建一篇吧。", fontSize = 14.sp, modifier = Modifier.padding(top = 10.dp))
+    AdaptiveCardRows(shown) { n ->
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(horizontal = spec.rowPadHDp.dp, vertical = spec.rowPadVDp.dp)) {
                 ZhText(n.title.ifEmpty { "（无标题）" }, fontSize = spec.fsRowSp.sp, fontWeight = FontWeight.ExtraBold)
+                Text("📁 ${n.folder.ifEmpty { "未分类" }}", fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
                 ZhText(n.body.take(80), fontSize = 13.sp)
-                Row(Modifier.height(IntrinsicSize.Max).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                /* 同页按钮统一：两行各等宽等高 */
+                Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     AppButton(onClick = { editingId = n.id; title = n.title; body = n.body }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("✏️ 编辑") }
                     AppOutlinedButton(onClick = { viewNote = n }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("查看") }
+                    AppOutlinedButton(onClick = { renameText = n.title; renameNote = n }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("重命名") }
+                }
+                Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    AppOutlinedButton(onClick = { moveNote = n }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("📁 移动到文件夹") }
                     AppOutlinedButton(onClick = {
                         val list = state.notes.filter { it.id != n.id }.toMutableList()
-                        state.notes = list; state.store.saveNotes(list)
+                        state.notes = list; saveAll(); msg = "✅ 笔记已删除。"
                     }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("删除") }
                 }
             }
@@ -4459,6 +4539,99 @@ fun NotesScreen(state: AppState, back: () -> Unit) {
         AlertDialog(onDismissRequest = { viewNote = null }, title = { Text(n.title.ifEmpty { "（无标题）" }) },
             text = { Text(n.body, modifier = Modifier.verticalScroll(rememberScrollState())) },
             confirmButton = { AppButton(onClick = { viewNote = null }) { BiText("关闭") } })
+    }
+    if (newFolderDlg) {
+        AlertDialog(
+            onDismissRequest = { newFolderDlg = false },
+            title = { Text("新建文件夹") },
+            text = { OutlinedTextField(value = folderName, onValueChange = { folderName = it }, label = { Text("文件夹名字") }, singleLine = true, modifier = Modifier.fillMaxWidth()) },
+            confirmButton = {
+                AppButton(onClick = {
+                    val name = folderName.trim()
+                    if (name.isEmpty()) { msg = "文件夹名字不能为空。"; return@AppButton }
+                    if (name in state.noteFolders) { msg = "已有同名文件夹。"; return@AppButton }
+                    state.noteFolders = (state.noteFolders + name).toMutableList(); saveAll()
+                    curFolder = name; newFolderDlg = false; msg = "✅ 已新建文件夹「$name」。"
+                }) { BiText("保存") }
+            },
+            dismissButton = { AppButton(onClick = { newFolderDlg = false }) { BiText("取消") } }
+        )
+    }
+    renameNote?.let { n ->
+        AlertDialog(
+            onDismissRequest = { renameNote = null },
+            title = { Text("重命名笔记") },
+            text = { OutlinedTextField(value = renameText, onValueChange = { renameText = it }, label = { Text("笔记标题") }, singleLine = true, modifier = Modifier.fillMaxWidth()) },
+            confirmButton = {
+                AppButton(onClick = {
+                    val name = renameText.trim()
+                    if (name.isEmpty()) { msg = "笔记标题不能为空。"; return@AppButton }
+                    val list = state.notes.toMutableList()
+                    list.firstOrNull { it.id == n.id }?.let { it.title = name; it.ts = System.currentTimeMillis() }
+                    state.notes = list; saveAll(); renameNote = null; msg = "✅ 笔记已重命名为「$name」。"
+                }) { BiText("保存") }
+            },
+            dismissButton = { AppButton(onClick = { renameNote = null }) { BiText("取消") } }
+        )
+    }
+    renameFolder?.let { old ->
+        AlertDialog(
+            onDismissRequest = { renameFolder = null },
+            title = { Text("重命名文件夹") },
+            text = { OutlinedTextField(value = renameText, onValueChange = { renameText = it }, label = { Text("文件夹名字") }, singleLine = true, modifier = Modifier.fillMaxWidth()) },
+            confirmButton = {
+                AppButton(onClick = {
+                    val name = renameText.trim()
+                    if (name.isEmpty()) { msg = "文件夹名字不能为空。"; return@AppButton }
+                    if (name != old && name in state.noteFolders) { msg = "已有同名文件夹。"; return@AppButton }
+                    state.noteFolders = state.noteFolders.map { if (it == old) name else it }.toMutableList()
+                    val list = state.notes.toMutableList()
+                    list.forEach { if (it.folder == old) it.folder = name }
+                    state.notes = list; saveAll(); curFolder = name; renameFolder = null
+                    msg = "✅ 文件夹已重命名为「$name」。"
+                }) { BiText("保存") }
+            },
+            dismissButton = { AppButton(onClick = { renameFolder = null }) { BiText("取消") } }
+        )
+    }
+    moveNote?.let { n ->
+        AlertDialog(
+            onDismissRequest = { moveNote = null },
+            title = { Text("移动到文件夹") },
+            text = {
+                Column {
+                    (listOf("") + state.noteFolders).forEach { f ->
+                        AppOutlinedButton(onClick = {
+                            val list = state.notes.toMutableList()
+                            list.firstOrNull { it.id == n.id }?.folder = f
+                            state.notes = list; saveAll(); moveNote = null
+                            msg = "✅ 已移动到「${f.ifEmpty { "未分类" }}」。"
+                        }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
+                            Text((if (f.isEmpty()) "📄 未分类" else "📁 $f") + if (n.folder == f) "（当前）" else "")
+                        }
+                    }
+                    if (state.noteFolders.isEmpty()) Text("还没有文件夹，先点「＋ 新建文件夹」。", fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
+                }
+            },
+            confirmButton = { AppButton(onClick = { moveNote = null }) { BiText("取消") } }
+        )
+    }
+    delFolder?.let { f ->
+        AlertDialog(
+            onDismissRequest = { delFolder = null },
+            title = { Text("删除文件夹？") },
+            text = { Text("文件夹「$f」会被删除，里面的 ${folderCount(f)} 篇笔记移到「未分类」，笔记不会丢。") },
+            confirmButton = {
+                AppButton(onClick = {
+                    val list = state.notes.toMutableList()
+                    list.forEach { if (it.folder == f) it.folder = "" }
+                    state.notes = list
+                    state.noteFolders = state.noteFolders.filter { it != f }.toMutableList()
+                    saveAll(); curFolder = null; delFolder = null; msg = "✅ 文件夹已删除，笔记移到未分类。"
+                }) { BiText("删除") }
+            },
+            dismissButton = { AppButton(onClick = { delFolder = null }) { BiText("取消") } }
+        )
     }
 }
 

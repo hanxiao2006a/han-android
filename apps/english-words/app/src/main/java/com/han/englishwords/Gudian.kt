@@ -1752,7 +1752,7 @@ fun SettingsScreen(state: AppState, theme: ThemeSettings, bg: BgSettings, setThe
                 AppOutlinedButton(onClick = { TtsBus.installData() }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("安装语音数据", textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
             }
         }
-        SettingsSubGroup("浮动备忘录", "📝", defaultOpen = false) {
+        SettingsSubGroup("记事本", "📝", defaultOpen = false) {
             MemoSettingsSection(state)
         }
     }

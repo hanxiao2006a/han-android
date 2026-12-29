@@ -16,6 +16,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -62,6 +64,7 @@ fun IpaScreen(state: AppState, speakText: (String) -> Unit, back: () -> Unit, on
     var quizFb by remember { mutableStateOf("") }
     var quizTick by remember { mutableIntStateOf(0) }
     var cardItem by remember { mutableStateOf<IpaItem?>(null) }
+    var pickedWord by remember { mutableStateOf<String?>(null) }
 
     fun newQuiz(mode: Int) {
         quizMode = mode
@@ -148,25 +151,60 @@ fun IpaScreen(state: AppState, speakText: (String) -> Unit, back: () -> Unit, on
         cardItem = item
         speakText(item.ex)
     }
-    Text("点音标卡听示例词发音、看发音要领，可跟读录音对比。学过的卡片会打勾，进度保存在本机。", fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+    Text("点音标卡：每个音标有 10 个单词，都标了音标，点单词听发音、看解释；也可跟读录音对比。学过的卡片会打勾，进度保存在本机。", fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
 
     cardItem?.let { item ->
+        /* v2.58 音标学习：每音标 10 单词，标音标，点单词发音+解释 */
         AlertDialog(
-            onDismissRequest = { cardItem = null },
-            title = { Text("/${item.sym}/", fontSize = 34.sp, fontWeight = FontWeight.Bold) },
+            onDismissRequest = { cardItem = null; pickedWord = null },
+            title = { Text("/${item.sym}/  ${item.ex}", fontSize = 28.sp, fontWeight = FontWeight.Bold) },
             text = {
-                Column {
-                    Text("示例词：${item.ex}", fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                    Text("发音要领：${item.tip}", fontSize = 15.sp, modifier = Modifier.padding(top = 8.dp))
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    Text("发音要领：${item.tip}", fontSize = 14.sp)
+                    Text("本音标 10 个单词（点单词听发音、看解释）：", fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
+                    ipaWordsFor(item.sym).chunked(2).forEach { row ->
+                        Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            row.forEach { w ->
+                                val entry = state.lookup(w)?.second
+                                val phon = IPA_WORD_OVERRIDE[w]?.first ?: entry?.p?.takeIf { it.isNotEmpty() }?.let { ipaPhoneticDisplay(it) } ?: "/${item.sym}/"
+                                val mean = IPA_WORD_OVERRIDE[w]?.second ?: entry?.m ?: ""
+                                AppOutlinedButton(
+                                    onClick = { pickedWord = w; speakText(w) },
+                                    modifier = Modifier.weight(1f).fillMaxHeight()
+                                ) {
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text(w, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                                        Text(phon, fontSize = 12.sp, maxLines = 1)
+                                        Text(mean.substringBefore("；").substringBefore(";").take(16), fontSize = 11.sp, maxLines = 1)
+                                    }
+                                }
+                            }
+                            if (row.size < 2) Spacer(Modifier.weight(1f))
+                        }
+                    }
+                    pickedWord?.let { w ->
+                        val entry = state.lookup(w)?.second
+                        val phon = IPA_WORD_OVERRIDE[w]?.first ?: entry?.p?.takeIf { it.isNotEmpty() }?.let { ipaPhoneticDisplay(it) } ?: "/${item.sym}/"
+                        val mean = IPA_WORD_OVERRIDE[w]?.second ?: entry?.m ?: "（词典暂无解释）"
+                        Card(Modifier.fillMaxWidth().padding(top = 10.dp)) {
+                            Column(Modifier.padding(10.dp)) {
+                                Text("🔊 $w  $phon", fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+                                Text(mean, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp))
+                                if (!entry?.d.isNullOrEmpty()) Text(entry!!.d.take(140), fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+                            }
+                        }
+                    }
                 }
             },
             confirmButton = {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    AppButton(onClick = { speakText(item.ex) }) { BiText("🔊 听发音") }
-                    AppButton(onClick = { cardItem = null; onShadow(item.ex) }) { Text("🎤 跟读对比") }
+                /* 同页按钮统一：三钮等宽等高一行 */
+                Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    AppButton(onClick = { speakText(pickedWord ?: item.ex) }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("🔊 听发音") }
+                    AppButton(onClick = { val w = pickedWord ?: item.ex; cardItem = null; pickedWord = null; onShadow(w) }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("🎤 跟读") }
+                    AppButton(onClick = { cardItem = null; pickedWord = null }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("关闭") }
                 }
             },
-            dismissButton = { AppButton(onClick = { cardItem = null }) { BiText("关闭") } }
+            dismissButton = null
         )
     }
 }
@@ -174,11 +212,11 @@ fun IpaScreen(state: AppState, speakText: (String) -> Unit, back: () -> Unit, on
 @Composable
 fun IpaGrid(items: List<IpaItem>, done: Set<String>, onTap: (IpaItem) -> Unit) {
     items.chunked(4).forEach { row ->
-        Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             row.forEach { item ->
                 val isDone = item.sym in done
                 Box(
-                    Modifier.weight(1f)
+                    Modifier.weight(1f).fillMaxHeight()
                         .clip(RoundedCornerShape(16.dp))
                         .background(MaterialTheme.colorScheme.surfaceVariant)
                         .border(if (isDone) 3.dp else 0.dp, Color(0xFF35C759), RoundedCornerShape(16.dp))

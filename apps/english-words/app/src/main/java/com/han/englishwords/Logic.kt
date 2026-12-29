@@ -2304,6 +2304,98 @@ IpaItem("ts", "cats", "先 t 后 s，连贯发出", "c"),
 IpaItem("dz", "beds", "先 d 后 z，声带震动", "c")
 )
 
+
+/* v2.58 音标学习：每个音标配 10 个单词（48×10=480 词，常用词优先）。
+   单词音标与中文解释运行时取内置词典 lookup；词典缺音标/缺词的
+   ts/dz 复数词用下面覆盖表补齐，保证每个词都标音标、有解释。 */
+val IPA_WORDS: Map<String, List<String>> = mapOf(
+    "iː" to listOf("see","tea","green","tree","eat","read","please","teacher","three","sea"),
+    "ɪ" to listOf("sit","big","fish","ship","milk","sing","win","swim","this","picture"),
+    "e" to listOf("bed","red","pen","ten","desk","egg","head","friend","bread","yes"),
+    "æ" to listOf("cat","bag","map","hand","apple","black","family","happy","back","man"),
+    "ɑː" to listOf("car","farm","garden","father","class","glass","ask","dance","heart","star"),
+    "ɒ" to listOf("hot","dog","box","shop","clock","doctor","sorry","want","watch","what"),
+    "ɔː" to listOf("door","four","more","ball","talk","walk","morning","water","short","horse"),
+    "ʊ" to listOf("book","look","good","cook","foot","put","full","sugar","woman","would"),
+    "uː" to listOf("food","school","blue","moon","room","two","shoe","juice","group","fruit"),
+    "ʌ" to listOf("cup","bus","sun","mother","brother","love","money","young","country","son"),
+    "ɜː" to listOf("bird","girl","first","work","word","learn","early","her","journey","nurse"),
+    "ə" to listOf("about","teacher","mother","father","sister","brother","doctor","water","paper","banana"),
+    "eɪ" to listOf("day","play","name","cake","game","rain","train","face","wait","table"),
+    "aɪ" to listOf("my","five","bike","night","light","time","fly","sky","write","ice"),
+    "ɔɪ" to listOf("boy","toy","joy","coin","voice","noise","join","point","oil","boil"),
+    "aʊ" to listOf("now","house","out","sound","mouth","brown","cow","down","town","flower"),
+    "əʊ" to listOf("go","home","no","phone","boat","road","snow","window","yellow","open"),
+    "ɪə" to listOf("here","near","ear","hear","year","idea","dear","clear","beer","fear"),
+    "eə" to listOf("hair","chair","where","there","care","share","pair","fair","wear","stair"),
+    "ʊə" to listOf("tour","sure","poor","cure","pure","during","jury","curious","tourist","secure"),
+    "p" to listOf("pen","happy","apple","map","cup","pig","park","open","people","sleep"),
+    "b" to listOf("bed","book","bag","big","baby","boy","table","ball","blue","job"),
+    "t" to listOf("tea","ten","cat","hot","table","teacher","water","letter","city","time"),
+    "d" to listOf("dog","day","door","red","hand","good","read","old","friend","food"),
+    "k" to listOf("cat","cake","book","milk","school","park","black","clock","key","coffee"),
+    "ɡ" to listOf("go","good","bag","dog","green","egg","game","girl","garden","big"),
+    "f" to listOf("fish","four","family","friend","coffee","laugh","phone","photo","life","leaf"),
+    "v" to listOf("very","love","five","river","voice","visit","village","heavy","move","over"),
+    "θ" to listOf("think","three","thank","mouth","tooth","healthy","thin","thick","birthday","month"),
+    "ð" to listOf("this","that","mother","father","brother","weather","they","them","with","clothes"),
+    "s" to listOf("see","sun","class","bus","yes","sit","sing","sister","house","rice"),
+    "z" to listOf("zoo","zero","music","easy","busy","please","nose","rose","zebra","cousin"),
+    "ʃ" to listOf("she","fish","ship","shop","wash","english","sugar","sure","station","ocean"),
+    "ʒ" to listOf("pleasure","measure","treasure","usual","vision","decision","television","garage","beige","leisure"),
+    "tʃ" to listOf("chair","teacher","watch","lunch","cheese","chicken","child","catch","kitchen","picture"),
+    "dʒ" to listOf("job","juice","jump","page","age","large","village","bridge","enjoy","orange"),
+    "m" to listOf("man","mother","milk","map","home","name","room","summer","family","morning"),
+    "n" to listOf("no","name","sun","ten","nose","night","dinner","phone","green","window"),
+    "ŋ" to listOf("sing","king","long","morning","english","young","song","strong","thank","hungry"),
+    "l" to listOf("leg","love","light","ball","yellow","family","hello","school","play","blue"),
+    "r" to listOf("red","run","rain","river","right","friend","tree","green","write","very"),
+    "j" to listOf("yes","yellow","young","year","you","your","yesterday","unit","music","europe"),
+    "w" to listOf("we","water","window","watch","woman","work","swim","twin","queen","question"),
+    "h" to listOf("hat","home","house","happy","hello","head","hand","horse","behind","ahead"),
+    "tr" to listOf("tree","train","travel","try","trip","street","country","truck","true","entry"),
+    "dr" to listOf("dream","dress","drink","drive","dry","hundred","address","bedroom","driver","dragon"),
+    "ts" to listOf("cats","hats","boats","meets","sits","writes","parents","nights","lights","gets"),
+    "dz" to listOf("beds","hands","friends","birds","words","cards","kids","goods","clouds","fields")
+)
+
+/* 词典缺失的 ts/dz 词：音标 to 中文解释 */
+val IPA_WORD_OVERRIDE: Map<String, Pair<String, String>> = mapOf(
+    "cats" to ("/kæts/" to "n. 猫（复数）"), "hats" to ("/hæts/" to "n. 帽子（复数）"),
+    "boats" to ("/bəʊts/" to "n. 小船（复数）"), "meets" to ("/miːts/" to "v. 遇见；见面"),
+    "sits" to ("/sɪts/" to "v. 坐"), "writes" to ("/raɪts/" to "v. 写"),
+    "parents" to ("/ˈpeərənts/" to "n. 父母；双亲"), "nights" to ("/naɪts/" to "n. 夜晚（复数）"),
+    "gets" to ("/ɡets/" to "v. 得到；变得"),
+    "beds" to ("/bedz/" to "n. 床（复数）"), "hands" to ("/hændz/" to "n. 手（复数）"),
+    "friends" to ("/frendz/" to "n. 朋友（复数）"), "birds" to ("/bɜːdz/" to "n. 鸟（复数）"),
+    "words" to ("/wɜːdz/" to "n. 单词（复数）"), "cards" to ("/kɑːdz/" to "n. 卡片（复数）"),
+    "kids" to ("/kɪdz/" to "n. 孩子（复数）"), "clouds" to ("/klaʊdz/" to "n. 云（复数）"),
+    "fields" to ("/fiːldz/" to "n. 田野；场地（复数）")
+)
+
+fun ipaWordsFor(sym: String): List<String> = IPA_WORDS[sym] ?: emptyList()
+
+/* 内置词典音标是旧式写法（: 表长音、ә 表 ə），显示时统一成标准音标 */
+fun ipaPhoneticDisplay(raw: String): String =
+    raw.replace(":", "ː").replace("ә", "ə").replace("є", "e")
+
+
+/* 从单词音标里挑一个代表音标（音标游戏用所选教材单词出题）：
+   先双元音/长元音，再特殊辅音，最后普通辅音，避免 see 只考出 /s/ */
+fun ipaSymOfPhonetic(raw: String): String? {
+    val p = ipaPhoneticDisplay(raw).trim().trim('/')
+    if (p.isEmpty()) return null
+    val priority = listOf(
+        "ɪə", "eə", "ʊə", "eɪ", "aɪ", "ɔɪ", "aʊ", "əʊ",
+        "iː", "ɑː", "ɔː", "uː", "ɜː",
+        "tʃ", "dʒ", "tr", "dr", "ts", "dz",
+        "æ", "ɪ", "ʊ", "ʌ", "ɒ", "e", "ə",
+        "θ", "ð", "ʃ", "ʒ", "ŋ",
+        "p", "b", "t", "d", "k", "ɡ", "f", "v", "s", "z", "m", "n", "l", "r", "j", "w", "h"
+    )
+    return priority.firstOrNull { it in p }
+}
+
 data class IpaProgress(val done: Set<String> = emptySet(), val right: Int = 0, val total: Int = 0)
 
 fun ipaProgressText(p: IpaProgress): String =
@@ -2911,7 +3003,7 @@ val BTN_EN: Map<String, String> = mapOf(
     "分享 .ics 文本" to "Share .ics", "导出 .ics" to "Export .ics",
     "新建记事" to "New Reminder", "记事日历" to "Calendar",
     "月视图" to "Month", "周视图" to "Week", "列表" to "List",
-    "恢复气泡位置" to "Reset Bubble", "显示备忘录气泡" to "Show Memo Bubble",
+    "恢复气泡位置" to "Reset Bubble", "显示记事气泡" to "Show Memo Bubble",
     "新建一页" to "New Page", "存为笔记" to "Save as Note",
     "框选" to "Rectangle", "铅笔圈选" to "Lasso", "系统截屏" to "Screenshot",
     "识别" to "Recognize", "翻译" to "Translate", "交换方向" to "Swap",
@@ -2925,7 +3017,7 @@ val BTN_EN: Map<String, String> = mapOf(
     "音标专项" to "IPA Special", "中文词典：成语与汉字" to "Chinese Dictionary",
     "八个游戏逐个详解" to "8 Games Guide", "开发你的新玩法" to "Play Recipes",
     "拍照翻译与 OCR" to "Photo Translate & OCR", "个性化装扮" to "Personalize",
-    "导出与分享" to "Export & Share", "截图翻译与浮动备忘录" to "Screenshot & Memo",
+    "导出与分享" to "Export & Share", "截图翻译与记事本" to "Screenshot & Memo",
     "使用时长、战绩与好友PK" to "Time, Records & PK",
     "定时记事 · 日历闹钟" to "Reminders & Calendar",
     "彩蛋线索" to "Easter Egg Clues", "常见问题与排障" to "FAQ & Fixes"
@@ -3116,10 +3208,6 @@ fun shareFileName(title: String, fileName: String?): String {
 const val DESC_RECORDS = "各板块使用时长、12 个游戏战绩与正确率、一键分享（13 个平台）和好友大PK、单局游戏邀请PK同题对决，都在这里。"
 const val DESC_SHOT = "与拍照翻译并列：拍照翻译识别整张图，截图翻译先框选/铅笔圈选一块区域，只识别选区。先取一张图（选图片 / 拍照 / 粘贴图片 / 截取当前屏幕），再框选或铅笔圈选要翻译的那一块，只识别选区里的文字，可以多块拼接。「截取当前屏幕」需要系统授权：点按钮后系统会弹窗，点「立即开始」截到的就是授权时刻的屏幕画面；拒绝授权时截屏不可用，选图路径不受影响。"
 const val DESC_REMINDERS = "最多 50 个未完成事件提醒，月历带农历/节日/节气，可绑定闹钟、按农历建事件、导出 .ics 到手机系统日历。安卓版用系统闹钟提醒，关掉 App 也能响；重要事件也可以导出 .ics 加入系统日历双保险。"
-const val DESC_MEMO = "浮动备忘录是 App 内最上层小窗：在晓寒词典里任何页面都能点开气泡随手记，多页、自动保存，可一键存为笔记。" +
-    "系统级跨 App 悬浮（切到别的 App 还在）需要悬浮窗权限，本版未启用，气泡只在本 App 内出现。" +
-    "PK 对局中备忘录会自动隐藏（防偷看，保证公平），对局结束恢复。" +
-    "游戏进行中展开备忘录会自动暂停游戏，收起后停在暂停层点「继续」。"
 const val DESC_SHARE = "点平台直接调起对应 App 分享；没装对应 App 时自动打开系统分享。网盘类会先导出文件再调起网盘。每个平台下方小字就是它的实际方式。"
 const val DESC_HELP = "晓寒词典的全部玩法都在这里：搜关键词、按章节找，条目每行四个按钮对称排列，点按钮在该行下方整宽展开，点「去试试」一键直达对应功能。"
 
@@ -3232,6 +3320,19 @@ const val DEV_DOC_APP = "晓寒词典"
 const val DEV_DOC_RULE = "每增加新功能，本文件同步更新（开发进度实时追加，最新版本在最上面）。"
 
 val DEV_DOC_PROGRESS: List<DevProgress> = listOf(
+    DevProgress("v2.58", "2026-12-29", "记事本+今日合一+音标10词+笔记文件夹+同页按钮统一", listOf(
+        "Han 要求：记事本的使用说明删除，记事本可以新建无数个、可以重命名、也可以删除。",
+        "删使用说明：记事小窗顶部说明卡（DESC_MEMO）整块删除，打开直接是新建按钮与记事本列表，不再占顶部空间；设置里也不放说明。",
+        "新建无数个：顶部整宽贯穿长条「＋ 新建记事本」按钮，无数量上限，标题显示共几本；自动名取未用过的最小序号（记事本 1/2/3…），删掉中间一本再新建不重名；每本内容自动保存，旧数据（备忘 1 等）原样保留。",
+        "重命名：新增显眼「✏️ 重命名」按钮（与删除同行等宽等高），弹窗改名保存，空名拦截；原「本页标题」输入框移除，改名统一走重命名。",
+        "删除：新增「🗑 删除本记事本」按钮，任意一本都能删（确认弹窗写明本名）；最后一本也能删，删后自动新建一本空白记事本保证能继续记。复制/清空/存为笔记文案同步改记事本口径。",
+        "今日学习+继续学习合一板块（Han 同日追加）：首页两张卡合一精致缩小——去掉重复汇总行与大数字行，今日时长/打卡/待复习/已学会一排四格紧凑呈现，目标进度收进标题行+细进度条，继续学习收进同卡底部一行整行可点接着学，不再单独占卡；面积约减半，数据与点击功能不变。",
+        "音标学习（Han 同日追加）：48 个音标每个配 10 个单词（共 480 词，常用词优先），点音标卡打开，10 词两列等宽按钮、每词标音标+中文解释，点单词发音并在下方展开完整解释（中文释义+英文释义）；音标/解释取内置词典，ts/dz 复数词词典缺失的 18 词用覆盖表补齐，旧式音标写法统一成标准音标。",
+        "笔记目录文件夹（Han 同日追加）：我的笔记可建多个文件夹（无上限）、多篇笔记归类，文件夹与笔记均可重命名（弹窗改名、空名/同名拦截），笔记可移动到任意文件夹/未分类，删文件夹笔记移未分类不丢；目录芯片显示每夹篇数，在某文件夹里新建笔记自动存入该夹；导出按文件夹分组；旧笔记自动未分类。",
+        "同页按钮统一（Han 同日追加）：本轮触及页面逐页统一——音标页三练习钮/音标网格/10词两列/弹窗三钮、笔记页导出分享/文件夹芯片/文件夹操作/笔记卡两行按钮、记事本新建长条+重命名删除等宽、首页合一卡，全部同行等宽等高、统一分隔、长标签贯穿长条。",
+        "所有游戏加教材选择（Han 同日追加）：游戏中心顶部教材选择扩为系列→年级→册→单元四级（所有游戏共用，内容来源默认教材本册/可选本单元），每个游戏的「游戏设置」里也能单独选系列/年级/册/单元+本册全部或本单元，题目用所选年级册对应单词，开始/PK邀请都带所选来源；音标游戏也可直接选（中心顶部整宽快捷按钮+游戏列表第一），且改用所选教材单词出题（代表音标由单词音标判定，来源词太少回退48音标示例词）；拼音/组词/成语等中文模式仍用对应中文词库并在界面注明。",
+        "帮助同步：浮动备忘录条改记事本口径、音标游戏条补教材选词、、音标卡片条改每音标10词、收藏与笔记条补文件夹说法、、主界面条改合一板块说法（删说明/无数新建/重命名/删除），按钮说明位置条去掉备忘录说明说法（15章111条，条目数不变）。版本号 v2.58（versionCode 61，可覆盖安装数据保留），手表同步升版；含 v2.57 全页面无遮挡。"
+    )),
     DevProgress("v2.57", "2026-12-29", "全页面无遮挡+对称统一：打地鼠横排/提示不压洞/取消按钮下方框", listOf(
         "Han 真机截图：打地鼠 HUD 六钮（暂停/声音/三遍/五遍/十遍/提示常开）一排挤成竖排椭圆、提示与反馈压住地鼠洞、按钮下边有方框遮挡背景。要求全页面：无遮挡、同页对称大小一致、放不下贯穿长条、能圆尽量圆。",
         "横排统一：游戏 HUD 改 3+3 两行横排三等分同宽同高56、统一8dp分隔、文字单行横排；战绩页五标签（总览/时长/战绩/好友PK/PK对局）改 3+2 横排+末行占位列对齐，页眉返回/帮助等宽96；学习卡美音/英音/自动朗读/语速四钮改 2×2 等宽等高。",

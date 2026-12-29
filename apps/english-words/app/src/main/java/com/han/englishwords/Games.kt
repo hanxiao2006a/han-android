@@ -57,7 +57,7 @@ data class GameSource(val id: String, val name: String, val words: List<Word>)
 data class GameDef(val id: String, val name: String, val desc: String)
 
 val GAME_LIST = listOf(
-    GameDef("ipa", "🔤 音标游戏·打地鼠", "听单词发音（或看单词），打中写着正确音标的地鼠。沿用游戏设置：速度、时间、血量、提示常开都可调；题目自动朗读三遍，可切五遍/十遍，再点已选中的回到一遍。打错扣血不换题。"),
+    GameDef("ipa", "🔤 音标游戏·打地鼠", "用所选教材年级册的单词出题（游戏中心顶部或本游戏设置里选教材），听单词发音（或看单词），打中写着正确音标的地鼠；来源词太少时用 48 音标示例词。沿用游戏设置：速度、时间、血量、提示常开都可调；题目自动朗读三遍，可切五遍/十遍，再点已选中的回到一遍。打错扣血不换题。"),
     GameDef("mole", "🐹 打地鼠", "自动朗读正确单词可开/关，新题默认朗读三遍（遍数可切换三遍/五遍/十遍朗读，再点已选中的回到一遍，答对立刻改读下一题；开始前设置和游戏画面里都能切换）。地鼠会一直等你打中正确单词，打错不换题；画面速度 1–100 决定地鼠换位置的快慢。"),
     GameDef("fighter", "✈️ 雷霆战机", "目标词自动朗读三遍（可切换五遍/十遍朗读，再点已选中的回到一遍），击落立刻改读下一词。敌机在上方慢慢飘，击落目标前不会出现新词；拖动战机（或方向键）自动开火，画面速度 1–100 可调，1 特别特别慢。"),
     GameDef("police", "🚓 警察抓小偷", "目标词自动朗读三遍（可切换五遍/十遍朗读，再点已选中的回到一遍），答对前不换题。一个警察同时追 3–5 个小偷：小偷先跑 0.5 秒、彼此隔开一段距离，沿棋盘兜圈子，和警察保持半格距离。答对警察加速，追到半格内抓住；抓到后 10 秒新小偷出现，累计抓满 5 个获胜。"),
@@ -80,6 +80,7 @@ object GameNav {
     var srcSi: Int = 0
     var srcGi: Int = 0
     var srcBi: Int = 0
+    var srcUi: Int = 0
     var pauseRequest: Int by mutableIntStateOf(0)
     var setupGameId: String? by mutableStateOf(null)
     /* v2.30：板块入口预设模式（英文板块进听音辨字默认英文听音、进接龙默认单词接龙） */
@@ -104,11 +105,24 @@ fun fighterRefreshEvery(state: AppState): Int {
     return if (v <= 0) 0 else v.coerceIn(10, 300)
 }
 
-fun gameSources(state: AppState, si: Int, gi: Int, bi: Int): List<GameSource> {
+/* v2.58 所有游戏教材选择：系列→年级→册→单元，单词与所选年级册对应 */
+fun textbookGameSource(state: AppState, si: Int, gi: Int, bi: Int, ui: Int, scope: String): GameSource {
+    val ser = state.data.textbook[si.coerceIn(0, state.data.textbook.lastIndex)]
+    val g = ser.grades[gi.coerceIn(0, ser.grades.lastIndex)]
+    val b = g.books[bi.coerceIn(0, g.books.lastIndex)]
+    val u = b.units[ui.coerceIn(0, b.units.lastIndex)]
+    return if (scope == "unit")
+        GameSource("unit", "教材 · ${ser.name} ${g.name}${b.name} ${u.name}", u.words)
+    else
+        GameSource("book", "教材 · ${ser.name} ${g.name}${b.name}（本册全部）", b.allWords)
+}
+
+fun gameSources(state: AppState, si: Int, gi: Int, bi: Int, ui: Int = 0): List<GameSource> {
     val srcs = mutableListOf<GameSource>()
     val s = state.data.textbook[si]; val g = s.grades[gi]; val b = g.books[bi]
-    srcs.add(GameSource("unit", "当前单元：${g.name}${b.name} ${b.units[0].name}", b.units[0].words))
-    srcs.add(GameSource("book", "当前册：${g.name}${b.name}", b.allWords))
+    val u = b.units[ui.coerceIn(0, b.units.lastIndex)]
+    srcs.add(GameSource("book", "教材本册：${s.name} ${g.name}${b.name}", b.allWords))
+    srcs.add(GameSource("unit", "教材单元：${g.name}${b.name} ${u.name}", u.words))
     state.data.exam.forEachIndexed { i, e -> srcs.add(GameSource("exam$i", "考试词库 · ${e.name}", e.words)) }
     state.data.zh.idiomLevels.forEachIndexed { i, lv ->
         val ws = state.data.zh.idiomLevelWords(lv).filter { it.m.isNotEmpty() }
@@ -235,16 +249,18 @@ fun GamesMenuScreen(state: AppState, back: () -> Unit, onRecords: () -> Unit = {
     var si by remember { mutableIntStateOf(savedPath.si) }
     var gi by remember { mutableIntStateOf(savedPath.gi) }
     var bi by remember { mutableIntStateOf(savedPath.bi) }
+    var ui by remember { mutableIntStateOf(0) }
     var setupGame by remember { mutableStateOf<GameDef?>(null) }
     var pkSetupFor by remember { mutableStateOf<GameDef?>(null) }
-    val srcs = gameSources(state, si, gi, bi)
+    var pkSrc by remember { mutableStateOf<GameSource?>(null) }
+    val srcs = gameSources(state, si, gi, bi, ui)
     if (srcIdx >= srcs.size) srcIdx = 0
     /* v2.52：帮助「去试试」/板块入口点游戏直接开玩，不再先弹说明/设置 */
     LaunchedEffect(GameNav.setupGameId) {
         GameNav.setupGameId?.let { id ->
             GameNav.setupGameId = null
             if (GAME_LIST.any { it.id == id }) {
-                GameNav.srcSi = si; GameNav.srcGi = gi; GameNav.srcBi = bi
+                GameNav.srcSi = si; GameNav.srcGi = gi; GameNav.srcBi = bi; GameNav.srcUi = ui
                 onPlay(id, srcs[srcIdx])
             }
         }
@@ -254,21 +270,26 @@ fun GamesMenuScreen(state: AppState, back: () -> Unit, onRecords: () -> Unit = {
     Text("🎮 学习游戏", fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 8.dp))
     /* v2.22 (web v31): 游戏中心顶部保留战绩直达入口（首页战绩已移入游戏子集） */
     AppButton(onClick = onRecords, modifier = Modifier.fillMaxWidth()) { BiText("🏆 时长与战绩 · 好友PK") }
-    GroupLabel("先选当前教材位置（决定「当前单元/当前册」来源）")
+    GroupLabel("教材选择（所有游戏共用：选年级册，题目用对应单词）")
     /* v2.53 统一风格：四组选择全走 UniformChipGrid——短标签三等分
        同宽同高、统一 8dp 分隔对称对齐；长汉字（如当前单元全名）
        放不下统一成贯穿整行的长条，不再挤成竖椭圆大小不一 */
-    UniformChipGrid(state.data.textbook, labelOf = { it.name }, selectedOf = { i, _ -> i == si }) { i, _ -> si = i; gi = 0; bi = 0; srcIdx = 0 }
-    UniformChipGrid(state.data.textbook[si].grades, labelOf = { it.name }, selectedOf = { i, _ -> i == gi }) { i, _ -> gi = i; bi = 0; srcIdx = 0 }
-    UniformChipGrid(state.data.textbook[si].grades[gi].books, labelOf = { it.name }, selectedOf = { i, _ -> i == bi }) { i, _ -> bi = i; srcIdx = 0 }
-    GroupLabel("内容来源（英语 / 成语 / 汉字）")
+    UniformChipGrid(state.data.textbook, labelOf = { it.name }, selectedOf = { i, _ -> i == si }) { i, _ -> si = i; gi = 0; bi = 0; ui = 0; srcIdx = 0 }
+    UniformChipGrid(state.data.textbook[si].grades, labelOf = { it.name }, selectedOf = { i, _ -> i == gi }) { i, _ -> gi = i; bi = 0; ui = 0; srcIdx = 0 }
+    UniformChipGrid(state.data.textbook[si].grades[gi].books, labelOf = { it.name }, selectedOf = { i, _ -> i == bi }) { i, _ -> bi = i; ui = 0; srcIdx = 0 }
+    UniformChipGrid(state.data.textbook[si].grades[gi].books[bi].units, labelOf = { it.name }, selectedOf = { i, _ -> i == ui }) { i, _ -> ui = i; srcIdx = 1 }
+    GroupLabel("内容来源（教材本册/单元 / 考试 / 成语 / 汉字）")
     UniformChipGrid(srcs, labelOf = { it.name }, selectedOf = { i, _ -> i == srcIdx }) { i, _ -> srcIdx = i }
-    Text("当前来源共 ${srcs[srcIdx].words.size} 个词，游戏题目从这里出。点游戏直接开玩；玩法说明在设置→学习工具与提醒→游戏帮助说明。", fontSize = 13.sp, modifier = Modifier.padding(vertical = 6.dp))
+    Text("当前来源共 ${srcs[srcIdx].words.size} 个词，所有游戏题目从这里出（音标游戏用所选教材单词考音标；拼音/组词/成语等中文模式仍用对应中文词库）。点游戏直接开玩，每个游戏的「游戏设置」里也能改教材年级册单元。", fontSize = 13.sp, modifier = Modifier.padding(vertical = 6.dp))
+    AppButton(onClick = {
+        GameNav.srcSi = si; GameNav.srcGi = gi; GameNav.srcBi = bi; GameNav.srcUi = ui
+        onPlay("ipa", srcs[srcIdx])
+    }, modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) { Text("🔤 音标游戏（用上面所选教材单词）") }
     AdaptiveCardRows(GAME_LIST) { g ->
         /* v2.52：点卡片直接开玩（用已保存设置）；长说明移设置→游戏帮助说明，
            卡片只留名字+成绩行，文字显式 onSurface 防浅底白字看不清 */
         Card(Modifier.fillMaxWidth().clickable {
-            GameNav.srcSi = si; GameNav.srcGi = gi; GameNav.srcBi = bi
+            GameNav.srcSi = si; GameNav.srcGi = gi; GameNav.srcBi = bi; GameNav.srcUi = ui
             onPlay(g.id, srcs[srcIdx])
         }) {
             Column(Modifier.padding(horizontal = spec.rowPadHDp.dp, vertical = spec.rowPadVDp.dp)) {
@@ -277,26 +298,28 @@ fun GamesMenuScreen(state: AppState, back: () -> Unit, onRecords: () -> Unit = {
                 Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     AppOutlinedButton(onClick = { setupGame = g }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("⚙️ 游戏设置") }
                     AppOutlinedButton(onClick = {
-                        GameNav.srcSi = si; GameNav.srcGi = gi; GameNav.srcBi = bi
-                        pkSetupFor = g
+                        GameNav.srcSi = si; GameNav.srcGi = gi; GameNav.srcBi = bi; GameNav.srcUi = ui
+                        pkSrc = null; pkSetupFor = g
                     }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("⚔️ 邀请好友PK") }
                 }
             }
         }
     }
     setupGame?.let { g ->
-        GameSetupDialog(state, g, onClose = { setupGame = null }, onStart = {
+        GameSetupDialog(state, g, si, gi, bi, ui, onClose = { setupGame = null }, onStart = { src, nsi, ngi, nbi, nui ->
             setupGame = null
-            GameNav.srcSi = si; GameNav.srcGi = gi; GameNav.srcBi = bi
-            onPlay(g.id, srcs[srcIdx])
-        }, onInvitePk = {
+            si = nsi; gi = ngi; bi = nbi; ui = nui
+            GameNav.srcSi = si; GameNav.srcGi = gi; GameNav.srcBi = bi; GameNav.srcUi = ui
+            onPlay(g.id, src)
+        }, onInvitePk = { src, nsi, ngi, nbi, nui ->
             setupGame = null
-            GameNav.srcSi = si; GameNav.srcGi = gi; GameNav.srcBi = bi
+            si = nsi; gi = ngi; bi = nbi; ui = nui; pkSrc = src
+            GameNav.srcSi = si; GameNav.srcGi = gi; GameNav.srcBi = bi; GameNav.srcUi = ui
             pkSetupFor = g
         })
     }
     pkSetupFor?.let { g ->
-        PkInviteSetupDialog(state, g.id, srcs[srcIdx], si, gi, bi, null, onClose = { pkSetupFor = null }) { m, playNow ->
+        PkInviteSetupDialog(state, g.id, pkSrc ?: srcs[srcIdx], si, gi, bi, null, onClose = { pkSetupFor = null; pkSrc = null }) { m, playNow ->
             pkSetupFor = null
             if (playNow) {
                 val s2 = try { resolvePkSource(state, m) } catch (e: Exception) { null }
@@ -307,7 +330,19 @@ fun GamesMenuScreen(state: AppState, back: () -> Unit, onRecords: () -> Unit = {
 }
 
 @Composable
-fun GameSetupDialog(state: AppState, g: GameDef, onClose: () -> Unit, onStart: () -> Unit, onInvitePk: () -> Unit = {}) {
+fun GameSetupDialog(
+    state: AppState, g: GameDef,
+    initSi: Int = 0, initGi: Int = 0, initBi: Int = 0, initUi: Int = 0,
+    onClose: () -> Unit,
+    onStart: (GameSource, Int, Int, Int, Int) -> Unit,
+    onInvitePk: (GameSource, Int, Int, Int, Int) -> Unit = { _, _, _, _, _ -> }
+) {
+    /* v2.58 所有游戏加教材选择：每个游戏设置里都能选系列/年级/册/单元 */
+    var tSi by remember(g.id) { mutableIntStateOf(initSi.coerceIn(0, state.data.textbook.lastIndex)) }
+    var tGi by remember(g.id) { mutableIntStateOf(initGi) }
+    var tBi by remember(g.id) { mutableIntStateOf(initBi) }
+    var tUi by remember(g.id) { mutableIntStateOf(initUi) }
+    var tScope by remember(g.id) { mutableStateOf("book") }
     var d by remember(g.id) { mutableIntStateOf(gameDiff(state, g.id)) }
     var hp by remember(g.id) { mutableIntStateOf(gameHpChoice(state, g.id)) }
     var spd by remember(g.id) { mutableIntStateOf(gameSpeed(state, g.id)) }
@@ -322,7 +357,30 @@ fun GameSetupDialog(state: AppState, g: GameDef, onClose: () -> Unit, onStart: (
         title = { BiText(g.name) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text("玩法说明在设置→学习工具与提醒→游戏帮助说明；这里只调本局设置，调好点「开始游戏」，下次点卡片直接按此设置开玩。", fontSize = 13.sp)
+                Text("玩法说明在设置→学习工具与提醒→游戏帮助说明；这里选教材并调本局设置，调好点「开始游戏」。", fontSize = 13.sp)
+                Text("📖 教材选择（年级册对应单词）", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
+                UniformChipGrid(state.data.textbook, labelOf = { it.name }, selectedOf = { i, _ -> i == tSi }) { i, _ -> tSi = i; tGi = 0; tBi = 0; tUi = 0 }
+                UniformChipGrid(state.data.textbook[tSi].grades, labelOf = { it.name }, selectedOf = { i, _ -> i == tGi.coerceIn(0, state.data.textbook[tSi].grades.lastIndex) }) { i, _ -> tGi = i; tBi = 0; tUi = 0 }
+                UniformChipGrid(
+                    state.data.textbook[tSi].grades[tGi.coerceIn(0, state.data.textbook[tSi].grades.lastIndex)].books,
+                    labelOf = { it.name },
+                    selectedOf = { i, _ -> i == tBi }
+                ) { i, _ -> tBi = i; tUi = 0 }
+                UniformChipGrid(
+                    state.data.textbook[tSi].grades[tGi.coerceIn(0, state.data.textbook[tSi].grades.lastIndex)]
+                        .books[tBi.coerceIn(0, state.data.textbook[tSi].grades[tGi.coerceIn(0, state.data.textbook[tSi].grades.lastIndex)].books.lastIndex)].units,
+                    labelOf = { it.name },
+                    selectedOf = { i, _ -> i == tUi }
+                ) { i, _ -> tUi = i; tScope = "unit" }
+                Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AppFilterChip(selected = tScope == "book", onClick = { tScope = "book" }, label = { Text("本册全部单词") }, modifier = Modifier.weight(1f).fillMaxHeight())
+                    AppFilterChip(selected = tScope == "unit", onClick = { tScope = "unit" }, label = { Text("本单元单词") }, modifier = Modifier.weight(1f).fillMaxHeight())
+                }
+                Text(
+                    "本局出题：${textbookGameSource(state, tSi, tGi, tBi, tUi, tScope).name}，共 ${textbookGameSource(state, tSi, tGi, tBi, tUi, tScope).words.size} 个单词。" +
+                        if (g.id == "ipa") "音标游戏就用这些教材单词考音标。" else "拼音/组词/成语等中文模式仍用对应中文词库，英文模式用所选教材单词。",
+                    fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp)
+                )
                 if (g.id == "listen") {
                     var lmode by remember(g.id) { mutableStateOf(GameNav.presetMode ?: gameSettingStr(state, g.id, "mode", "zh")) }
                     Text("听音模式", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
@@ -445,8 +503,8 @@ fun GameSetupDialog(state: AppState, g: GameDef, onClose: () -> Unit, onStart: (
         },
         confirmButton = {
             Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                AppOutlinedButton(onClick = onInvitePk, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("⚔️ 邀请好友PK") }
-                AppButton(onClick = onStart, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("▶ 开始游戏") }
+                AppOutlinedButton(onClick = { onInvitePk(textbookGameSource(state, tSi, tGi, tBi, tUi, tScope), tSi, tGi, tBi, tUi) }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("⚔️ 邀请好友PK") }
+                AppButton(onClick = { onStart(textbookGameSource(state, tSi, tGi, tBi, tUi, tScope), tSi, tGi, tBi, tUi) }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("▶ 开始游戏") }
             }
         },
         dismissButton = { AppButton(onClick = onClose) { BiText("取消") } })
@@ -2430,7 +2488,22 @@ fun IpaGame(rt: GameRuntime) {
         val others = rt.rng.shuffled(sameType).take(maxOf(0, rt.params.moleOpts - 1))
         return rt.rng.shuffled(others + d)
     }
-    var roundD by remember { mutableStateOf(IPA_DATA[rt.rng.nextInt(IPA_DATA.size)]) }
+    /* v2.58 音标游戏用所选教材年级册单词出题：从来源单词里挑带音标的，
+       代表音标由单词音标判定；来源词太少（如中文来源）回退 48 音标示例词 */
+    val textbookPool = remember {
+        rt.words.filter { !isZh(it) && ipaSymOfPhonetic(it.p) != null }
+            .distinctBy { it.w.lowercase() }
+    }
+    fun pickRound(): IpaItem {
+        if (textbookPool.size >= 8) {
+            val w = textbookPool[rt.rng.nextInt(textbookPool.size)]
+            val sym = ipaSymOfPhonetic(w.p)!!
+            val base = IPA_DATA.firstOrNull { it.sym == sym }
+            return IpaItem(sym, w.w, base?.tip ?: "", base?.kind ?: "v")
+        }
+        return IPA_DATA[rt.rng.nextInt(IPA_DATA.size)]
+    }
+    var roundD by remember { mutableStateOf(pickRound()) }
     var options by remember { mutableStateOf(seededOptions(roundD)) }
     var feedback by remember { mutableStateOf("") }
     var hintSym by remember { mutableStateOf<String?>(null) }
@@ -2457,13 +2530,13 @@ fun IpaGame(rt: GameRuntime) {
             delay(700)
             if (!rt.over) {
                 eliminated.clear(); hintSym = null; done = false
-                roundD = IPA_DATA[rt.rng.nextInt(IPA_DATA.size)]
+                roundD = pickRound()
                 options = seededOptions(roundD)
                 roundNo++
             }
         }
     }
-    PromptBar("听发音打音标：单词 ${roundD.ex} 含有哪个音标？") { rt.gameSpeakText(roundD.ex) }
+    PromptBar("听发音打音标：单词 ${roundD.ex} 含有哪个音标？" + if (textbookPool.size >= 8) "（所选教材单词）" else "") { rt.gameSpeakText(roundD.ex) }
     /* v2.57 同打地鼠：提示钮+反馈固定区在洞上方，不遮挡 */
     Row(Modifier.fillMaxWidth().padding(top = BTN_GAP_DP.dp), horizontalArrangement = Arrangement.spacedBy(BTN_GAP_DP.dp)) {
         AppOutlinedButton(onClick = {

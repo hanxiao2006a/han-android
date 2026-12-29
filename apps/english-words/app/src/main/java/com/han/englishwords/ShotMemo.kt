@@ -802,6 +802,15 @@ fun ShotScreen(
 
 data class MemoPage(val id: String, var title: String, var body: String, var ts: Long)
 
+/* v2.58 记事本：可新建无数个（无数量上限）；自动名取未用过的最小序号，
+   删除中间一本再新建也不会和现有的重名。 */
+fun nextMemoTitle(pages: List<MemoPage>): String {
+    val used = pages.map { it.title.trim() }.toSet()
+    var n = 1
+    while ("记事本 $n" in used || "备忘 $n" in used) n++
+    return "记事本 $n"
+}
+
 data class MemoState(
     var enabled: Boolean = true,
     var expanded: Boolean = false,
@@ -818,7 +827,7 @@ class MemoStore(context: Context) {
     fun load(): MemoState {
         val raw = prefs.getString("state", null)
         if (raw == null) {
-            return MemoState(pages = mutableListOf(MemoPage("m" + System.currentTimeMillis(), "备忘 1", "", System.currentTimeMillis())))
+            return MemoState(pages = mutableListOf(MemoPage("m" + System.currentTimeMillis(), "记事本 1", "", System.currentTimeMillis())))
         }
         return try {
             val o = JSONObject(raw)
@@ -828,7 +837,7 @@ class MemoStore(context: Context) {
                 val p = arr.optJSONObject(i) ?: continue
                 pages.add(MemoPage(p.optString("id", "m$i"), p.optString("title"), p.optString("body"), p.optLong("ts")))
             }
-            if (pages.isEmpty()) pages.add(MemoPage("m" + System.currentTimeMillis(), "备忘 1", "", System.currentTimeMillis()))
+            if (pages.isEmpty()) pages.add(MemoPage("m" + System.currentTimeMillis(), "记事本 1", "", System.currentTimeMillis()))
             MemoState(
                 enabled = o.optBoolean("enabled", true),
                 expanded = o.optBoolean("expanded", false),
@@ -839,7 +848,7 @@ class MemoStore(context: Context) {
                 cur = o.optInt("cur", 0).coerceIn(0, pages.size - 1)
             )
         } catch (e: Exception) {
-            MemoState(pages = mutableListOf(MemoPage("m" + System.currentTimeMillis(), "备忘 1", "", System.currentTimeMillis())))
+            MemoState(pages = mutableListOf(MemoPage("m" + System.currentTimeMillis(), "记事本 1", "", System.currentTimeMillis())))
         }
     }
 
@@ -870,6 +879,8 @@ fun FloatingMemoOverlay(state: AppState, pkActive: Boolean) {
     var rev by remember { mutableIntStateOf(0) }
     var confirmClear by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
+    var renaming by remember { mutableStateOf(false) }
+    var renameText by remember { mutableStateOf("") }
     var noteMsg by remember { mutableStateOf("") }
 
     LaunchedEffect(MemoBus.tick) {
@@ -969,36 +980,35 @@ fun FloatingMemoOverlay(state: AppState, pkActive: Boolean) {
                             },
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("📝 浮动备忘录", fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                        Text("📝 记事本（共 ${ms.pages.size} 本）", fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                         AppOutlinedButton(onClick = { ms.expanded = false; persist() }) { BiText("收起") }
                     }
-                    DescCard(DESC_MEMO)
-                    /* v2.26 对称双语网格: memo page chips equal-width grid */
-                    (ms.pages.withIndex().map { it.index to it.value.title.ifBlank { "页 ${it.index + 1}" } } + listOf(-1 to "＋ 新建页")).symCardRows(3).forEach { row ->
+                    /* v2.58 Han：记事本使用说明删除，顶部不再放说明卡 */
+                    /* v2.58 新建无数个：整宽贯穿长条按钮，无数量上限 */
+                    AppButton(onClick = {
+                        ms.pages.add(MemoPage("m" + System.currentTimeMillis() + "_" + ms.pages.size, nextMemoTitle(ms.pages), "", System.currentTimeMillis()))
+                        ms.cur = ms.pages.size - 1
+                        noteMsg = "✅ 已新建「${ms.pages.last().title}」，共 ${ms.pages.size} 本。"
+                        persist()
+                    }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("＋ 新建记事本") }
+                    /* 记事本切换：等宽网格，同行同宽同高 */
+                    ms.pages.withIndex().map { it.index to it.value.title.ifBlank { "记事本 ${it.index + 1}" } }.symCardRows(3).forEach { row ->
                         Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             row.forEach { (idx, title) ->
                                 AppFilterChip(
-                                    selected = idx >= 0 && idx == ms.cur,
-                                    onClick = {
-                                        if (idx < 0) {
-                                            ms.pages.add(MemoPage("m" + System.currentTimeMillis(), "备忘 ${ms.pages.size + 1}", "", System.currentTimeMillis()))
-                                            ms.cur = ms.pages.size - 1
-                                        } else ms.cur = idx
-                                        persist()
-                                    },
+                                    selected = idx == ms.cur,
+                                    onClick = { ms.cur = idx; persist() },
                                     label = { Text(title) },
                                     modifier = Modifier.weight(1f).fillMaxHeight()
                                 )
                             }
                         }
                     }
-                    OutlinedTextField(
-                        value = page.title,
-                        onValueChange = { page.title = it; page.ts = System.currentTimeMillis(); store.save(ms); rev++ },
-                        label = { Text("本页标题") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
-                    )
+                    /* v2.58 重命名 / 删除：同行等宽等高 */
+                    Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        AppOutlinedButton(onClick = { renameText = page.title; renaming = true }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("✏️ 重命名") }
+                        AppOutlinedButton(onClick = { confirmDelete = true }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("🗑 删除本记事本") }
+                    }
                     OutlinedTextField(
                         value = page.body,
                         onValueChange = { page.body = it; page.ts = System.currentTimeMillis(); store.save(ms); rev++ },
@@ -1006,28 +1016,22 @@ fun FloatingMemoOverlay(state: AppState, pkActive: Boolean) {
                         modifier = Modifier.fillMaxWidth().height(140.dp).padding(top = 8.dp)
                     )
                     val timeText = if (page.ts > 0) java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.CHINA).format(java.util.Date(page.ts)) else "—"
-                    Text("本页 ${page.body.length} 字 · 最后编辑 $timeText", fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+                    Text("本记事本 ${page.body.length} 字 · 最后编辑 $timeText", fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
                     Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         AppOutlinedButton(onClick = {
                             val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                            cm.setPrimaryClip(ClipData.newPlainText("备忘录", page.body))
-                            noteMsg = "✅ 本页已复制。"
-                        }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("📋 复制本页") }
-                        AppOutlinedButton(onClick = { confirmClear = true }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("清空本页") }
+                            cm.setPrimaryClip(ClipData.newPlainText(page.title.ifBlank { "记事本" }, page.body))
+                            noteMsg = "✅ 本记事本已复制。"
+                        }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("📋 复制本记事本") }
+                        AppOutlinedButton(onClick = { confirmClear = true }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("清空本记事本") }
                     }
-                    Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        AppOutlinedButton(onClick = {
-                            if (page.body.isBlank()) { noteMsg = "本页是空的，先写点东西。"; return@AppOutlinedButton }
-                            val list = state.notes.toMutableList()
-                            list.add(Note("n" + System.currentTimeMillis(), page.title.ifBlank { "备忘录" }, page.body, System.currentTimeMillis()))
-                            state.notes = list; state.store.saveNotes(list)
-                            noteMsg = "✅ 已存为笔记，去「我的笔记」查看。"
-                        }, modifier = Modifier.weight(1f).fillMaxHeight()) { BiText("📝 存为笔记") }
-                        AppOutlinedButton(onClick = {
-                            if (ms.pages.size <= 1) noteMsg = "至少保留一页，不能删最后一页。"
-                            else confirmDelete = true
-                        }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text("删除本页") }
-                    }
+                    AppOutlinedButton(onClick = {
+                        if (page.body.isBlank()) { noteMsg = "本记事本是空的，先写点东西。"; return@AppOutlinedButton }
+                        val list = state.notes.toMutableList()
+                        list.add(Note("n" + System.currentTimeMillis(), page.title.ifBlank { "记事本" }, page.body, System.currentTimeMillis()))
+                        state.notes = list; state.store.saveNotes(list)
+                        noteMsg = "✅ 已存为笔记，去「我的笔记」查看。"
+                    }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) { BiText("📝 存为笔记") }
                     Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("透明度 ${ms.opacity}%", fontSize = 13.sp)
                         Slider(
@@ -1051,32 +1055,64 @@ fun FloatingMemoOverlay(state: AppState, pkActive: Boolean) {
     if (confirmClear) {
         AlertDialog(
             onDismissRequest = { confirmClear = false },
-            title = { Text("清空本页？") },
-            text = { Text("本页文字会被清空，标题保留。此操作不能撤销。") },
+            title = { Text("清空本记事本？") },
+            text = { Text("本记事本文字会被清空，名字保留。此操作不能撤销。") },
             confirmButton = {
                 AppButton(onClick = {
                     val p = ms.pages.getOrNull(ms.cur)
                     if (p != null) { p.body = ""; p.ts = System.currentTimeMillis(); store.save(ms); rev++ }
                     confirmClear = false
-                    noteMsg = "本页已清空。"
+                    noteMsg = "本记事本已清空。"
                 }) { BiText("清空") }
             },
             dismissButton = { AppButton(onClick = { confirmClear = false }) { BiText("取消") } }
         )
     }
-    if (confirmDelete) {
+    if (renaming) {
         AlertDialog(
-            onDismissRequest = { confirmDelete = false },
-            title = { Text("删除本页？") },
-            text = { Text("这一页会被删除，不能恢复。") },
+            onDismissRequest = { renaming = false },
+            title = { Text("重命名记事本") },
+            text = {
+                OutlinedTextField(
+                    value = renameText,
+                    onValueChange = { renameText = it },
+                    label = { Text("记事本名字") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            },
             confirmButton = {
                 AppButton(onClick = {
-                    if (ms.pages.size > 1) {
-                        ms.pages.removeAt(ms.cur.coerceIn(0, ms.pages.size - 1))
+                    val name = renameText.trim()
+                    if (name.isEmpty()) { noteMsg = "名字不能为空。"; return@AppButton }
+                    val p = ms.pages.getOrNull(ms.cur.coerceIn(0, ms.pages.size - 1))
+                    if (p != null) { p.title = name; p.ts = System.currentTimeMillis(); store.save(ms); rev++ }
+                    renaming = false
+                    noteMsg = "✅ 已重命名为「$name」。"
+                }) { BiText("保存") }
+            },
+            dismissButton = { AppButton(onClick = { renaming = false }) { BiText("取消") } }
+        )
+    }
+    if (confirmDelete) {
+        val delTitle = ms.pages.getOrNull(ms.cur.coerceIn(0, ms.pages.size - 1))?.title?.ifBlank { "记事本" } ?: "记事本"
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text("删除记事本？") },
+            text = { Text("「$delTitle」会被删除，不能恢复。" + if (ms.pages.size <= 1) "这是最后一本，删掉后会自动新建一本空白记事本。" else "") },
+            confirmButton = {
+                AppButton(onClick = {
+                    /* v2.58 任意一本都能删，包括最后一本 */
+                    ms.pages.removeAt(ms.cur.coerceIn(0, ms.pages.size - 1))
+                    if (ms.pages.isEmpty()) {
+                        ms.pages.add(MemoPage("m" + System.currentTimeMillis(), "记事本 1", "", System.currentTimeMillis()))
+                        ms.cur = 0
+                        noteMsg = "✅ 已删除，已自动新建空白记事本。"
+                    } else {
                         ms.cur = ms.cur.coerceIn(0, ms.pages.size - 1)
-                        store.save(ms); rev++
-                        noteMsg = "本页已删除。"
+                        noteMsg = "✅ 已删除，还剩 ${ms.pages.size} 本。"
                     }
+                    store.save(ms); rev++
                     confirmDelete = false
                 }) { BiText("删除") }
             },
@@ -1099,8 +1135,8 @@ fun MemoSettingsSection(state: AppState) {
         rev++
     }
 
-    GroupLabel("📝 浮动备忘录")
-    SettingsValueRow("显示备忘录气泡", settingsOnOffText(ms.enabled)) { ms.enabled = !ms.enabled; apply() }
+    GroupLabel("📝 记事本")
+    SettingsValueRow("显示记事气泡", settingsOnOffText(ms.enabled)) { ms.enabled = !ms.enabled; apply() }
     Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("默认透明度", fontSize = 14.sp, modifier = Modifier.width(72.dp))
         Slider(
@@ -1119,5 +1155,5 @@ fun MemoSettingsSection(state: AppState) {
     AppOutlinedButton(onClick = { ms.x = 0f; ms.y = 0f; apply() }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
         BiText("恢复气泡位置（回到右下角）")
     }
-    /* v2.24: 备忘录说明已移入备忘录小窗顶部说明卡 (DESC_MEMO) */
+    /* v2.58: 记事本使用说明已删除（Han），小窗与设置都不再放说明 */
 }
