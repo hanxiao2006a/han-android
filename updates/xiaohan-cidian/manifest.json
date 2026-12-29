@@ -1,9 +1,10 @@
 {
-  "appVersion": "2.50",
-  "versionCode": 53,
+  "appVersion": "2.51",
+  "versionCode": 54,
   "contentVersion": 1,
   "releaseDate": "2026-12-29",
   "changelog": [
+    "v2.51 按钮关联性+底部四钮贴底：首页点板块/分类按钮，关联内容直接在按钮正下方下滑展开呈现，不用往下翻找；游戏放到战绩里面（战绩页顶部「进入游戏」），底部改四个按钮（首页/学习/战绩/我的）贴底整宽栏，内容区预留等高空间不被遮挡；帮助新增按钮关联性条（15章109条）；含 v2.50 停转与 v2.49 语音在线兜底；versionCode 54可覆盖安装数据保留。",
     "v2.50 今日学习卡停转：首页「今日学习」卡边框由旋转流光改为静态霓虹渐变描边，不再转圈（设置→视觉效果可关）；含 v2.49 语音在线兜底；versionCode 53可覆盖安装数据保留。",
     "v2.49 语音修复：系统语音引擎不可用时自动切换在线语音发音（英文有道真人音/百度/Google，中文百度/Google，需联网），长句切段顺序播放，朗读队列续播；设置「语音引擎状态」显示在线兜底；versionCode 52可覆盖安装数据保留。",
     "v2.48 按钮统一协调+旗舰双主题：全应用按钮统一尺寸（标准/主按钮/学习选项56、筛选芯片48、操作钮52、底部导航48），同行等宽等高对称；按压挤压回弹+霓虹光环扩散+辉光扩散炫酷动画；新增三星旗舰（大圆角方圆+蓝紫粉鲜明极光，默认）与苹果旗舰（毛玻璃胶囊+柔和粉彩）两版主题，霓虹经典保留，设置→视觉效果·旗舰主题即时切换；帮助新增旗舰主题条（15章108条）；versionCode 51可覆盖安装数据保留。",
@@ -80,7 +81,7 @@
   ],
   "downloads": {
     "htmlUrl": "",
-    "apkUrl": "https://github.com/hanxiao2006a/han-android/releases/download/fenji-v2.50/xiaohan-cidian-v2.50.apk",
+    "apkUrl": "https://github.com/hanxiao2006a/han-android/releases/download/fenji-v2.51/xiaohan-cidian-v2.51.apk",
     "apkSha256": "",
     "apkSize": 0,
     "webUrl": "https://muse.ai/s/fen-ji-bei-dan-ci-exv79xl4xvxnxg2xe/tRk332PoJPEsM28fcY4v6TQiXmbwGgow1ezUpkY0En0"
