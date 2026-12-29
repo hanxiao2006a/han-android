@@ -1602,24 +1602,32 @@ fun RecordsScreen(
             Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            AppOutlinedButton(onClick = back) { BiText("← 返回") }
+            AppOutlinedButton(onClick = back, modifier = Modifier.width(96.dp).height(BTN_H_DP.dp)) { Text("← 返回", maxLines = 1, softWrap = false) }
             Text(
                 "🏆 记录与好友PK",
-                fontSize = 19.sp, fontWeight = FontWeight.ExtraBold,
-                modifier = Modifier.weight(1f).padding(horizontal = 10.dp)
+                fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                modifier = Modifier.weight(1f).padding(horizontal = 8.dp)
             )
-            AppOutlinedButton(onClick = openHelp) { Text("帮助") }
+            AppOutlinedButton(onClick = openHelp, modifier = Modifier.width(96.dp).height(BTN_H_DP.dp)) { Text("帮助", maxLines = 1, softWrap = false) }
         }
         DescCard(DESC_RECORDS)
         /* v2.51 游戏放到战绩里面（Han 2026-12-29）：战绩页顶部整宽入口进游戏中心，
            底部导航改四格（首页/学习/战绩/我的）；游戏中心返回回到本页 */
         AppButton(onClick = onGames, modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) { BiText("🎮 进入游戏") }
-        Row(
-            Modifier.height(IntrinsicSize.Max).fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            listOf("总览", "时长", "战绩", "好友PK", "PK对局").forEachIndexed { i, label ->
-                AppFilterChip(selected = tab == i, onClick = { tab = i }, label = { Text(label) }, modifier = Modifier.weight(1f).fillMaxHeight())
+        /* v2.57 全页统一：五标签一排挤成竖排——改 3+2 横排三等分
+           同宽同高(56)、统一8dp分隔，末行补等宽占位保列对齐对称，
+           文字单行横排 */
+        listOf("总览", "时长", "战绩", "好友PK", "PK对局").chunked(3).forEachIndexed { rowIdx, rowLabels ->
+            Row(
+                Modifier.fillMaxWidth().padding(top = if (rowIdx == 0) 0.dp else BTN_GAP_DP.dp),
+                horizontalArrangement = Arrangement.spacedBy(BTN_GAP_DP.dp)
+            ) {
+                rowLabels.forEachIndexed { colIdx, label ->
+                    val i = rowIdx * 3 + colIdx
+                    AppFilterChip(selected = tab == i, onClick = { tab = i }, label = { Text(label, maxLines = 1, softWrap = false) }, modifier = Modifier.weight(1f).height(BTN_H_DP.dp))
+                }
+                repeat(3 - rowLabels.size) { Spacer(Modifier.weight(1f)) }
             }
         }
 
