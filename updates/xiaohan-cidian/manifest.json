@@ -1,9 +1,10 @@
 {
-  "appVersion": "2.56",
-  "versionCode": 59,
+  "appVersion": "2.57",
+  "versionCode": 60,
   "contentVersion": 1,
   "releaseDate": "2026-12-29",
   "changelog": [
+    "v2.57 全页面无遮挡+对称统一（Han真机截图）：打地鼠页按钮竖排改横排——游戏HUD六钮一排挤成竖椭圆改3+3两行横排三等分同宽同高，战绩五标签改3+2横排，学习卡四钮改2×2；提示遮挡根治——游戏内容此前叠在Box同一层互相压住（提示/反馈压地鼠洞），改顺序排布，提示钮与反馈固定区移到地鼠洞上方预留高度；取消按钮下边方框遮挡背景——去掉按钮外扩辉光方框/光环层与底部导航整宽卡片底框，背景完整透出，只留按钮自身描边与按压挤压；浮动记事药丸96×56改正圆56×56占地最小；同页等大、放不下贯穿长条、能圆尽量圆口径不变；versionCode 60可覆盖安装数据保留。",
     "v2.56 编译修复（本地编译验证）：Gudian border/elevation 已随 v2.55 补 AppButton 参数；本地全量编译再揪出语音待播 queued 可空3处错误并修复，编译零错误；含v2.54全页面按钮统一与语音在线兜底；versionCode 59可覆盖安装数据保留。",
     "v2.55 编译修复：补 AppButton border/elevation 参数声明，修复 v2.54 云构建36处编译错误；含v2.54全页面按钮统一；versionCode 58可覆盖安装数据保留。",
     "v2.54 全页面按钮检查统一：逐页排查丑按钮统一——能放圆形放圆形（打地鼠/音标地鼠洞改真圆三列等径、取色块与调色盘色块改正圆），放不下统一长条（文件夹卡/分组标签/汇总条/渐变与背景预设统一主题形状+56高，不再小方角高低不一）；同页协调对称（设置开关圆/箭头圆/数值钮与选项字母徽标全52等径，游戏选项64改56，搜索框与查词钮同形状，图片/渐变/学习六钮跟主题形状）；修复按钮形状/内边距参数被忽略（设置形状预览圆角/直角真能看出区别）；帮助更新按钮统一条（15章111条）；含v2.53长汉字贯穿长条；versionCode 57可覆盖安装数据保留。",
@@ -86,12 +87,12 @@
   ],
   "downloads": {
     "htmlUrl": "",
-    "apkUrl": "https://github.com/hanxiao2006a/han-android/releases/download/fenji-v2.56/xiaohan-cidian-v2.56.apk",
+    "apkUrl": "https://github.com/hanxiao2006a/han-android/releases/download/fenji-v2.57/xiaohan-cidian-v2.57.apk",
     "apkSha256": "",
     "apkSize": 0,
     "webUrl": "https://muse.ai/s/fen-ji-bei-dan-ci-exv79xl4xvxnxg2xe/tRk332PoJPEsM28fcY4v6TQiXmbwGgow1ezUpkY0En0"
   },
-  "apkUrl": "https://github.com/hanxiao2006a/han-android/releases/download/fenji-v2.56/xiaohan-cidian-v2.56.apk",
+  "apkUrl": "https://github.com/hanxiao2006a/han-android/releases/download/fenji-v2.57/xiaohan-cidian-v2.57.apk",
   "apkSha256": "",
   "apkSize": 0
 }
