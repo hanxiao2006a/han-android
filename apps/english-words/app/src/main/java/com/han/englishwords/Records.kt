@@ -1376,6 +1376,7 @@ fun RecordsScreen(
     state: AppState,
     usage: UsageTracker,
     back: () -> Unit,
+    onGames: () -> Unit = {},
     onPlayPk: (PkMatch) -> Unit,
     openHelp: () -> Unit
 ) {
@@ -1610,6 +1611,9 @@ fun RecordsScreen(
             AppOutlinedButton(onClick = openHelp) { Text("帮助") }
         }
         DescCard(DESC_RECORDS)
+        /* v2.51 游戏放到战绩里面（Han 2026-12-29）：战绩页顶部整宽入口进游戏中心，
+           底部导航改四格（首页/学习/战绩/我的）；游戏中心返回回到本页 */
+        AppButton(onClick = onGames, modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) { BiText("🎮 进入游戏") }
         Row(
             Modifier.height(IntrinsicSize.Max).fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
