@@ -4,6 +4,16 @@ name: Android Build
 # 约定：每个应用放在 apps/<应用名>/ 下，目录里有 gradlew 即视为一个可构建应用。
 # 推送 apps/ 下的代码或手动触发时，自动逐个构建并上传 APK/AAB 产物。
 # apps/ 还没有应用时，本流水线会直接成功并给出提示，不会误报失败。
+#
+# 2026-12-29 新增（晓寒词典 v2.48 卡点修复）：
+# 构建产物除上传 Actions artifact 外，还可自动挂到 GitHub Release 附件，
+# 不再需要人工下载 208MB 的 artifact zip 解包改名再上传。
+# 触发方式二选一：
+# 1) 手动触发（workflow_dispatch）时填写 release_tag（如 fenji-v2.48），
+#    构建完自动把手机版+手表版 APK 改名后上传到该 Release（同名覆盖）。
+# 2) push 触发时自动读取 apps/english-words/app/build.gradle.kts 的 versionName，
+#    若对应 Release fenji-v<versionName> 已存在且还没有任何附件，自动补挂 APK；
+#    Release 不存在或已有附件则跳过，绝不误发、绝不覆盖已有附件。
 
 on:
   push:
@@ -16,10 +26,18 @@ on:
     paths:
       - "apps/**"
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "要挂 APK 附件的 Release 标签（如 fenji-v2.48），留空则不挂"
+        required: false
+        default: ""
 
 concurrency:
   group: android-build-${{ github.ref }}
   cancel-in-progress: true
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -82,6 +100,59 @@ jobs:
           path: artifacts/
           retention-days: 30
           if-no-files-found: warn
+
+      - name: 把晓寒词典 APK 挂到 Release 附件
+        if: steps.discover.outputs.has_apps == 'true' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          PHONE_APK="artifacts/english-words-app-debug.apk"
+          WATCH_APK="artifacts/english-words-wear-debug.apk"
+          if [ ! -f "$PHONE_APK" ] || [ ! -f "$WATCH_APK" ]; then
+            echo "未找到晓寒词典手机版/手表版 APK，跳过挂附件。artifacts 内容："
+            ls -la artifacts/ || true
+            exit 0
+          fi
+
+          TAG="$INPUT_TAG"
+          MODE="manual"
+          if [ -z "$TAG" ]; then
+            MODE="auto"
+            VERSION=$(grep -oE 'versionName[[:space:]]*=[[:space:]]*"[^"]+"' apps/english-words/app/build.gradle.kts | head -1 | sed -E 's/.*"([^"]+)".*/\1/' || true)
+            if [ -z "$VERSION" ]; then
+              echo "读不到 versionName，跳过自动挂附件。"
+              exit 0
+            fi
+            TAG="fenji-v${VERSION}"
+            echo "自动模式：versionName=${VERSION}，目标 Release=${TAG}"
+            if ! gh release view "$TAG" --json assets >/dev/null 2>&1; then
+              echo "Release ${TAG} 不存在，跳过（先建 Release 再推送，或手动触发填 release_tag）。"
+              exit 0
+            fi
+            ASSET_COUNT=$(gh release view "$TAG" --json assets -q '.assets | length')
+            if [ "$ASSET_COUNT" != "0" ]; then
+              echo "Release ${TAG} 已有 ${ASSET_COUNT} 个附件，自动模式不覆盖，跳过。"
+              exit 0
+            fi
+          else
+            echo "手动模式：目标 Release=${TAG}"
+            if ! gh release view "$TAG" >/dev/null 2>&1; then
+              echo "Release ${TAG} 不存在，无法挂附件。"
+              exit 1
+            fi
+          fi
+
+          VERSION_LABEL="${TAG#fenji-}"
+          mkdir -p release-assets
+          cp "$PHONE_APK" "release-assets/xiaohan-cidian-${VERSION_LABEL}.apk"
+          cp "$WATCH_APK" "release-assets/xiaohan-cidian-shoubiao-${VERSION_LABEL}.apk"
+          ls -la release-assets/
+          sha256sum release-assets/*.apk
+          gh release upload "$TAG" release-assets/*.apk --clobber
+          echo "已挂附件到 Release ${TAG}（模式=${MODE}）："
+          gh release view "$TAG" --json assets -q '.assets[] | "\(.name) \(.size) bytes"'
 
 # 签名说明（以后上架 Google Play 时再配，现在不用）：
 # 1. 生成 keystore 后，把 keystore 的 base64、别名和密码存进仓库 Secrets：
