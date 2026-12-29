@@ -839,23 +839,29 @@ fun GamePlayScreen(state: AppState, speakWord: (Word) -> Unit, stopSpeak: () -> 
         Text(if (rt.timeLimit > 0) "⏱ 剩余 ${fmtGameClock(rt.timeLimit - rt.elapsedSec)}" else "⏱ 不限时 ${fmtGameClock(rt.elapsedSec)}", fontWeight = FontWeight.Bold)
         Text("❤️ ${rt.hp} / ${rt.maxHp}", fontWeight = FontWeight.Bold)
     }
-    /* v2.26 对称双语网格: in-game HUD controls equal-width row */
-    Row(Modifier.height(IntrinsicSize.Max).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-        AppFilterChip(selected = rt.paused, onClick = { if (rt.paused) resumeGame() else rt.pause() }, label = { BiText(if (rt.paused) "▶ 继续" else "⏸ 暂停") }, modifier = Modifier.weight(1f).fillMaxHeight())
-        AppButton(onClick = { rt.sound = !rt.sound; if (!rt.sound) rt.stopGameSpeech() }, modifier = Modifier.weight(1f).fillMaxHeight()) { Text(if (rt.sound) "🔊 声音开" else "🔇 声音关") }
-        readTimesOptions().forEach { n ->
-            AppFilterChip(selected = rt.readTimes == n, onClick = {
-                rt.toggleReadTimes(n)
-                gameMsg = readTimesMessage(rt.readTimes)
-            }, label = { Text(readTimesLabel(n) + "朗读") }, modifier = Modifier.weight(1f).fillMaxHeight())
-        }
+    /* v2.57 全页统一（Han截图）：HUD 六钮一排挤成竖排椭圆——改 3+3
+       两行横排，每行三等分同宽同高(56)、统一8dp分隔，文字单行横排
+       不竖排；上行暂停/声音/提示常开，下行三遍/五遍/十遍朗读 */
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(BTN_GAP_DP.dp), verticalAlignment = Alignment.CenterVertically) {
+        AppFilterChip(selected = rt.paused, onClick = { if (rt.paused) resumeGame() else rt.pause() }, label = { Text(if (rt.paused) "▶ 继续" else "⏸ 暂停", maxLines = 1, softWrap = false) }, modifier = Modifier.weight(1f).height(BTN_H_DP.dp))
+        AppButton(onClick = { rt.sound = !rt.sound; if (!rt.sound) rt.stopGameSpeech() }, modifier = Modifier.weight(1f).height(BTN_H_DP.dp)) { Text(if (rt.sound) "🔊 声音开" else "🔇 声音关", maxLines = 1, softWrap = false) }
         if (rt.pkMatch != null) {
-            Text("💡 提示常开：PK局关闭", fontSize = 13.sp, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
+            Box(Modifier.weight(1f).height(BTN_H_DP.dp), contentAlignment = Alignment.Center) {
+                Text("💡 提示常开：PK关", fontSize = 13.sp, maxLines = 1, softWrap = false, textAlign = TextAlign.Center)
+            }
         } else {
             AppFilterChip(selected = rt.hintAlways, onClick = {
                 rt.setHintAlways(!rt.hintAlways)
                 gameMsg = hintAlwaysMessage(rt.hintAlways)
-            }, label = { Text(if (rt.hintAlways) "💡 提示常开：开" else "💡 提示常开：关") }, modifier = Modifier.weight(1f).fillMaxHeight())
+            }, label = { Text(if (rt.hintAlways) "💡 提示常开：开" else "💡 提示常开：关", maxLines = 1, softWrap = false) }, modifier = Modifier.weight(1f).height(BTN_H_DP.dp))
+        }
+    }
+    Row(Modifier.fillMaxWidth().padding(top = BTN_GAP_DP.dp), horizontalArrangement = Arrangement.spacedBy(BTN_GAP_DP.dp), verticalAlignment = Alignment.CenterVertically) {
+        readTimesOptions().forEach { n ->
+            AppFilterChip(selected = rt.readTimes == n, onClick = {
+                rt.toggleReadTimes(n)
+                gameMsg = readTimesMessage(rt.readTimes)
+            }, label = { Text(readTimesLabel(n) + "朗读", maxLines = 1, softWrap = false) }, modifier = Modifier.weight(1f).height(BTN_H_DP.dp))
         }
     }
     if (gameMsg.isNotEmpty()) Text(gameMsg, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 4.dp))
@@ -871,7 +877,11 @@ fun GamePlayScreen(state: AppState, speakWord: (Word) -> Unit, stopSpeak: () -> 
         Text(gameSpeedLabel(rt.speed) + if (rt.pkMatch != null) "（PK锁定）" else "", fontSize = 13.sp, fontWeight = FontWeight.Bold)
     }
 
+    /* v2.57 无遮挡根治：此前游戏内容直接放 Box，各游戏多段内容
+       （题面/按钮/地鼠洞/提示/反馈）叠在同一层互相遮挡（截图提示与
+       反馈压住地鼠洞）；改 Box 内 Column 顺序排布，暂停遮罩仍叠最上 */
     Box(Modifier.fillMaxWidth()) {
+      Column(Modifier.fillMaxWidth()) {
         when (rt.id) {
             "ipa" -> IpaGame(rt)
             "mole" -> MoleGame(rt)
@@ -886,6 +896,7 @@ fun GamePlayScreen(state: AppState, speakWord: (Word) -> Unit, stopSpeak: () -> 
             "chain" -> ChainGame(rt)
             else -> MazeGame(rt)
         }
+      }
         if (rt.paused && !rt.over) {
             Box(Modifier.matchParentSize().background(MaterialTheme.colorScheme.surface.copy(alpha = 0.97f)), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(16.dp)) {
@@ -947,23 +958,40 @@ fun MoleGame(rt: GameRuntime) {
     }
     val r = round ?: return
     PromptBar(if (r.target.kind == "poemline") "打中下句的地鼠：${rt.promptFor(r.target)}" else "打中这个意思的${rt.noun(r.target)}：${r.target.m}") { rt.gameSpeak(r.target) }
-    AppButton(
-        onClick = {
-            if (!rt.over) {
-                val on = !rt.autoRead
-                rt.setAutoRead(on)
-                if (on) {
-                    if (!rt.sound) rt.sound = true
-                    feedback = "🔊 自动朗读已开启：每题会自动朗读正确的单词" + (if (rt.readTimes == 1) "一遍。" else "${rt.readTimes} 遍。")
-                    if (!done) scope.launch { rt.autoSpeak(r.target) }
-                } else {
-                    feedback = "🔇 自动朗读已关闭：不再自动朗读，点「💡 提示」仍会朗读提示词。"
+    /* v2.57：自动朗读+提示两钮等宽横排同高；反馈固定区在地鼠洞上方
+       预留高度，不再压洞、不跳版；长说明移设置游戏帮助，此处一行 */
+    Row(Modifier.fillMaxWidth().padding(top = BTN_GAP_DP.dp), horizontalArrangement = Arrangement.spacedBy(BTN_GAP_DP.dp)) {
+        AppButton(
+            onClick = {
+                if (!rt.over) {
+                    val on = !rt.autoRead
+                    rt.setAutoRead(on)
+                    if (on) {
+                        if (!rt.sound) rt.sound = true
+                        feedback = "🔊 自动朗读已开启：每题会自动朗读正确的单词" + (if (rt.readTimes == 1) "一遍。" else "${rt.readTimes} 遍。")
+                        if (!done) scope.launch { rt.autoSpeak(r.target) }
+                    } else {
+                        feedback = "🔇 自动朗读已关闭：不再自动朗读，点「💡 提示」仍会朗读提示词。"
+                    }
+                }
+            },
+            modifier = Modifier.weight(1f).height(BTN_H_DP.dp)
+        ) { Text(if (rt.autoRead) "🔊 自动朗读：开" else "🔇 自动朗读：关", maxLines = 1, softWrap = false) }
+        AppOutlinedButton(onClick = {
+            if (!done) {
+                if (rt.useHint()) {
+                    rt.gameSpeak(r.target)
+                    hintWord = r.target.w
+                    feedback = "💡 提示：发音已播放，金框标出了正确地鼠。"
                 }
             }
-        },
-        modifier = Modifier.fillMaxWidth().padding(top = 6.dp)
-    ) { Text(if (rt.autoRead) "🔊 自动朗读正确单词：开（点此关闭）" else "🔇 自动朗读正确单词：关（点此开启）") }
-    Text((if (rt.autoRead) "每出一题会自动朗读正确的单词" + (if (rt.readTimes == 1) "一遍。" else "${rt.readTimes} 遍，打中立刻改读下一题。") else "自动朗读已关，点「💡 提示」仍会朗读提示词。") + "地鼠会一直等你，打错不换题；速度 ${rt.speed} 决定地鼠换位置的快慢。", fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+        }, modifier = Modifier.weight(1f).height(BTN_H_DP.dp)) { Text("💡 提示（无限）", maxLines = 1, softWrap = false) }
+    }
+    Card(Modifier.fillMaxWidth().padding(top = BTN_GAP_DP.dp)) {
+        Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.CenterStart) {
+            Text(feedback.ifEmpty { "打中写着正确意思的地鼠，打错不换题。" }, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        }
+    }
     Column {
         for (row in 0..2) {
             Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -995,7 +1023,7 @@ fun MoleGame(rt: GameRuntime) {
                         contentAlignment = Alignment.Center
                     ) {
                         if (w != null) Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.background(if (isBad) Color(0xFFFF5A5A) else Color(0xFFA9743F), RoundedCornerShape(24.dp)).padding(horizontal = 6.dp, vertical = 8.dp)) {
-                            Text(w.w, color = Color.White, fontWeight = FontWeight.Bold, fontSize = if (w.w.length > 8) 12.sp else 15.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                            Text(w.w, color = Color.White, fontWeight = FontWeight.Bold, fontSize = if (w.w.length > 8) 12.sp else 15.sp, maxLines = 1, softWrap = false, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                             if (rt.phonetic && w.p.isNotEmpty()) Text(w.p, color = Color.White, fontSize = 10.sp)
                         }
                     }
@@ -1003,18 +1031,6 @@ fun MoleGame(rt: GameRuntime) {
             }
         }
     }
-    Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        AppOutlinedButton(onClick = {
-            if (!done) {
-                if (rt.useHint()) {
-                    rt.gameSpeak(r.target)
-                    hintWord = r.target.w
-                    feedback = "💡 提示：发音已播放，金框标出了正确地鼠。"
-                }
-            }
-        }) { BiText("💡 提示（无限）") }
-    }
-    if (feedback.isNotEmpty()) Text(feedback, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
 }
 
 /* 2. 雷霆战机 */
@@ -2448,7 +2464,23 @@ fun IpaGame(rt: GameRuntime) {
         }
     }
     PromptBar("听发音打音标：单词 ${roundD.ex} 含有哪个音标？") { rt.gameSpeakText(roundD.ex) }
-    Text("听单词发音（或看单词），打中写着正确音标的地鼠。打错扣血不换题，速度决定地鼠换位置的快慢。", fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+    /* v2.57 同打地鼠：提示钮+反馈固定区在洞上方，不遮挡 */
+    Row(Modifier.fillMaxWidth().padding(top = BTN_GAP_DP.dp), horizontalArrangement = Arrangement.spacedBy(BTN_GAP_DP.dp)) {
+        AppOutlinedButton(onClick = {
+            if (!done) {
+                if (rt.useHint()) {
+                    rt.gameSpeakText(roundD.ex)
+                    hintSym = roundD.sym
+                    feedback = "💡 提示：发音已播放，金框标出了正确音标。"
+                }
+            }
+        }, modifier = Modifier.weight(1f).height(BTN_H_DP.dp)) { Text("💡 提示（无限）", maxLines = 1, softWrap = false) }
+    }
+    Card(Modifier.fillMaxWidth().padding(top = BTN_GAP_DP.dp)) {
+        Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.CenterStart) {
+            Text(feedback.ifEmpty { "打中写着正确音标的地鼠，打错不换题。" }, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        }
+    }
     Column {
         for (row in 0..2) {
             Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -2485,18 +2517,6 @@ fun IpaGame(rt: GameRuntime) {
             }
         }
     }
-    Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        AppOutlinedButton(onClick = {
-            if (!done) {
-                if (rt.useHint()) {
-                    rt.gameSpeakText(roundD.ex)
-                    hintSym = roundD.sym
-                    feedback = "💡 提示：发音已播放，金框闪了一下正确音标。"
-                }
-            }
-        }) { BiText("💡 提示（无限）") }
-    }
-    if (feedback.isNotEmpty()) Text(feedback, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
 }
 
 /* ================= v2.28 新游戏：拼音大闯关 / 组词大作战 =================
